@@ -49,7 +49,7 @@ Practice input for all briefs, in arrival order. Guest G1 starts then completes 
 - [x] **AC13 · Planning consistency.** Derive the eligible role list, ordered recommendations and supporting roles together. Use the same source for counts, excerpts and the matrix. Keep all roles available in history. Share the matching rule between detection and highlighting.
 - [x] **AC14 · Architectural boundaries.** Keep types and business rules independent of UI and storage. Separate sample fixtures from the project catalog. Cover boundaries, changes, v1 compatibility and browser flows in tests. Document the tracker, AI and sync extension points in the repo map. No dependency, data format or product scope expansion.
 
-- [ ] **AC15 · GitHub access.** Publish a self-contained build with the fictional example, bundled fonts and dependency licenses. Verify the app in a browser under the repository path and offline from a downloaded file. Include a screenshot, how to run it and browser storage limits in the README. Keep the default branch intact.
+- [x] **AC15 · GitHub access.** Publish a self-contained build with the fictional example, bundled fonts and dependency licenses. Verify the app in a browser under the repository path and offline from a downloaded file. Include a screenshot, how to run it and browser storage limits in the README. Keep the default branch intact.
 
 ## Target Files
 
@@ -173,3 +173,4 @@ On the same branch with the writable npm cache, the following commands passed wi
 
 - `npm run lint`, `npm run typecheck`, `npm test` and `npm run build:standalone` exited 0. Biome checked 19 files. All 63 unit and architecture tests and 13 integration tests passed. Running the packaging script again produced identical HTML.
 - Chromium passed at 1280 and 390 pixels under `/Spec-Driven-PR-Agent/` on a local HTTP server and with the packaged HTML supplied as the only response in an offline browser context. Verified the fictional example, focus return, CSV download, posting review, evidence, ranking, reload, reset, layout and absence of unexpected requests or console errors. Browser policy blocked direct file navigation, so opening via the OS file manager was not verified.
+- The GitHub download matched the packaged file byte for byte. The [GitHub Pages deployment](https://github.com/Jimmygodlight/Spec-Driven-PR-Agent/actions/runs/51751131900) from `83b7899` succeeded. The [live page](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/) returned HTTP 200 with the same HTML. Both desktop and mobile Chromium journeys passed on the public URL, including adding and editing internships, downloading the practice CSV, reloading saved evidence and resetting the test data. The workflow branch stayed at `364f191`.

@@ -8,6 +8,10 @@ Overlap helps a student choose one project for several internships. The current 
 
 The branch `feat/overlap-first-project` is based on [364f191](https://github.com/Jimmygodlight/Spec-Driven-PR-Agent/commit/364f19149729126501108b3fe905834987f9bf0d) in [Jimmygodlight/Spec-Driven-PR-Agent](https://github.com/Jimmygodlight/Spec-Driven-PR-Agent). That revision on `chore/workflow-setup` contains the workflow files. The feature branch contains the first application and a static copy for GitHub Pages. [The active spec](active-pr.md) defines the allowed files and records verification. [The roadmap](roadmap.md) distinguishes later milestones from current behavior.
 
+## GitHub Pages
+
+The [public demo](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/) serves the root of `gh-pages`. Its first deployment, `83b7899`, contains only the `docs/` tree from source commit `176ea8e`. The site is a separate snapshot. For future releases, rebuild with `npm run build:standalone`, verify the HTML, then publish the reviewed contents of `docs/` to the deployment branch with approval. Keep URLs independent of the site root so the HTML also works under the project path.
+
 ## How a posting becomes a recommendation
 
 ```mermaid
