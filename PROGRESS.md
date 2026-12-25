@@ -79,7 +79,7 @@ The collector scans the available description for 19 skills before selecting the
 
 There was still no exact Sydney and Excel match. At the time of the check, **Remove Excel** showed 11 local roles and **Any city** kept the Excel filter for 31 worldwide. Choosing Python in Sydney returned three. The page now calculates these alternatives from the current list.
 
-All 125 automated checks passed. We tested the search, suggestions, application links and saving on desktop and mobile. [Verification notes](specs/active-pr.md#verification)
+All 125 automated checks passed. We tested the headline, suggestions, posting links and saving on desktop and mobile after the [deployment](https://github.com/Jimmygodlight/Spec-Driven-PR-Agent/actions/runs/51756994246). A clean run of the [expanded collector](https://github.com/Jimmygodlight/Spec-Driven-PR-Agent/commit/39b1df6441e1b48d8e7583fcab12696708aa2e3e) reproduced the same 466 posting IDs. The existing Monday task now uses this version. [Verification notes](specs/active-pr.md#verification)
 
 ## What to check next
 
