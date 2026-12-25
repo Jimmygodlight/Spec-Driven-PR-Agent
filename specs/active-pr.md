@@ -14,6 +14,7 @@ Help students find actual internships on public employer boards and use the exis
 - [x] AC4. Save to My search with review of matched skills and a recoverable source link. Prevent duplicate saves and retain distinct location variants. Preserve existing v1 records, manual editing, role removal and evidence. Local user input never travels with feed requests.
 - [x] AC5. Cover ingestion, privacy, validation, time boundaries, partial failures, saved data and interactions with automated tests. Verify live desktop and mobile journeys and production packaging. Keep the offline planner usable.
 - [x] AC6. Publish reviewed app and first snapshot on GitHub Pages, activate one weekly Codex task, document its scope and confirm scheduling. The only recurring write authorized by this request is `internships.json` on `gh-pages` in Jimmygodlight/Spec-Driven-PR-Agent. Never force a push, change the default branch or create or merge a PR.
+- [x] AC7. Publish a dated progress diary linked from the project README. Ground milestones in test logs and releases, and reproduce the Sydney and Excel filter result against the published snapshot. Leave the live app, feed and schedule unchanged.
 
 ## Target Files
 
@@ -23,6 +24,7 @@ The architect maintains the three current specs plus `specs/planner.md`. Origina
 
 - `.gitignore`
 - `README.md`
+- `PROGRESS.md`
 - `package.json`
 - `tsconfig.json`
 - `scripts/standalone.mjs`
@@ -76,3 +78,5 @@ Accounts, paid API calls, credentials in the app, scraping private content, emai
 - [GitHub Pages release](https://github.com/Jimmygodlight/Spec-Driven-PR-Agent/actions/runs/51754101247) succeeded at `3d9789d`. The public HTML and JSON returned HTTP 200 over HTTPS and matched the verified local files byte for byte. Both Chromium journeys passed against the live site, including U.S. and Australian coverage, review, saving, source links and reload.
 - A separate clean checkout of `645bf1d` passed the 15 dependency-free Node tests, fetched 209 internships from all 28 boards and passed `node scripts/publish-feed.mjs`. This read-only preflight reported zero additions, zero removals and zero missing boards. The release itself used a normal Git push. The first unattended update is still pending.
 - The weekly Codex task is enabled for Monday mornings in Australia/Sydney. Its first run is scheduled for December 28, 2026. It targets only the public feed on the Pages branch. No PR, merge or default branch change was made.
+
+- AC7. Checked [the progress diary](../PROGRESS.md) against the two successful Pages runs and the recorded test results. The live JSON matched `3d9789d:internships.json` byte for byte. Running the app’s filter functions on that snapshot returned one Sydney role, zero Sydney and Excel matches, zero Australian Excel matches and eleven Excel matches worldwide. Verified the local Markdown paths, section anchors and pinned Git objects. This documentation change leaves application code, deployed data and the schedule unchanged.

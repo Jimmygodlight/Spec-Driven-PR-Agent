@@ -114,7 +114,7 @@ Run from the repository root. On a machine with a read-only home, set `npm_confi
 ```text
 .
 ├── AGENTS.md
-├── README.md, .gitattributes
+├── README.md, PROGRESS.md, .gitattributes
 ├── .agent/skills/              Five workflow runbooks
 ├── docs/                       Public HTML, .nojekyll and screenshots
 ├── public/internships.json     Ignored local copy of public data

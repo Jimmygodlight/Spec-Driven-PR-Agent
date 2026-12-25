@@ -34,6 +34,10 @@
 - **Boundaries** — One local web page, transparent ranking, user-owned notes and a separate fictional example. No sign-in or external service.
 - **Exit** — Meet every check in active-pr.md. In a first usability session, observe whether students understand why SQL appeared and can replace it with their own example.
 
+### PR 1b — Discover internships
+
+The [progress diary](../PROGRESS.md) records the first weekly feed, deployment checks and gaps in city and skill coverage. The [active spec](active-pr.md) covers the release.
+
 ### PR 2 — Keep the right roles in view
 
 - **Goal** — Save the source URL and local closing date, check eligibility text, and move a role from Saved to Applied, Interview, Offer or Closed. Preserve application dates and historical stages.
