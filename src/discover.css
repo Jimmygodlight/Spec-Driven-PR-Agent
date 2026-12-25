@@ -470,3 +470,77 @@
     max-width: 100%;
   }
 }
+.role-types {
+  display: flex;
+  gap: clamp(14px, 3vw, 42px);
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  margin: -8px 0 22px;
+}
+.role-types > .type-button {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 10px 2px 13px;
+  color: var(--sub);
+  font-size: 15px;
+  border-bottom: 3px solid transparent;
+  margin-bottom: -1px;
+}
+.role-types > .type-button span {
+  color: #49625b;
+  background: #e7eeea;
+  border-radius: 12px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  padding: 2px 7px;
+}
+.role-types > .type-button:hover,
+.role-types > .type-button[aria-pressed="true"] {
+  color: var(--forest);
+  border-color: var(--accent);
+}
+.role-types > .type-button[aria-pressed="true"] span {
+  background: var(--forest);
+  color: white;
+}
+.role-tag {
+  background: #e4f4ec;
+  color: #226455;
+  font-size: 12px;
+  font-weight: 650;
+  padding: 2px 8px;
+  border-radius: 6px;
+}
+.role-tag.graduate {
+  background: #e7edfc;
+  color: #304f8d;
+}
+.role-tag.entry {
+  background: #eeeafa;
+  color: #664b93;
+}
+.role-tag.oneYear {
+  background: #fff2d7;
+  color: #80511a;
+}
+.via {
+  font-size: 12px;
+  color: var(--sub);
+}
+@media (max-width: 720px) {
+  .role-types {
+    gap: 0;
+    justify-content: space-between;
+    margin: -7px 0 17px;
+  }
+  .role-types > .type-button {
+    font-size: clamp(10px, 2.9vw, 13px);
+    flex-direction: column-reverse;
+    gap: 5px;
+    padding: 9px 0;
+    white-space: nowrap;
+  }
+}

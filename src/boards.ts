@@ -25,12 +25,51 @@ function workday(company: string, host: string, site: string) {
   return { provider: "workday" as const, company, host, path: `/${site}/job/` };
 }
 
+function workable(company: string, slug: string) {
+  return {
+    provider: "workable" as const,
+    company,
+    host: "apply.workable.com",
+    path: `/${slug}/j/:id/`,
+  };
+}
+
 type Employer =
   | ReturnType<
-      typeof greenhouse | typeof ashby | typeof smartRecruiters | typeof lever | typeof workday
+      | typeof greenhouse
+      | typeof ashby
+      | typeof smartRecruiters
+      | typeof lever
+      | typeof workday
+      | typeof workable
     >
-  | { provider: "amazon" | "wtw"; company: string; host: string; path: string };
+  | {
+      provider: "amazon" | "wtw" | "tiktok" | "prosple";
+      company: string;
+      host: string;
+      path: string;
+    };
 export const employers: Record<string, Employer> = {
+  prosple: {
+    provider: "prosple",
+    company: "Prosple Australia",
+    host: "au.prosple.com",
+    path: "/graduate-employers/",
+  },
+  tiktok: { provider: "tiktok", company: "TikTok", host: "lifeattiktok.com", path: "/search/:id" },
+  hpe: workday("Hewlett Packard Enterprise", "hpe.wd5.myworkdayjobs.com", "Jobsathpe"),
+  jci: workday("Johnson Controls", "jci.wd5.myworkdayjobs.com", "JCI"),
+  telstra: workday("Telstra", "telstra.wd3.myworkdayjobs.com", "Telstra_Careers"),
+  accenture: workday("Accenture", "accenture.wd103.myworkdayjobs.com", "AccentureCareers"),
+  dxctechnology: workday("DXC Technology", "dxctechnology.wd1.myworkdayjobs.com", "DXCJobs"),
+  hitachi: workday("Hitachi", "hitachi.wd1.myworkdayjobs.com", "hitachi"),
+  leidos: workday("Leidos", "leidos.wd5.myworkdayjobs.com", "External"),
+  datacom1: workable("Datacom", "datacom1"),
+  "centorrino-technologies": workable("Centorrino Technologies", "centorrino-technologies"),
+  "the-missing-link": workable("The Missing Link", "the-missing-link"),
+  maincode: ashby("Maincode", "maincode"),
+  macquarietechnologygroup: lever("Macquarie Technology Group", "macquarietechnologygroup"),
+  sgs: smartRecruiters("SGS", "SGS"),
   wtw: { provider: "wtw", company: "WTW", host: "careers.wtwco.com", path: "/jobs/" },
   amazon: { provider: "amazon", company: "Amazon", host: "www.amazon.jobs", path: "/en/jobs/:id/" },
   uq: workday("University of Queensland", "uq.wd3.myworkdayjobs.com", "uqcareers"),
@@ -97,7 +136,9 @@ export const employers: Record<string, Employer> = {
   canva: smartRecruiters("Canva", "Canva"),
 };
 
+// Existing records without a career type are internships.
 export type Opening = {
+  careerType?: "graduate" | "entry" | "oneYear";
   board: string;
   id: string;
   company: string;
@@ -116,6 +157,9 @@ export function matchesPosting(url: string, board: string, id: string): boolean 
   const { provider, host, path } = employers[board];
   const base = `https://${host}${path.replace(":id", id)}`;
   if (typeof url !== "string" || typeof id !== "string") return false;
+  if (provider === "tiktok") return /^[1-9]\d{18}$/.test(id) && url === base;
+  if (provider === "workable") return /^[A-F0-9]{10}$/.test(id) && url === base;
+  if (provider === "prosple") return /^[1-9]\d{0,12}$/.test(id) && isProspleUrl(url);
   if (provider === "wtw") {
     return /^[a-f0-9]{32}$/.test(id) && isAustralianWtwLink(url);
   }
@@ -153,9 +197,15 @@ function isAustralianWtwLink(url: string) {
   );
 }
 
+export function isProspleUrl(url: string) {
+  return /^https:\/\/au\.prosple\.com\/graduate-employers\/[a-z0-9-]{1,110}\/jobs-internships\/[a-z0-9-]{1,175}$/.test(
+    url,
+  );
+}
+
 export function isJobUrl(url: string): boolean {
   if (typeof url !== "string") return false;
-  if (isAustralianWtwLink(url)) return true;
+  if (isAustralianWtwLink(url) || isProspleUrl(url)) return true;
   const id =
     /\/en\/jobs\/(\d+)\/[a-z0-9-]+$/.exec(url)?.[1] ??
     /_([a-zA-Z0-9-]{1,36})$/.exec(url)?.[1] ??
@@ -196,9 +246,13 @@ export function parseFeed(input: unknown): Feed {
   for (const job of feed.jobs) {
     if (
       !job ||
-      Object.keys(job).length !== 9 ||
+      Object.keys(job).length !== (Object.hasOwn(job, "careerType") ? 10 : 9) ||
+      (Object.hasOwn(job, "careerType") &&
+        !["graduate", "entry", "oneYear"].includes(job.careerType ?? "")) ||
       !feed.boards.includes(job.board) ||
-      job.company !== employers[job.board].company ||
+      (job.board === "prosple"
+        ? !text(job.company, 100)
+        : job.company !== employers[job.board].company) ||
       !text(job.id, 36) ||
       !matchesPosting(job.url, job.board, job.id) ||
       !text(job.title, 100) ||
@@ -208,7 +262,7 @@ export function parseFeed(input: unknown): Feed {
       !(job.deadline === null || date(job.deadline)) ||
       seen.has(`${job.board}:${job.id}`)
     )
-      throw new Error("Invalid or duplicate internship");
+      throw new Error("Invalid or duplicate role");
     seen.add(`${job.board}:${job.id}`);
   }
   return { version: 1, checkedAt: feed.checkedAt, boards: feed.boards, jobs: feed.jobs };

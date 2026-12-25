@@ -41,3 +41,30 @@ test("refuses broad coverage loss, stale or regressed data and expired jobs", ()
   next.jobs[0].deadline = next.checkedAt;
   assert.throws(() => checkUpdate(old, next, now));
 });
+
+test("a healthy worldwide total cannot hide an Australian board outage", () => {
+  const old = feed(35, 168),
+    next = feed(45, 0);
+  const locations = [
+    "Sydney",
+    "Melbourne",
+    "Marsden Park, NSW",
+    "Brisbane",
+    "Canberra",
+    "Perth",
+    "Victoria, Australia",
+    "Darwin, Australia",
+    "Adelaide",
+    "Melbourne, VIC",
+  ];
+  locations.forEach((location, i) => {
+    old.jobs[i].location = location;
+    next.jobs[i].location = location;
+  });
+  for (const row of next.jobs.slice(0, 3)) row.location = "Seattle, WA";
+  const report = checkUpdate(old, next, now);
+  assert.equal(report.australia, 7);
+  assert.equal(report.previousAustralia, 10);
+  next.jobs[3].location = "Sydney, Nova Scotia, Canada";
+  assert.throws(() => checkUpdate(old, next, now), /Australian jobs/);
+});

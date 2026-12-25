@@ -32,7 +32,7 @@ export function applyChange(data: Workspace, change: Change): ChangeResult {
       if (!id.trim() || invalidTarget) {
         return {
           ok: false,
-          error: "The internship list changed. Reopen the posting and try again.",
+          error: "The role list changed. Reopen the posting and try again.",
         };
       }
       const role: Role = {
@@ -56,14 +56,14 @@ export function applyChange(data: Workspace, change: Change): ChangeResult {
       return {
         ok: true,
         data: { ...data, roles },
-        message: creating ? "Internship added to My search" : "Internship updated",
+        message: creating ? "Role added to My search" : "Role updated",
       };
     }
     case "removeRole":
       return {
         ok: true,
         data: { ...data, roles: data.roles.filter((role) => role.id !== change.id) },
-        message: "Internship removed",
+        message: "Role removed",
       };
     case "saveEvidence": {
       const { skill, did, check, url, ai } = change.entry;

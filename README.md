@@ -1,30 +1,32 @@
 # Overlap
 
-[**Find internships**](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#discover) · [Plan a project](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#plan) · [Progress diary](PROGRESS.md) · [Download the offline planner](https://github.com/Jimmygodlight/Spec-Driven-PR-Agent/blob/feat/overlap-first-project/docs/index.html)
+[**Browse Australian roles**](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#discover/australia) · [Worldwide internships](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#discover) · [Plan a project](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#plan) · [Progress diary](PROGRESS.md) · [Download the offline planner](https://github.com/Jimmygodlight/Spec-Driven-PR-Agent/blob/feat/overlap-first-project/docs/index.html)
 
-For uni students and graduates chasing their first IT role in Australia or the U.S. Search worldwide, save internships and choose a project that demonstrates the skills employers mention. No account required.
+For uni students and graduates chasing their first IT role in Australia or the U.S. Search worldwide, save roles and choose a project that demonstrates the skills employers mention. No account required.
 
-![Overlap’s search tools and internship listings](docs/discover.png)
+![Overlap’s Australian job search and role types](docs/discover.png)
 
 ## From a posting to a project
 
 1. In **Discover**, search by keyword or city. Use the **Worldwide** menu to choose a country. The U.S. and Australia buttons show counts across the full list. **Past 7 days** uses the publication date supplied by the employer.
-2. Check the excerpt and select **View posting** for full terms and the official application. **Save** opens an editable draft. Uncheck irrelevant skill mentions and confirm to add it to **My search**. The original link stays in **Internships** even if the listing leaves the feed.
+2. Check the excerpt and select **View posting** for full terms and the official application. **Save** opens an editable draft. Uncheck irrelevant skill mentions and confirm to add it to **My search**. The original link stays in **My roles** even if the listing leaves the feed.
 3. Open **Plan**. Overlap counts confirmed SQL, Python, Excel and React mentions once per role and suggests a project for the most common skill without an example. Break ties by time required, then alphabetically. You can also add a manual posting and record coursework you already did.
 
 ![Example project recommendation and the three postings that support it](docs/preview.png)
 
 ## Find more relevant roles
 
+- Open [Australia](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#discover/australia) for internships, graduate jobs and other paths into IT. **Entry level** includes cadets, trainees and junior hires. **1+ year** separates postings with a stated one-year experience minimum. Check each full posting for eligibility, required skills and work rights.
+- Use **Internships** to keep only placements and internships. Role counts update as you change city, skill and other filters. Country shortcuts show totals for the entire feed.
 - Try **Sydney** with **Cybersecurity**, or **Australia** with **Python**. The city field includes known suburbs of Sydney, Melbourne, Brisbane and Perth. Overlap keeps the original address beside the metro label.
 - The 19 skill filters match terms in the posting text available from the employer. A mention can be optional. The planner offers exercises for SQL, Python, Excel and React.
 - When a search returns zero, choose a suggestion to change one filter. Each button shows how many roles that change would return. The list also includes non-IT internships.
 
 ## How the weekly update works
 
-A scheduled Codex agent checks public employer boards, reviews the results and publishes a snapshot on GitHub Pages. The collector reads Greenhouse, Ashby, Lever, SmartRecruiters, Workday, Amazon Jobs and WTW’s public job postings. The browser filters the published file locally. Reload fetches the latest snapshot. The planner uses fixed, inspectable rules and never predicts hiring outcomes.
+A scheduled Codex agent checks public employer boards, reviews the results and publishes a snapshot on GitHub Pages. Sources include Greenhouse, Ashby, Lever, SmartRecruiters, Workday, Workable, Amazon Jobs, TikTok, WTW and Prosple Australia. Cards marked **via Prosple** link to its public job pages. Other cards link to employer postings. The browser filters the published file locally. Reload fetches the latest snapshot. The planner uses fixed, inspectable rules and never predicts hiring outcomes.
 
-- Coverage is limited to [the configured employers](src/boards.ts). A job may count in several countries. Unrecognized locations stay in Worldwide. Remote roles can have geographic restrictions.
+- Coverage is limited to [the configured sources](src/boards.ts). A job may count in several countries. Unrecognized locations stay in Worldwide. Remote roles can have geographic restrictions.
 - Each update replaces the previous discovery list. Posted deadlines with exact timestamps are enforced in the browser. Employers can still close jobs early. Always confirm availability, eligibility and dates on the employer’s site.
 - Missing boards are flagged. After eight days the list shows a warning. At fourteen days it hides the old openings. Changes to the public list never delete saved roles.
 

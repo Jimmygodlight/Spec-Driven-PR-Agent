@@ -23,6 +23,12 @@ Help students find actual internships on public employer boards and use the exis
 - [x] AC10. Search more IT skills using the available full posting text and preserve supporting words in excerpts. Keep the four project skills and existing student records compatible. No unsupported Excel matches from generic office experience.
 - [x] AC11. Verify coverage against the public release and verify search, saving and the headline on desktop and mobile. Publish the reviewed expansion on the existing source branch and Pages site, update the weekly task to the tested collector revision, and document evidence and remaining gaps.
 
+### Australian early-career roles
+
+- [x] AC12. Expand from the 17 Australian internships with verifiable Australian tech opportunities for students and new graduates. Include internships and clearly labelled graduate and junior or trainee roles. Use public data, retain links, disambiguate job sources, exclude senior staff and expired or speculative roles. Keep the existing worldwide feed and protect Australian coverage in the weekly checks.
+- [x] AC13. Make the broader scope clear on Discover. Separate job types with a filter and visible labels, show accurate counts and preserve location, search and skill filters, one-click alternatives, employer links, local saving and existing planner records. Support a direct link into Australian results.
+- [ ] AC14. Validate the combined feed, filters and publication safeguards with automated tests. Exercise the desktop and phone workflows. Publish to the existing app, point the same weekly task at the verified revision and record coverage and limits in the diary.
+
 ## Target Files
 
 The architect maintains the three current specs plus `specs/planner.md`. Original workflow files and skills stay unchanged.
@@ -43,6 +49,10 @@ The architect maintains the three current specs plus `specs/planner.md`. Origina
 - `src/searchSkills.ts`
 - `scripts/sources.mjs`
 - `scripts/amazon.mjs`
+- `scripts/australia.mjs`
+- `scripts/tiktok.mjs`
+- `scripts/workable.mjs`
+- `index.html`
 - `scripts/workday.mjs`
 - `scripts/wtw.mjs`
 - `src/Discover.tsx`
@@ -67,6 +77,12 @@ The architect maintains the three current specs plus `specs/planner.md`. Origina
 - `tests/feed.test.ts`
 - `tests/expansion.test.mjs`
 - `tests/workday.test.mjs`
+- `tests/australia.test.mjs`
+- `tests/tiktok.test.mjs`
+- `tests/early-career.test.mjs`
+- `tests/amazon.test.mjs`
+- `tests/workable.test.mjs`
+- `tests/architecture.test.ts`
 - `tests/wtw.test.mjs`
 - `tests/discover.test.tsx`
 - `tests/app.test.tsx`
@@ -86,6 +102,10 @@ Accounts, paid API calls, credentials in the app, scraping private content, emai
 ### Expansion baseline
 
 The clean source branch at `b0aae0a` and published snapshot `3d9789d` contained 209 postings from 28 checked boards. Australia matched seven, a literal Sydney search matched one and Sydney plus Excel matched none. Suburb-only addresses and a three-sentence excerpt limit lost useful matches. The weekly task used the original `645bf1d` collector.
+
+### Australian search baseline
+
+The published snapshot `3de3b2c` has 466 openings, including 17 Australian internships. The source revision `9774c75` excludes other paths into IT at collection time. The planner stores a job ID, title, excerpt and source separately from the public feed. The app and weekly publisher must both accept the previous snapshot during rollout.
 
 ## Verification
 
@@ -109,3 +129,9 @@ The clean source branch at `b0aae0a` and published snapshot `3d9789d` contained 
 - AC11 local checks. `npm run lint`, `npm run typecheck`, `npm run build:standalone` and `npm test` passed. 73 Vitest unit tests, 32 Node ingestion and publication tests and 20 integration tests passed. The local project path passed search, paging, deadline sorting, privacy, saving and reload at desktop and phone widths. The layout stayed within the viewport at 320, 390, 530, 768, 850, 862, 1024 and 1280 pixels. Both offline planner journeys passed.
 - AC11 live checks. [Pages deployment](https://github.com/Jimmygodlight/Spec-Driven-PR-Agent/actions/runs/51756994246) succeeded at `3de3b2c`. The live HTML and feed matched the tested build byte for byte. Chromium verified the headline, both empty-result actions, PayPal save, paging, filters, dates, source link after reload and privacy at 390 and 1280 pixels on the public URL.
 - A fresh checkout of `39b1df6` passed `node --test tests/*.test.mjs` (32 checks). `node --use-env-proxy --use-system-ca scripts/refresh.mjs` reproduced 466 openings from 56 boards. `node scripts/publish-feed.mjs` reported zero additions, removals and missing boards. The existing Codex task now targets that revision. Confirmed that it remains enabled for Monday at 08:00 Australia/Sydney, starting 28 December 2026. The first unattended run is pending.
+
+### Australian early-career release · 25 December 2026
+
+- AC12. The expanded check at 10:00 UTC succeeded on 71 of 71 sources. The 555 distinct posting URLs passed validation. `node scripts/publish-feed.mjs` compared the new snapshot against `3de3b2c` and found 89 additions, no removals and no missing sources. Australia rose from 17 to 106 roles. The U.S. held at 347.
+- AC13. Checked Australia at 1280 and 390 pixels. Counts were 38 internships, 40 graduate roles, 17 entry-level roles and 11 requiring a year of experience. Confirmed a direct link with existing work, a graduate job save, its original posting after reload, the worldwide switch, ten TikTok internships and no unexpected network requests. Confirmed the layout at nine widths from 320 to 1280. The Sydney filter matched 70 roles including two graduate postings mentioning Excel. The first browser check incorrectly expected a saved role on the first unfiltered page after reload. Reapplying the filters showed it and the correct link. Both offline planner journeys passed.
+- AC14 local verification. `npm run lint`, `npm run typecheck`, `npm run build:standalone` and `npm test` passed. The 157 checks cover 75 unit tests, 59 dependency-free ingestion and publisher tests and 23 jsdom integration tests. Review caught overlapping TikTok directory pages, repeated ads under two brands for one Workday requisition and application forms hosted on Prosple. Rechecked each after correcting the adapters.

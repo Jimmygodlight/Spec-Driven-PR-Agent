@@ -23,7 +23,10 @@ const pages = [
   { name: "Evidence", icon: FolderCheck },
 ] as const;
 
-function currentPage(hasWork: boolean): Page {
+type Route = Page | "DiscoverAustralia";
+
+function currentPage(hasWork: boolean): Route {
+  if (window.location.hash === "#discover/australia") return "DiscoverAustralia";
   const requested = pages.find(({ name }) => window.location.hash === `#${name.toLowerCase()}`);
   return requested?.name ?? (hasWork || window.location.protocol === "file:" ? "Plan" : "Discover");
 }
@@ -32,7 +35,8 @@ export default function App() {
   const workspace = useWorkspace();
   const { data, plan, warning, scope, setScope } = workspace;
   const demo = scope === "sample";
-  const [page, setPage] = useState<Page>(() => currentPage(!demo));
+  const [route, setRoute] = useState<Route>(() => currentPage(!demo));
+  const page = route === "DiscoverAustralia" ? "Discover" : route;
   const discovering = page === "Discover";
   const [panel, setPanel] = useState<Panel | null>(null);
   const opener = useRef<HTMLElement | null>(null);
@@ -42,11 +46,11 @@ export default function App() {
     Plan: [
       "What to build next",
       count
-        ? `Based on ${count} ${demo ? "fictional " : ""}internship${count === 1 ? "" : "s"}${data.evidence.length ? " and your examples" : ""}.`
+        ? `Based on ${count} ${demo ? "fictional " : ""}role${count === 1 ? "" : "s"}${data.evidence.length ? " and your examples" : ""}.`
         : "Find one project you can use in several applications.",
     ],
     Internships: [
-      "Your internships",
+      "Your roles",
       demo
         ? "Try the planner with fictional roles."
         : "Review each posting and confirm the skills that matter.",
@@ -75,7 +79,7 @@ export default function App() {
   }
   useEffect(() => {
     const followHash = () => {
-      setPage(currentPage(!demo));
+      setRoute(currentPage(!demo));
       setAnnouncement("");
       document.documentElement.scrollTop = 0;
     };
@@ -86,7 +90,7 @@ export default function App() {
   function navigate(next: Page) {
     const hash = `#${next.toLowerCase()}`;
     if (window.location.hash !== hash) window.history.pushState(null, "", hash);
-    setPage(next);
+    setRoute(next);
     setAnnouncement("");
     document.documentElement.scrollTop = 0;
   }
@@ -131,13 +135,13 @@ export default function App() {
                 onClick={() => navigate(name)}
               >
                 <Icon />
-                {name}
+                {name === "Internships" ? "My roles" : name}
               </button>
             ))}
           </nav>
           <button type="button" className="btn" id="add" onClick={() => open({ type: "role" })}>
             <Plus />
-            Add internship
+            Add role
           </button>
         </div>
       </header>
@@ -154,6 +158,7 @@ export default function App() {
       <main className="wrap">
         {discovering ? (
           <Discover
+            key={route}
             roles={workspace.personalRoles}
             review={(draft) => open({ type: "role", draft })}
             showSaved={() => {

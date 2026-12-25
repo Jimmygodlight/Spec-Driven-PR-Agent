@@ -40,6 +40,8 @@ The [progress diary](../PROGRESS.md) records the first weekly feed, deployment c
 
 The second discovery release expands coverage of Australian and U.S. IT internships, searches suburbs and technical skills, and gives students a way to broaden empty searches.
 
+The Australian release broadens discovery to IT graduate and entry-level roles, with a separate internship filter and direct links to the Australian results.
+
 ### PR 2 — Keep the right roles in view
 
 - **Goal** — Save the source URL and local closing date, check eligibility text, and move a role from Saved to Applied, Interview, Offer or Closed. Preserve application dates and historical stages.

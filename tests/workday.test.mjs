@@ -194,3 +194,146 @@ test("keeps a Sydney campus label without guessing an application time zone", as
   assert.equal(role.id, "0159859-2");
   assert.equal(role.application_deadline, null);
 });
+
+function collectEarly(title, text, overrides = {}) {
+  const listing = { ...summary, title };
+  const posting = { ...detail, title, jobDescription: text, ...overrides };
+  return collect([metadata, { total: 1, jobPostings: [listing] }, { jobPostingInfo: posting }]);
+}
+
+test("requires explicit early-career and technical evidence for non-intern Workday positions", async () => {
+  const evidence = "<p>Recent graduates with a computer science degree are welcome.</p>";
+  const [graduate] = await collectEarly("Sales Graduate", evidence);
+  assert.equal(graduate.careerType, "graduate");
+  assert.equal(graduate.content, evidence);
+  assert.equal(graduate.absolute_url, detail.externalUrl);
+  for (const title of [
+    "Junior Software Engineer",
+    "IT Support Trainee",
+    "Entry-Level Developer",
+    "Cybersecurity Cadet",
+  ]) {
+    const [role] = await collectEarly(title, "Help our team with software testing.");
+    assert.equal(role.careerType, "entry");
+    assert.equal(role.title, title);
+  }
+  for (const title of [
+    "Senior Graduate Program Manager",
+    "Graduate Program Referrals",
+    "Graduate Talent Pool",
+    "Expression of Interest – Graduate Cadet",
+    "Data Scientist",
+    "Undergraduate Advisor",
+  ]) {
+    assert.deepEqual(await collectEarly(title, evidence), []);
+  }
+  for (const description of [
+    "We welcome graduates to the accounts team.",
+    "Internal applicants only. Computer science degree.",
+    "Work in data analytics. Requires 2 years of industry experience.",
+    "Minimum of 3 years' experience in software testing.",
+    "Computer science major. 3+ years of professional experience required.",
+    "Software engineer. Demonstrated experience as a senior developer.",
+  ])
+    assert.deepEqual(await collectEarly("Graduate Engineer", description), []);
+  assert.deepEqual(await collectEarly("Graduate Engineer", evidence, { canApply: false }), []);
+  assert.deepEqual(
+    await collectEarly("Graduate Engineer", evidence, { country: { descriptor: "Canada" } }),
+    [],
+  );
+});
+
+test("preserves one multi-office entry role and ignores unrelated international locations", async () => {
+  const [role] = await collectEarly(
+    "Junior Quality Engineer / Tester",
+    "A student opportunity in software testing.",
+    {
+      location: "Canberra",
+      additionalLocations: [
+        "Brisbane",
+        "Sydney, Canada",
+        "Melbourne, FL",
+        "Brisbane",
+        "Melbourne",
+        "Auckland",
+        "London",
+      ],
+    },
+  );
+  assert.equal(
+    role.location.name,
+    "Canberra, Australia; Brisbane, Australia; Melbourne, Australia",
+  );
+  assert.equal(role.careerType, "entry");
+});
+
+test("uses Telstra's top-level country facet and validates the employer URL", async () => {
+  const path = "/job/Newcastle/Field-Delivery-Telecommunications-Trainee_JR-10179851";
+  const title = "Field Delivery Telecommunications Trainee";
+  const url = `https://telstra.wd3.myworkdayjobs.com/Telstra_Careers${path}`;
+  const run = async (externalUrl) => {
+    const data = {
+      ...detail,
+      externalUrl,
+      jobPostingId: path.split("/").at(-1),
+      title,
+      jobDescription: "Learn with an IT team.",
+      location: "Newcastle",
+    };
+    const fetcher = async (_, init) => {
+      if (!init.body) return Response.json({ jobPostingInfo: data });
+      const { appliedFacets } = JSON.parse(init.body);
+      if (!Object.keys(appliedFacets).length)
+        return Response.json({
+          total: 1,
+          facets: [
+            { facetParameter: "Location_Country", values: [{ descriptor: "Australia", id }] },
+          ],
+        });
+      assert.deepEqual(appliedFacets, { Location_Country: [id] });
+      return Response.json({ total: 1, jobPostings: [{ externalPath: path, title }] });
+    };
+    return workdayJobs("telstra", fetcher, now);
+  };
+  const [role] = await run(url);
+  assert.equal(role.careerType, "entry");
+  assert.equal(role.id, "JR-10179851");
+  assert.equal(role.location.name, "Newcastle, Australia");
+  await assert.rejects(run(url.replace("telstra.wd3", "other.wd3")), /Mismatched/);
+});
+
+test("requires explicit eligibility for graduates or students in otherwise ambiguous assistant and associate jobs", async () => {
+  const telecoms = "Associate Telecoms Engineer";
+  const support = "Service Desk Support Assistant";
+  assert.deepEqual(await collectEarly(telecoms, "IP networking and programming."), []);
+  assert.deepEqual(await collectEarly(support, "Provide IT support after hours."), []);
+  assert.deepEqual(
+    await collectEarly("Junior Security Analyst", "Build on your cyber security experience."),
+    [],
+  );
+  assert.deepEqual(
+    await collectEarly(
+      "Junior SOC Analyst",
+      "Cybersecurity applicants must hold an NV-1 level security clearance.",
+    ),
+    [],
+  );
+  assert.equal(
+    (
+      await collectEarly(
+        telecoms,
+        "This role suits a recent engineering graduate with 0–2 years’ experience in IP networking.",
+      )
+    )[0].careerType,
+    "entry",
+  );
+  assert.equal(
+    (
+      await collectEarly(
+        support,
+        "Previous experience is not required. Candidates currently studying Information Technology are welcome.",
+      )
+    )[0].careerType,
+    "entry",
+  );
+});

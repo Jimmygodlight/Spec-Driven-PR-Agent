@@ -34,7 +34,19 @@ function notion(n, overrides = {}) {
   };
 }
 
-function emptyBoard({ hostname }) {
+function emptyBoard({ hostname, pathname }) {
+  if (hostname === "au.prosple.com" && pathname.startsWith("/search-jobs/"))
+    return new Response("No jobs found");
+  if (hostname === "au.prosple.com") {
+    const queries = [
+      { state: { data: { opportunitiesSearch: { resultCount: 0, opportunities: [] } } } },
+    ];
+    return new Response(
+      `<script id="__NEXT_DATA__" type="application/json">${JSON.stringify({ props: { pageProps: { dehydratedState: { queries } } } })}</script>`,
+    );
+  }
+  if (hostname === "apply.workable.com")
+    return Response.json({ name: employers[pathname.split("/").at(-1)]?.company, jobs: [] });
   if (hostname === "careers.wtwco.com") return new Response("<urlset></urlset>");
   if (hostname === "www.amazon.jobs") return Response.json({ hits: 0, jobs: [] });
   if (hostname.endsWith(".myworkdayjobs.com"))
@@ -46,21 +58,25 @@ function emptyBoard({ hostname }) {
 
 // Mock every board. A successful board can legitimately have zero openings.
 function refresh(records) {
-  return collect(async (url) => {
-    const endpoint = new URL(url);
-    if (endpoint.hostname === "api.smartrecruiters.com") {
-      const [, , , company, , id] = endpoint.pathname.split("/");
-      const board = records[company.toLowerCase()];
-      if (board instanceof Response) return board.clone();
-      if (id) return Response.json(board.find((job) => job.id === id));
-      const content = board ?? [];
-      return Response.json({ content, totalFound: content.length });
-    }
-    const path = endpoint.pathname.replace(/\/jobs$/, "");
-    const board = path.split("/").at(-1).toLowerCase();
-    const jobs = records[board] ?? emptyBoard(endpoint);
-    return jobs instanceof Response ? jobs.clone() : Response.json({ jobs });
-  }, now);
+  return collect(
+    async (url) => {
+      const endpoint = new URL(url);
+      if (endpoint.hostname === "api.smartrecruiters.com") {
+        const [, , , company, , id] = endpoint.pathname.split("/");
+        const board = records[company.toLowerCase()];
+        if (board instanceof Response) return board.clone();
+        if (id) return Response.json(board.find((job) => job.id === id));
+        const content = board ?? [];
+        return Response.json({ content, totalFound: content.length });
+      }
+      const path = endpoint.pathname.replace(/\/jobs$/, "");
+      const board = path.split("/").at(-1).toLowerCase();
+      const jobs = records[board] ?? emptyBoard(endpoint);
+      return jobs instanceof Response ? jobs.clone() : Response.json({ jobs });
+    },
+    now,
+    async () => {},
+  );
 }
 
 test("publishes normalized, newest-first roles from both APIs with actual posting dates", async () => {
@@ -190,11 +206,15 @@ test("excludes invalid boards from coverage but keeps valid and empty boards", a
 
 test("recovers a board after a transient API error without duplicating it", async () => {
   let attempts = 0;
-  const result = await collect(async (url) => {
-    if (!url.includes("/stripe/")) return emptyBoard(new URL(url));
-    if (++attempts === 1) return new Response(null, { status: 503 });
-    return Response.json({ jobs: [stripe(1)] });
-  }, now);
+  const result = await collect(
+    async (url) => {
+      if (!url.includes("/stripe/")) return emptyBoard(new URL(url));
+      if (++attempts === 1) return new Response(null, { status: 503 });
+      return Response.json({ jobs: [stripe(1)] });
+    },
+    now,
+    async () => {},
+  );
   assert.equal(attempts, 2);
   assert.equal(result.jobs.length, 1);
   assert(result.boards.includes("stripe"));

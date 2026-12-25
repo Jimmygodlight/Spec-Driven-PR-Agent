@@ -168,7 +168,7 @@ function RoleForm({
         defaultValue={initial?.company}
         placeholder="Company name"
       />
-      <label htmlFor="title">Internship title</label>
+      <label htmlFor="title">Role title</label>
       <input
         required
         id="title"
@@ -219,7 +219,7 @@ function RoleForm({
       )}
       <SubmitRow
         error={error}
-        label={role ? "Save changes" : "Save internship"}
+        label={role ? "Save changes" : "Save role"}
         close={close}
         remove={role ? () => update({ type: "removeRole", id: role.id }) : undefined}
       />
@@ -361,13 +361,13 @@ function Brief({ skill, open }: { skill: Skill; open: Open }) {
 function panelTitle(panel: Panel) {
   switch (panel.type) {
     case "role":
-      return panel.role ? "Edit internship" : panel.draft ? "Save to My search" : "Add internship";
+      return panel.role ? "Edit role" : panel.draft ? "Save to My search" : "Add role";
     case "project":
       return projects[panel.skill].title;
     case "evidence":
       return `${panel.skill} evidence`;
     case "sources":
-      return `${panel.skill} in your internships`;
+      return `${panel.skill} in your roles`;
     case "choose":
       return "Choose a skill";
     case "clear":
@@ -464,8 +464,8 @@ export function Dialogs(props: Props) {
         {panel.type === "clear" && (
           <>
             <p>
-              All personal internships and examples saved by Overlap in this browser will be
-              removed. This cannot be undone.
+              All personal roles and examples saved by Overlap in this browser will be removed. This
+              cannot be undone.
             </p>
             <div className="dialogactions">
               <button type="button" className="btn light" onClick={close}>
@@ -485,14 +485,14 @@ export function Dialogs(props: Props) {
             </p>
             <ol>
               <li>
-                <b>Save relevant roles.</b> Browse Discover or paste public internship descriptions.
+                <b>Save relevant roles.</b> Browse Discover or paste a public job description.
                 Confirm which mentions of SQL, Python, Excel and React matter. You decide whether
                 you qualify.
               </li>
               <li>
-                <b>Look for shared skills.</b> We count each internship once for each confirmed
-                skill. The most common skill without an example comes first. Ties favor shorter
-                projects, then alphabetical order.
+                <b>Look for shared skills.</b> We count each role once for each confirmed skill. The
+                most common skill without an example comes first. Ties favor shorter projects, then
+                alphabetical order.
               </li>
               <li>
                 <b>Start with existing work.</b> A class project can support multiple applications.

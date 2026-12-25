@@ -65,13 +65,13 @@ function RoleSkills({
       <div className="row spread top">
         <h2>Skill overlap</h2>
         <button type="button" className="tlink" onClick={manage}>
-          Manage internships <ArrowRight />
+          Manage roles <ArrowRight />
         </button>
       </div>
-      <table aria-label="Confirmed skills by internship">
+      <table aria-label="Confirmed skills by role">
         <thead>
           <tr>
-            <th scope="col">Internship</th>
+            <th scope="col">Role</th>
             {skills.map((skill) => (
               <th key={skill} scope="col">
                 {skill}
@@ -332,11 +332,11 @@ export function Contents({
   if (!data.roles.length)
     return (
       <Empty
-        title="Start with an internship"
+        title="Start with a role"
         action={
           <button type="button" className="btn" onClick={() => open({ type: "role" })}>
             <Plus />
-            Add internship
+            Add role
           </button>
         }
       >
@@ -366,7 +366,7 @@ export function Contents({
           title="No confirmed skills yet"
           action={
             <button type="button" className="btn" onClick={() => navigate("Internships")}>
-              Review internships
+              Review roles
             </button>
           }
         >

@@ -81,7 +81,27 @@ There was still no exact Sydney and Excel match. At the time of the check, **Rem
 
 All 125 automated checks passed. We tested the headline, suggestions, posting links and saving on desktop and mobile after the [deployment](https://github.com/Jimmygodlight/Spec-Driven-PR-Agent/actions/runs/51756994246). A clean run of the [expanded collector](https://github.com/Jimmygodlight/Spec-Driven-PR-Agent/commit/39b1df6441e1b48d8e7583fcab12696708aa2e3e) reproduced the same 466 posting IDs. The existing Monday task now uses this version. [Verification notes](specs/active-pr.md#verification)
 
+## 25 December 2026 · Australian roles beyond internships
+
+Seventeen internships left students with few options. The [Australian search](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#discover/australia) now includes graduate programs, junior jobs and traineeships. Students who only want placements can choose **Internships**. The weekly check keeps these categories separate.
+
+| Australian opportunities | Listings at 10:00 UTC |
+| --- | ---: |
+| Internships | 38 |
+| Graduate roles | 40 |
+| Entry-level roles, including trainees and cadets | 17 |
+| Roles asking for at least one year of experience | 11 |
+| **Total** | **106** |
+
+We found 89 additional listings, including 21 more internships. The worldwide total rose from 466 to 555. The feed still includes internships in other fields, along with technical and business roles open to IT graduates. Multi-office jobs appear once per posting. Availability and eligibility can change.
+
+**What made the difference?** The collector checks 71 sources, including Australian Workday and Workable employers. TikTok’s directory listed 36 candidates. Its careers pages confirmed 24, including ten internships. We dropped the 12 closed listings. Prosple also supplied 27 Australian listings, identified on the cards. We excluded paid placement services and programs that only accepted preregistrations.
+
+Sydney returned 70 roles. Two graduate jobs mentioned Excel, one at Johnson Controls and one at FDM Group Australia. Neither counts as an internship. An AI internship at Reosteel asked candidates to show how they used AI and checked its output, the kind of example students can record in **Evidence**.
+
+All 157 automated checks passed. We also tested desktop and mobile search, saving and reopening a job. The publisher now stops a weekly update if Australian coverage falls by more than 30% from a baseline of at least ten, even if worldwide coverage stays healthy.
+
 ## What to check next
 
-- Compare the first scheduled refresh with the public snapshot and record any missing boards.
-- Track Australian IT coverage by city and employer. Prioritize new sources that publish student roles with clear requirements and application links.
+- Check the first unattended refresh against the public snapshot and record missing sources.
+- Compare the counts by career stage, city and employer. Look for gaps in internships outside Sydney.

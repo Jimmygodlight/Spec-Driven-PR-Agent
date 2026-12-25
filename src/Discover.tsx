@@ -32,6 +32,14 @@ import "./discover.css";
 
 const localFile = window.location.protocol === "file:";
 const batch = 12;
+const types = {
+  "": "All roles",
+  internship: "Internships",
+  graduate: "Graduate",
+  entry: "Entry level",
+  oneYear: "1+ year",
+};
+const badge = { graduate: "Graduate", entry: "Entry level", oneYear: "1+ year experience" };
 const headerDate = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone: "UTC" });
 const cutoff = new Intl.DateTimeFormat("en-US", {
   dateStyle: "medium",
@@ -163,6 +171,10 @@ function Listing({ job, review, showSaved, saved }: Actions & { job: Opening; sa
       <div className="position">
         <div className="company-line">
           <b>{job.company}</b>
+          <span className={`role-tag ${job.careerType ?? "internship"}`}>
+            {job.careerType ? badge[job.careerType] : "Internship"}
+          </span>
+          {job.board === "prosple" && <span className="via">via Prosple</span>}
           {job.publishedAt && (
             <time dateTime={job.publishedAt}>
               Posted {headerDate.format(Date.parse(job.publishedAt))}
@@ -228,7 +240,11 @@ function Listing({ job, review, showSaved, saved }: Actions & { job: Opening; sa
 
 export function Discover({ roles, review, showSaved }: Actions & { roles: Role[] }) {
   const { feed, loading, failed, now, reload } = useListings();
-  const [filters, setFilters] = useState(defaults);
+  const [filters, setFilters] = useState(() =>
+    window.location.hash === "#discover/australia"
+      ? { ...defaults, country: "Australia" }
+      : defaults,
+  );
   const [limit, setLimit] = useState(batch);
   const update = (changes: Partial<Filters>) => {
     setFilters((current) => ({ ...current, ...changes }));
@@ -238,7 +254,10 @@ export function Discover({ roles, review, showSaved }: Actions & { roles: Role[]
   const missing = feed && totalBoards - feed.boards.length;
   const all = useMemo(() => (feed ? visibleOpenings(feed, defaults, now) : []), [feed, now]);
   const countries = useMemo(() => countryOptions(all, filters.country), [all, filters.country]);
-  const jobs = feed ? visibleOpenings(feed, filters, now) : [];
+  const matching = feed ? visibleOpenings(feed, { ...filters, careerType: "" }, now) : [];
+  const byType = (type: string) =>
+    type ? matching.filter((job) => (job.careerType ?? "internship") === type) : matching;
+  const jobs = byType(filters.careerType);
   const saved = new Set(roles.map((r) => r.id));
   const changed = (Object.keys(filters) as (keyof Filters)[]).some(
     (key) => filters[key] !== defaults[key],
@@ -257,7 +276,7 @@ export function Discover({ roles, review, showSaved }: Actions & { roles: Role[]
             <div className="cadence">
               <CalendarDays /> Updated weekly
             </div>
-            <h1>Discover internships</h1>
+            <h1>Discover jobs &amp; internships</h1>
             <p>
               For uni students and graduates chasing their first IT role in Australia or the U.S.
             </p>
@@ -269,7 +288,7 @@ export function Discover({ roles, review, showSaved }: Actions & { roles: Role[]
             <Search />
             <input
               type="search"
-              aria-label="Search internships"
+              aria-label="Search roles"
               placeholder="Role, company or keyword"
               value={filters.query}
               onChange={(e) => update({ query: e.target.value })}
@@ -380,7 +399,7 @@ export function Discover({ roles, review, showSaved }: Actions & { roles: Role[]
           <CircleAlert />
           {feed
             ? "Reload failed. Check the date on the last available list."
-            : "We couldn’t load internships. Try Reload or add a posting manually."}
+            : "We couldn’t load roles. Try Reload or add a posting manually."}
         </p>
       )}
       {age >= staleAfter && (
@@ -398,9 +417,26 @@ export function Discover({ roles, review, showSaved }: Actions & { roles: Role[]
               openings are omitted.
             </p>
           )}
+          <fieldset className="role-types" aria-label="Role type">
+            {Object.entries(types).map(([value, name]) => {
+              const count = byType(value).length;
+              return (
+                <button
+                  type="button"
+                  key={value}
+                  className="type-button"
+                  aria-label={name}
+                  aria-pressed={filters.careerType === value}
+                  onClick={() => update({ careerType: value })}
+                >
+                  {name} <span>{count}</span>
+                </button>
+              );
+            })}
+          </fieldset>
           <div className="results-bar">
             <h2 aria-live="polite">
-              {jobs.length} {jobs.length === 1 ? "internship" : "internships"}
+              {jobs.length} {jobs.length === 1 ? "role" : "roles"}
             </h2>
             <select
               aria-label="Sort results"
@@ -412,8 +448,11 @@ export function Discover({ roles, review, showSaved }: Actions & { roles: Role[]
             </select>
           </div>
           <p className="coverage">
-            Listings can close between checks. Confirm availability and eligibility on the
-            employer’s site.
+            {filters.careerType === "oneYear"
+              ? "These roles ask for at least one year of experience. "
+              : ""}
+            Confirm eligibility and availability on the employer’s site. Listings can close between
+            checks.
           </p>
           {jobs.length ? (
             <div className="card listings">
@@ -432,7 +471,7 @@ export function Discover({ roles, review, showSaved }: Actions & { roles: Role[]
             </div>
           ) : (
             <section className="card empty">
-              <h2>{changed ? "No matching internships" : "No current openings"}</h2>
+              <h2>{changed ? "No matching roles" : "No current openings"}</h2>
               {changed && <p>Try a broader search. We’ll keep your other filters.</p>}
               {changed && (
                 <div className="alternatives">
@@ -448,7 +487,7 @@ export function Discover({ roles, review, showSaved }: Actions & { roles: Role[]
                   ))}
                   {all.length > 0 && (
                     <button type="button" className="tlink" onClick={() => update(defaults)}>
-                      Show all {all.length} internships
+                      Show all {all.length} roles
                     </button>
                   )}
                 </div>

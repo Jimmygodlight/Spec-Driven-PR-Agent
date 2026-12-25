@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { australianOffice } from "../src/locations.ts";
 import { employers, parseFeed } from "../src/boards.ts";
 
 const repository = "https://github.com/Jimmygodlight/Spec-Driven-PR-Agent.git";
@@ -30,12 +31,21 @@ export function checkUpdate(previous, next, now = Date.now()) {
   ) {
     throw new Error("Collector output includes expired or future posts. Refresh again.");
   }
+  // A large U.S. board can mask an outage of Australian sources.
+  const auCount = (snapshot) =>
+    snapshot.jobs.filter((job) => job.location.split(/[;•]/).some(australianOffice)).length;
+  const australia = auCount(feed);
+  const previousAustralia = auCount(old);
+  if (previousAustralia >= 10 && australia < previousAustralia * 0.7)
+    throw new Error("Unexpected loss of Australian jobs. Check sources before publishing.");
   const ids = new Set(old.jobs.map((job) => `${job.board}:${job.id}`));
   const added = feed.jobs.filter((job) => !ids.has(`${job.board}:${job.id}`)).length;
   const missing = Object.keys(employers).filter((board) => !feed.boards.includes(board));
   return {
     checkedAt: feed.checkedAt,
     openings: feed.jobs.length,
+    australia,
+    previousAustralia,
     added,
     removed: old.jobs.length - feed.jobs.length + added,
     missing,

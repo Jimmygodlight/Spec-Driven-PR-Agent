@@ -182,3 +182,58 @@ it("pins the two focus countries, includes multi-country roles and leaves ambigu
     "United Kingdom",
   ]);
 });
+
+it("accepts explicit graduate and early-career categories while preserving untagged internships", () => {
+  const sydney = "Sydney, NSW, Australia";
+  const jobs = [
+    job("1", sydney),
+    job("2", sydney, { title: "Graduate Developer", careerType: "graduate" }),
+    job("3", sydney, { title: "Support Trainee", careerType: "entry" }),
+    job("4", sydney, {
+      title: "Software Engineer",
+      careerType: "oneYear",
+      excerpt: "1+ years of experience in Python.",
+    }),
+  ];
+  const mixed = parseFeed({ ...feed, jobs });
+  const ids = (careerType: Filters["careerType"]) =>
+    visibleOpenings(mixed, { ...defaults, careerType }, now).map((j) => j.id);
+  expect(ids("")).toEqual(["1", "2", "3", "4"]);
+  expect(ids("internship")).toEqual(["1"]);
+  expect(ids("graduate")).toEqual(["2"]);
+  expect(ids("entry")).toEqual(["3"]);
+  expect(ids("oneYear")).toEqual(["4"]);
+  for (const careerType of ["", "internship", "other", "senior", null, undefined, 42]) {
+    expect(() => parseFeed({ ...feed, jobs: [{ ...jobs[0], careerType }] })).toThrow();
+  }
+});
+
+it("suggests clearing role type while retaining city, skill, country and posting cutoffs", () => {
+  const local = "Sydney, NSW, Australia";
+  const jobs = [
+    job("1", local, { title: "Graduate Analyst", careerType: "graduate" }),
+    job("2", local, {
+      title: "Service Desk Agent",
+      careerType: "entry",
+      excerpt: "Use Microsoft Excel.",
+    }),
+    job("3", local, { title: "Graduate Developer", careerType: "graduate", deadline: checkedAt }),
+    job("4", "Melbourne, VIC, Australia", { title: "Developer", careerType: "oneYear" }),
+    job("5", "Sydney, Nova Scotia, Canada"),
+  ];
+  const filters: Filters = {
+    ...defaults,
+    careerType: "entry",
+    location: "Sydney",
+    country: "Australia",
+    skill: "Python",
+  };
+  const mixed = { ...feed, jobs };
+  expect(visibleOpenings(mixed, filters, now)).toEqual([]);
+  const suggestion = alternatives(mixed, filters, now).find(
+    (item) => item.label === "All role types",
+  );
+  expect(suggestion).toEqual({ label: "All role types", patch: { careerType: "" }, count: 1 });
+  expect(visibleOpenings(mixed, { ...filters, ...suggestion?.patch }, now)).toEqual([jobs[0]]);
+  expect(alternatives(mixed, filters, now + hideAfter)).toEqual([]);
+});

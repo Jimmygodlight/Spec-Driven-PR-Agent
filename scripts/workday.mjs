@@ -1,6 +1,13 @@
 // The public Workday location IDs differ by employer. Resolve them at each
 // refresh and check the country again on the individual posting.
 const sites = {
+  hpe: { cluster: "wd5", site: "Jobsathpe" },
+  dxctechnology: { cluster: "wd1", site: "DXCJobs" },
+  hitachi: { cluster: "wd1", site: "hitachi" },
+  leidos: { cluster: "wd5", site: "External" },
+  jci: { cluster: "wd5", site: "JCI" },
+  telstra: { cluster: "wd3", site: "Telstra_Careers" },
+  accenture: { cluster: "wd103", site: "AccentureCareers" },
   uq: { cluster: "wd3", site: "uqcareers" },
   usyd: { cluster: "wd105", site: "USYD_EXTERNAL_CAREER_SITE" },
   cisco: { cluster: "wd5", site: "Cisco_Careers" },
@@ -15,6 +22,84 @@ const australian =
   /\b(?:Australia|AUS|Sydney|Adelaide|Canberra|Newcastle|Hobart|Perth|Melbourne|Brisbane|Darwin|Gold Coast)\b/i;
 const placement =
   /\b(?:interns?|internships?|co[ -]?op|vacationer|vacation program|industrial placement)\b/i;
+
+const possibleStarter =
+  /\b(?:associate (?:telecoms|network|software|data) engineer|service desk support assistant)\b/i;
+
+// A general "analyst" or "associate" title is insufficient. Require an
+// explicit career stage and evidence of technology work or eligibility.
+function careerStage(title) {
+  if (
+    typeof title !== "string" ||
+    /\b(?:referrals?|expressions? of interest|EOI|talent (?:pool|community)|bootcamp|director|principal|manager|lead|senior|sr|supervisor|recruiter|coordinator)\b/i.test(
+      title,
+    )
+  )
+    return null;
+  if (placement.test(title)) return "internship";
+  if (possibleStarter.test(title)) return "entry";
+  if (/\bgraduate\b/i.test(title)) return "graduate";
+  if (/\b(?:junior|trainee|traineeship|cadet|entry[ -]level|student opportunity)\b/i.test(title))
+    return "entry";
+  return null;
+}
+
+function earlyTechRole(title, html) {
+  const text = html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ");
+  if (
+    /\b(?:internal (?:applicants|referrals) only|referrals internally|expressions? of interest)\b/i.test(
+      text,
+    )
+  )
+    return false;
+  if (
+    /\b(?:at least|minimum(?: of)?|must have|requires?)\s+[1-9]\d*\+?\s+years?\b.{0,42}\bexperience\b/i.test(
+      text,
+    ) ||
+    /\b[1-9]\d*\+?\s+years?\b.{0,42}\bexperience (?:is )?(?:required|essential)\b|\bexperience as a senior\b/i.test(
+      text,
+    )
+  )
+    return false;
+  if (
+    possibleStarter.test(title) &&
+    !/\b(?:recent (?:\w+ )?graduate|early[ -]career engineer|currently studying|experience is not required)\b/i.test(
+      text,
+    )
+  )
+    return false;
+  if (
+    /\b(?:build on your .{0,35}experience|hold (?:an? )?(?:active )?(?:NV-?[12]|TSPV) (?:level )?(?:security )?clearance)\b/i.test(
+      text,
+    )
+  )
+    return false;
+  const tech =
+    /\b(?:computer science|information technology|computer engineering|IP networking|technology consultant|software (?:engineer(?:ing)?|testing|development)|programming|cyber[ -]?security|data (?:analytics|science|engineering)|machine learning|cloud computing|network engineer(?:ing)?|IT support|IT team)\b/i;
+  return tech.test(title) || tech.test(text);
+}
+
+// Multiple offices still represent one role. Keep the primary Workday label
+// and only add Australian offices from the employer's additional locations.
+function australianOffices(info) {
+  const label = (place) => (/\bAustralia\b/i.test(place) ? place : `${place}, Australia`);
+  const places = new Set([label(info.location)]);
+  if (Array.isArray(info.additionalLocations)) {
+    for (const name of info.additionalLocations) {
+      if (
+        typeof name !== "string" ||
+        !australian.test(name) ||
+        /\b(?:UK|United Kingdom|US|USA|United States|Florida|FL|Canada|Nova Scotia|Scotland|New Zealand)\b/i.test(
+          name,
+        )
+      )
+        continue;
+      const place = label(name);
+      if ([...places, place].join("; ").length <= 240) places.add(place);
+    }
+  }
+  return [...places].join("; ");
+}
 
 function validDate(date) {
   return (
@@ -76,7 +161,9 @@ export async function workdayJobs(board, fetcher = fetch, now = new Date()) {
   const initial = await page({});
   if (initial?.total === 0 && initial.jobPostings?.length === 0) return [];
   const facets = initial?.facets?.find((f) => f.facetParameter === "locationMainGroup")?.values;
-  const country = facets?.find((f) => f.facetParameter === "locationCountry");
+  const country =
+    facets?.find((f) => f.facetParameter === "locationCountry") ??
+    initial?.facets?.find((f) => f.facetParameter === "Location_Country");
   const choices = (country ?? facets?.find((f) => f.facetParameter === "locations"))?.values;
   if (!Array.isArray(choices) || !choices.length) throw new Error("Missing Workday locations");
   const locations = choices
@@ -93,20 +180,20 @@ export async function workdayJobs(board, fetcher = fetch, now = new Date()) {
   let total;
   const paths = new Set();
   do {
-    const result = await page(country ? { locationCountry: locations } : { locations }, offset);
+    const result = await page({ [country?.facetParameter ?? "locations"]: locations }, offset);
     total ??= result.total;
     const rows = result.jobPostings;
     if (
       !Number.isInteger(total) ||
       total < 0 ||
-      total > 200 ||
+      total > 500 ||
       !Array.isArray(rows) ||
       rows.length !== Math.min(20, total - offset)
     )
       throw new Error("Incomplete Workday results");
     for (const row of rows) {
       if (typeof row?.title !== "string") throw new Error("Invalid Workday title");
-      if (!placement.test(row.title)) continue;
+      if (!careerStage(row.title)) continue;
       if (
         typeof row.externalPath !== "string" ||
         !/^\/job\/[a-z0-9-]+\/[a-z0-9-]+_[a-z0-9-]{1,36}$/i.test(row.externalPath)
@@ -127,11 +214,12 @@ export async function workdayJobs(board, fetcher = fetch, now = new Date()) {
       info.externalUrl !== (careers ?? `${host}/${site}`) + path
     )
       throw new Error("Mismatched Workday posting");
+    const stage = careerStage(info.title);
     if (
       info.posted !== true ||
       info.canApply !== true ||
       info.country?.descriptor !== "Australia" ||
-      !placement.test(info.title)
+      !stage
     )
       continue;
     if (
@@ -141,6 +229,7 @@ export async function workdayJobs(board, fetcher = fetch, now = new Date()) {
       !info.jobDescription.trim()
     )
       throw new Error("Incomplete Workday detail");
+    if (stage !== "internship" && !earlyTechRole(info.title, info.jobDescription)) continue;
     const deadline = closingTime(info.jobDescription);
     if (deadline && Date.parse(deadline) <= now.getTime()) continue;
     if (
@@ -149,7 +238,7 @@ export async function workdayJobs(board, fetcher = fetch, now = new Date()) {
     )
       continue;
     if (info.startDate != null && !validDate(info.startDate)) continue;
-    let location = info.location;
+    let location = stage === "internship" ? info.location : australianOffices(info);
     if (board === "uq" && location === "St Lucia Campus") location += ", Brisbane, QLD";
     if (board === "usyd" && location === "Camperdown Campus") location += ", Sydney, NSW";
     jobs.push({
@@ -159,6 +248,7 @@ export async function workdayJobs(board, fetcher = fetch, now = new Date()) {
       location: {
         name: /\bAustralia\b/i.test(location) ? location : `${location}, Australia`,
       },
+      ...(stage === "internship" ? {} : { careerType: stage }),
       content: info.jobDescription,
       first_published: info.startDate ? new Date(info.startDate).toISOString() : null,
       application_deadline: deadline,

@@ -4,8 +4,11 @@ import { employers, matchesPosting, parseFeed } from "../src/boards.ts";
 
 import { findSkills } from "../src/searchSkills.ts";
 import { leverJobs } from "./sources.mjs";
-import { amazonJobs } from "./amazon.mjs";
+import { amazonJobs, amazonEarlyJobs } from "./amazon.mjs";
 import { workdayJobs } from "./workday.mjs";
+import { tiktokJobs } from "./tiktok.mjs";
+import { workableJobs } from "./workable.mjs";
+import { australianTechJobs } from "./australia.mjs";
 import { wtwJobs } from "./wtw.mjs";
 
 const entities = {
@@ -109,7 +112,9 @@ export function excerpt(value, title = "") {
     .filter(Boolean);
   const skillText = skillLines([...lines, title].filter(Boolean));
   const eligibility = lines.filter((line) =>
-    /\b(open to .+ only|candidates only|applicants only|eligible to apply only)\b/i.test(line),
+    /\b(Listed work rights|per hour plus superannuation|open to .+ only|candidates only|applicants only|eligible to apply only|Australian citizens? only|1[+] years? of .{0,80}experience|no experience (is )?required)\b/i.test(
+      line,
+    ),
   );
   const requirements = lines.filter((line) =>
     /\b(experience (with|in|using)|proficiency|proficient|technical skills|degree|pursuing|familiarity|enrolled|graduate|graduation|coursework)\b/i.test(
@@ -146,7 +151,7 @@ function timestamp(value) {
   return new Date(value).toISOString();
 }
 
-function internship(title, classified = false) {
+function supportedTitle(title, classified = false) {
   const intern =
     /\b(interns?|internships?|co[ -]?op|vacationer|vacation (?:program|student)|industrial placement)\b/i.test(
       title,
@@ -161,14 +166,31 @@ function internship(title, classified = false) {
 }
 
 function posting(board, job, now) {
-  const { provider, company } = employers[board];
+  const { provider, company: employer } = employers[board];
   const ashby = provider === "ashby";
   if (!job || (ashby && job.isListed !== true)) return null;
   const title = label(job.title);
+  const company = provider === "prosple" ? label(job.company) : employer;
+  if (!company || company.length > 100) return null;
+  // Only curated adapters can add non-internship roles. Untrusted fields on
+  // raw API records must never bypass the internship selection rules.
+  const localGraduate =
+    (board === "macquarietechnologygroup" || board === "maincode") &&
+    /\bgraduate\b/i.test(title) &&
+    /\b(software|cloud|cyber|networking|AI|data)\b/i.test(title) &&
+    /\b(sydney|melbourne|brisbane|perth|canberra|australia)\b/i.test(
+      ashby ? label(job.location) : locationFor(job),
+    );
+  const careerType = localGraduate
+    ? "graduate"
+    : ["workable", "workday", "tiktok", "amazon", "prosple", "smartrecruiters"].includes(provider)
+      ? job.careerType
+      : undefined;
   if (
-    !internship(
+    !supportedTitle(
       title,
-      (ashby && job.employmentType === "Intern") ||
+      !!careerType ||
+        (ashby && job.employmentType === "Intern") ||
         (provider === "lever" && job.classified === true),
     )
   )
@@ -194,7 +216,18 @@ function posting(board, job, now) {
   if (pastClosingDate(body, now)) return null;
   const snippet = excerpt(body, title);
   if (!snippet) return null;
-  return { board, id, company, title, location, url, publishedAt, deadline, excerpt: snippet };
+  return {
+    board,
+    id,
+    company,
+    title,
+    location,
+    url,
+    publishedAt,
+    deadline,
+    excerpt: snippet,
+    ...(careerType && { careerType }),
+  };
 }
 
 async function requestJson(fetcher, url) {
@@ -243,10 +276,16 @@ async function australianJobs(fetcher, slug, now) {
     )
       throw new Error("Incomplete AU board");
     for (const summary of content) {
+      const graduate =
+        /\bgraduate\b/i.test(label(summary?.name)) &&
+        /\b(?:mechatronics|robotics|software|cybersecurity|data|IT|technology|digital)\b/i.test(
+          label(summary?.name),
+        ) &&
+        !/\b(senior|manager|test posting|lead)\b/i.test(label(summary?.name));
       if (
         summary?.visibility !== "PUBLIC" ||
         summary.location?.country !== "au" ||
-        !internship(label(summary.name))
+        !supportedTitle(label(summary.name), graduate)
       )
         continue;
       const { id } = summary;
@@ -268,6 +307,12 @@ async function australianJobs(fetcher, slug, now) {
         sections?.additionalInformation?.text,
       ].join("\n");
       if (pastClosingDate(text, now)) continue;
+      if (
+        graduate &&
+        (summary.name !== detail.name ||
+          !/\b(?:programming|automation|data analytics|software|IT|computer science)\b/i.test(text))
+      )
+        continue;
       const address = label(detail.location.fullLocation || detail.location.city);
       const name = /\bAustralia\b/i.test(address)
         ? address
@@ -275,6 +320,7 @@ async function australianJobs(fetcher, slug, now) {
       jobs.push({
         id,
         title: detail.name,
+        ...(graduate && { careerType: "graduate" }),
         location: { name },
         absolute_url: detail.postingUrl,
         first_published: detail.releasedDate,
@@ -286,14 +332,20 @@ async function australianJobs(fetcher, slug, now) {
   }
 }
 
-async function readBoard(fetcher, board, now) {
+async function readBoard(fetcher, board, now, wait) {
   const employer = employers[board];
   let jobs;
   const read = (url) => requestJson(fetcher, url);
   if (employer.provider === "workday") {
     jobs = await workdayJobs(board, fetcher, now);
   } else if (employer.provider === "amazon") {
-    jobs = await amazonJobs(read);
+    jobs = [...(await amazonJobs(read)), ...(await amazonEarlyJobs(read, now))];
+  } else if (employer.provider === "prosple") {
+    jobs = await australianTechJobs(fetcher, now, wait);
+  } else if (employer.provider === "tiktok") {
+    jobs = await tiktokJobs(fetcher, now);
+  } else if (employer.provider === "workable") {
+    jobs = await workableJobs(board, read);
   } else if (employer.provider === "wtw") {
     jobs = await wtwJobs(fetcher);
   } else if (employer.provider === "lever") {
@@ -318,6 +370,7 @@ async function readBoard(fetcher, board, now) {
     // Equal snippets can hide very different responsibilities. Compare the full
     // supplied text and dates before collapsing duplicate advertisements.
     const key = JSON.stringify([
+      role.company,
       role.title,
       role.location,
       role.publishedAt,
@@ -331,14 +384,14 @@ async function readBoard(fetcher, board, now) {
   return [...openings.values()];
 }
 
-export async function collect(fetcher = fetch, now = new Date()) {
+export async function collect(fetcher = fetch, now = new Date(), wait = delay) {
   const boards = Object.keys(employers);
   const remaining = boards.values();
   const results = new Map();
   async function worker() {
     for (const board of remaining) {
       try {
-        results.set(board, await readBoard(fetcher, board, now));
+        results.set(board, await readBoard(fetcher, board, now, wait));
       } catch {
         // Never include response bodies or untrusted job content in logs.
         if (import.meta.main) console.warn(`Unavailable board: ${board}`);
@@ -362,6 +415,6 @@ if (import.meta.main) {
   await writeFile(temporary, `${JSON.stringify(feed)}\n`, { flag: "wx" });
   await rename(temporary, destination);
   console.log(
-    `${feed.checkedAt} — ${feed.jobs.length} internships from ${feed.boards.length}/${Object.keys(employers).length} boards checked.`,
+    `${feed.checkedAt} — ${feed.jobs.length} roles from ${feed.boards.length}/${Object.keys(employers).length} boards checked.`,
   );
 }

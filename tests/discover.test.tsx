@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, expect, it, vi } from "vitest";
 import App from "../src/App";
@@ -64,13 +64,13 @@ it("opens Discover first and only imports reviewed skills, keeping the posting a
   const user = userEvent.setup();
   requests().mockResolvedValueOnce(snapshot()).mockResolvedValueOnce(snapshot());
   const { unmount } = render(<App />);
-  expect(screen.getByRole("heading", { name: "Discover internships" })).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "Discover jobs & internships" })).toBeTruthy();
   expect(
     screen.getByText(/uni students and graduates.*IT role.*Australia or the U\.S\./i),
   ).toBeTruthy();
   const listing = await screen.findByRole("link", { name: "View posting" });
   expect(listing.getAttribute("href")).toBe(stripe.url);
-  expect(screen.getByRole("heading", { name: "1 internship" })).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "1 role" })).toBeTruthy();
   expect(screen.getByText(/Partial update/)).toBeTruthy();
   await user.click(button("Save"));
   expect(screen.getByDisplayValue(stripe.excerpt)).toBeTruthy();
@@ -78,7 +78,7 @@ it("opens Discover first and only imports reviewed skills, keeping the posting a
   expect(localStorage.getItem(key)).toBeNull();
   await user.click(button("Save"));
   await user.click(screen.getByRole("checkbox", { name: /SQL/, checked: true }));
-  await user.click(button("Save internship"));
+  await user.click(button("Save role"));
   expect(button("Saved")).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
   expect(JSON.parse(localStorage.getItem(key) ?? "{}").roles).toEqual([
@@ -114,8 +114,8 @@ it("keeps local records and filters out of feed requests and leaves personal dat
   const mock = requests().mockResolvedValueOnce(snapshot()).mockResolvedValueOnce(snapshot());
   render(<App />);
   await screen.findByRole("article");
-  await user.type(screen.getByLabelText("Search internships"), "private search");
-  expect(screen.getByText("No matching internships")).toBeTruthy();
+  await user.type(screen.getByLabelText("Search roles"), "private search");
+  expect(screen.getByText("No matching roles")).toBeTruthy();
   expect(mock).toHaveBeenCalledTimes(1);
   await user.click(button("Reload listings"));
   await user.click(button("Clear filters"));
@@ -168,14 +168,14 @@ it("starts worldwide and switches between Australia, the US and the country menu
     snapshot([stripe, located("124", "Sydney, Australia"), located("125", "San Francisco, CA")]),
   );
   render(<App />);
-  await screen.findByText("3 internships");
+  await screen.findByRole("heading", { name: "3 roles" });
   const country = screen.getByRole("combobox", { name: "Country" }) as HTMLSelectElement;
   expect(country.value).toBe("");
   await user.click(screen.getByRole("button", { name: /Australia 1/ }));
   expect(screen.getByText("Sydney, Australia")).toBeTruthy();
   expect(screen.queryByText("San Francisco, CA")).toBeNull();
   await user.selectOptions(country, "focus");
-  expect(screen.getByText("2 internships")).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "2 roles" })).toBeTruthy();
   await user.selectOptions(country, "Canada");
   expect(screen.getByText("Toronto, ON, CA")).toBeTruthy();
   expect(screen.getAllByRole("article")).toHaveLength(1);
@@ -199,7 +199,7 @@ it("recovers a Sydney search one filter at a time and saves the employer’s add
   const skill = screen.getByLabelText("Skill");
   await user.type(city, "Sydney");
   await user.selectOptions(skill, "Excel");
-  expect(screen.getByText("No matching internships")).toBeTruthy();
+  expect(screen.getByText("No matching roles")).toBeTruthy();
   expect(screen.queryByRole("button", { name: /All countries/ })).toBeNull();
   await user.click(button("Any city · 1 role"));
   expect(screen.getByText("Melbourne, VIC, Australia")).toBeTruthy();
@@ -216,7 +216,7 @@ it("recovers a Sydney search one filter at a time and saves the employer’s add
   await user.click(button("Save"));
   expect(screen.getByDisplayValue(role.excerpt)).toBeTruthy();
   expect(screen.getByRole("checkbox", { name: /Python/, checked: true })).toBeTruthy();
-  await user.click(button("Save internship"));
+  await user.click(button("Save role"));
   expect(JSON.parse(localStorage.getItem(key) ?? "{}").roles).toEqual([
     expect.objectContaining({
       text: role.excerpt,
@@ -224,4 +224,113 @@ it("recovers a Sydney search one filter at a time and saves the employer’s add
       source: { location: role.location, url: role.url },
     }),
   ]);
+});
+
+const graduate: Opening = {
+  ...located("126", "Sydney, NSW, Australia"),
+  title: "Graduate Software Developer",
+  excerpt: "Write code in Python.",
+  careerType: "graduate",
+};
+const mixed: Opening[] = [
+  stripe,
+  located("125", "Sydney, NSW, Australia"),
+  graduate,
+  {
+    ...located("127", "Melbourne, VIC, Australia"),
+    title: "Service Desk Agent",
+    careerType: "entry",
+  },
+  {
+    ...located("128", "Sydney, NSW, Australia"),
+    title: "Systems Engineer",
+    careerType: "oneYear",
+    excerpt: "1+ years of networking experience.",
+  },
+];
+
+it("opens Australia with existing records and retains a reviewed graduate role after reload", async () => {
+  const user = userEvent.setup();
+  const original = {
+    id: "manual",
+    company: "Local",
+    title: "Prior role",
+    text: "Research",
+    skills: [],
+  };
+  localStorage.setItem(key, JSON.stringify({ version: 1, roles: [original], evidence: [] }));
+  window.history.replaceState(null, "", "#discover/australia");
+  requests().mockImplementation(async () => snapshot(mixed));
+  const { unmount } = render(<App />);
+  await screen.findByRole("heading", { name: "4 roles" });
+  expect(screen.getByDisplayValue("Australia")).toBe(screen.getByLabelText("Country"));
+  expect(screen.queryByText(stripe.location)).toBeNull();
+  await user.click(button("Graduate"));
+  expect(screen.getByRole("heading", { name: "1 role" })).toBeTruthy();
+  expect(screen.getByRole("link", { name: "View posting" }).getAttribute("href")).toBe(
+    graduate.url,
+  );
+  await user.click(button("Save"));
+  await user.click(button("Save role"));
+  expect(button("Saved")).toBeTruthy();
+  expect(button("Graduate").getAttribute("aria-pressed")).toBe("true");
+  const stored = JSON.parse(localStorage.getItem(key) ?? "{}");
+  expect(stored.roles).toHaveLength(2);
+  expect(stored.roles).toContainEqual(original);
+  expect(stored.roles).toContainEqual(
+    expect.objectContaining({
+      title: graduate.title,
+      skills: ["Python"],
+      source: { url: graduate.url, location: graduate.location },
+    }),
+  );
+  unmount();
+  render(<App />);
+  await screen.findByRole("heading", { name: "4 roles" });
+  await user.click(button("Saved"));
+  expect(window.location.hash).toBe("#internships");
+  expect(screen.getByRole("heading", { name: "Your roles" })).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Original posting" }).getAttribute("href")).toBe(
+    graduate.url,
+  );
+});
+
+it("keeps role types separate and switches between worldwide and Australian discovery", async () => {
+  const user = userEvent.setup();
+  requests().mockImplementation(async () => snapshot(mixed));
+  window.history.replaceState(null, "", "#discover");
+  render(<App />);
+  await screen.findByRole("heading", { name: "5 roles" });
+  window.history.replaceState(null, "", "#discover/australia");
+  fireEvent(window, new HashChangeEvent("hashchange"));
+  await screen.findByRole("heading", { name: "4 roles" });
+  expect(button("All roles").textContent).toMatch(/4$/);
+  for (const [name, role] of [
+    ["Internships", mixed[1]],
+    ["Graduate", graduate],
+    ["1+ year", mixed[4]],
+    ["Entry level", mixed[3]],
+  ] as const) {
+    await user.click(button(name));
+    expect(button(name).getAttribute("aria-pressed")).toBe("true");
+    expect(button(name).textContent).toMatch(/1$/);
+    if (name === "1+ year") {
+      expect(screen.getByText("1+ year experience")).toBeTruthy();
+      expect(screen.getByText(/at least one year of experience/)).toBeTruthy();
+    }
+    expect(screen.getByRole("link", { name: "View posting" }).getAttribute("href")).toBe(role.url);
+  }
+  await user.type(screen.getByLabelText("City or location"), "Sydney");
+  expect(screen.getByRole("heading", { name: "No matching roles" })).toBeTruthy();
+  expect(button("All roles").textContent).toMatch(/3$/);
+  expect(button("Entry level").textContent).toMatch(/0$/);
+  await user.click(button("All role types · 3 roles"));
+  expect(button("All roles").getAttribute("aria-pressed")).toBe("true");
+  expect(screen.getByDisplayValue("Sydney")).toBeTruthy();
+  expect(screen.getByDisplayValue("Australia")).toBeTruthy();
+  expect(screen.getAllByRole("article")).toHaveLength(3);
+  await user.click(button("Discover"));
+  await screen.findByRole("heading", { name: "5 roles" });
+  expect(window.location.hash).toBe("#discover");
+  expect(screen.getByDisplayValue("Worldwide")).toBeTruthy();
 });

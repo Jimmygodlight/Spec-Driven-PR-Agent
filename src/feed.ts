@@ -1,5 +1,5 @@
 import type { Feed, Opening } from "./boards";
-import { locationMatches, metroAreas } from "./locations";
+import { australia, australianOffice, locationMatches, metroAreas } from "./locations";
 import { findSkills } from "./searchSkills";
 import { mentions, type Role, skills } from "./model";
 
@@ -7,6 +7,7 @@ const day = 86_400_000;
 export const staleAfter = 8 * day;
 export const hideAfter = 14 * day;
 export const defaults = {
+  careerType: "",
   query: "",
   location: "",
   country: "",
@@ -48,8 +49,7 @@ export function draftFor(job: Opening): Role {
 const markets: Record<string, RegExp> = {
   "United States":
     /\b(united states|usa|u\.s\.?a?\b|us|san francisco|new york|boston|seattle|austin|palo alto|menlo park|mountain view|los angeles|sunnyvale|atlanta|bellevue|chicago|san diego|san jose|denver|washington|texas|california|massachusetts|virginia|florida|colorado|arizona|pittsburgh)\b|,\s?(?:AL|AK|AZ|AR|CA|CO|CT|DC|DE|FL|GA|HI|ID|IL|IN|IA|KS|KY|LA|ME|MD|MA|MI|MN|MS|MO|MT|NE|NV|NH|NJ|NM|NY|NC|ND|OH|OK|OR|PA|RI|SC|SD|TN|TX|UT|VT|VA|WA|WV|WI|WY)\b/i,
-  Australia:
-    /\b(australia|au|sydney|melbourne|brisbane|perth|adelaide|canberra|hobart|gold coast|queensland|new south wales|nsw|victoria, au)\b/i,
+  Australia: australia,
   Belgium: /\b(belgium|brussels|ghent)\b/i,
   Brazil: /\b(brazil|s[aã]o paulo)\b/i,
   Canada:
@@ -85,14 +85,8 @@ export function matchesCountry(location: string, country: string): boolean {
     return matchesCountry(location, "United States") || matchesCountry(location, "Australia");
   if (!Object.hasOwn(markets, country)) return false;
   return location.split(/[;•]/).some((part) => {
-    const isAU = markets.Australia.test(part) || metroAreas(part).length > 0;
-    if (
-      country === "Australia" &&
-      isAU &&
-      !/\b(Florida|FL|Nova Scotia|Canada|United States|USA|US|Scotland)\b/i.test(part)
-    )
-      return true;
-    if (country === "Australia") return false;
+    const isAU = australianOffice(part);
+    if (country === "Australia") return isAU;
     const label = part.replace(
       /,\s*(ON|QC|AB|BC|MB|NB|NL|NS|NT|NU|PE|SK|YT),\s*CA\b/gi,
       ", Canada",
@@ -128,6 +122,7 @@ export function visibleOpenings(feed: Feed, filters: Filters, now: number) {
     if (job.deadline && Date.parse(job.deadline) <= now) return false;
     if (filters.recent && (!job.publishedAt || Date.parse(job.publishedAt) < now - 7 * day))
       return false;
+    if (filters.careerType && (job.careerType ?? "internship") !== filters.careerType) return false;
     if (filters.remote && !/\bremote\b/i.test(job.location)) return false;
     if (filters.country && !matchesCountry(job.location, filters.country)) return false;
     if (!locationMatches(job.location, location)) return false;
@@ -156,6 +151,7 @@ export function visibleOpenings(feed: Feed, filters: Filters, now: number) {
 // Only suggest changes with actual results. Never remove a filter silently.
 export function alternatives(feed: Feed, filters: Filters, now: number) {
   const options: { label: string; patch: Partial<Filters> }[] = [];
+  if (filters.careerType) options.push({ label: "All role types", patch: { careerType: "" } });
   if (filters.skill) options.push({ label: `Remove ${filters.skill}`, patch: { skill: "" } });
   if (filters.location) options.push({ label: "Any city", patch: { location: "" } });
   if (filters.country) options.push({ label: "All countries", patch: { country: "" } });

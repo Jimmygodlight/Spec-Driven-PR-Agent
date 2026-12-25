@@ -68,7 +68,7 @@ export function roleError(role: Role, others: Role[]): string {
   if (!text || text.length > 12000) return "Enter posting text between 1 and 12,000 characters.";
   const key = roleKey(role);
   if (others.some((other) => other.id !== role.id && roleKey(other) === key)) {
-    return "An internship with this company and title already exists.";
+    return "A role with this company and title already exists.";
   }
   return "";
 }
