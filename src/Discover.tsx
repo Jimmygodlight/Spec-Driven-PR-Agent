@@ -11,7 +11,7 @@ import {
   Search,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { employers, type Feed, type Opening, parseFeed } from "./boards";
+import { employers, type Feed, type Opening } from "./boards";
 import {
   alternatives,
   countryOptions,
@@ -26,11 +26,14 @@ import {
   visibleOpenings,
 } from "./feed";
 import type { Role } from "./model";
+import { loadListings } from "./offlineFeed";
 import { searchSkills } from "./searchSkills";
 import { metroAreas } from "./locations";
 import "./discover.css";
 
-const localFile = window.location.protocol === "file:";
+const localFile =
+  window.location.protocol === "file:" ||
+  (import.meta.env.PROD && !document.querySelector('link[rel="manifest"]'));
 const batch = 12;
 const types = {
   "": "All roles",
@@ -53,6 +56,7 @@ function useListings() {
   const [feed, setFeed] = useState<Feed>();
   const [loading, setLoading] = useState(!localFile);
   const [failed, setFailed] = useState(false);
+  const [offline, setOffline] = useState(() => !localFile && navigator.onLine === false);
   const [now, setNow] = useState(Date.now);
   const [generation, setGeneration] = useState(0);
   const reload = () => setGeneration((n) => n + 1);
@@ -64,14 +68,24 @@ function useListings() {
     const timer = window.setInterval(() => setGeneration((n) => n + 1), 6 * 3_600_000);
     const wake = () => {
       if (document.visibilityState === "visible") {
+        setOffline(navigator.onLine === false);
         setNow(Date.now());
         setGeneration((n) => n + 1);
       }
     };
+    const disconnect = () => setOffline(true);
+    const reconnect = () => {
+      setOffline(false);
+      setGeneration((n) => n + 1);
+    };
+    window.addEventListener("offline", disconnect);
+    window.addEventListener("online", reconnect);
     document.addEventListener("visibilitychange", wake);
     return () => {
       clearInterval(timer);
       clearInterval(tick);
+      window.removeEventListener("offline", disconnect);
+      window.removeEventListener("online", reconnect);
       document.removeEventListener("visibilitychange", wake);
     };
   }, []);
@@ -85,18 +99,14 @@ function useListings() {
     setFailed(false);
     async function refresh() {
       try {
-        const response = await fetch("./internships.json", {
-          cache: generation === 0 ? "no-cache" : "reload",
-          credentials: "omit",
-          redirect: "error",
-          referrerPolicy: "no-referrer",
-          signal: controller.signal,
-        });
-        if (!response.ok) throw new Error("Unavailable");
-        const next = parseFeed(await response.json());
-        if (Date.parse(next.checkedAt) > Date.now() + 3_600_000) throw new Error("Invalid date");
+        const { feed: next, fallback } = await loadListings(
+          controller.signal,
+          generation > 0,
+          offline,
+        );
         if (active) {
-          setFeed((last) => (last && last.checkedAt > next.checkedAt ? last : next));
+          if (next) setFeed((last) => (last && last.checkedAt > next.checkedAt ? last : next));
+          setFailed(fallback);
           setNow(Date.now());
         }
       } catch {
@@ -112,8 +122,8 @@ function useListings() {
       clearTimeout(timeout);
       controller.abort();
     };
-  }, [generation]);
-  return { feed, loading, failed, now, reload };
+  }, [generation, offline]);
+  return { feed, loading, failed, offline, now, reload };
 }
 
 function Illustration() {
@@ -239,7 +249,7 @@ function Listing({ job, review, showSaved, saved }: Actions & { job: Opening; sa
 }
 
 export function Discover({ roles, review, showSaved }: Actions & { roles: Role[] }) {
-  const { feed, loading, failed, now, reload } = useListings();
+  const { feed, loading, failed, offline, now, reload } = useListings();
   const [filters, setFilters] = useState(() =>
     window.location.hash === "#discover/australia"
       ? { ...defaults, country: "Australia" }
@@ -371,7 +381,7 @@ export function Discover({ roles, review, showSaved }: Actions & { roles: Role[]
               className="tlink"
               type="button"
               onClick={reload}
-              disabled={loading}
+              disabled={loading || offline}
               aria-label="Reload listings"
               title="Reload the latest weekly list"
             >
@@ -394,12 +404,22 @@ export function Discover({ roles, review, showSaved }: Actions & { roles: Role[]
           .
         </p>
       )}
-      {failed && (
+      {offline && (
+        <p role="status" className="feed-note">
+          <CircleAlert />
+          {feed && age < hideAfter
+            ? "You’re offline. Browsing the last downloaded list. Reconnect to open postings."
+            : "You’re offline. Listings will refresh when you reconnect."}
+        </p>
+      )}
+      {!offline && failed && (
         <p role="alert" className="feed-note">
           <CircleAlert />
-          {feed
-            ? "Reload failed. Check the date on the last available list."
-            : "We couldn’t load roles. Try Reload or add a posting manually."}
+          {!feed
+            ? "We couldn’t load roles. Try Reload or add a posting manually."
+            : age >= hideAfter
+              ? "Reload failed. Try again later."
+              : "Reload failed. Showing the last downloaded list. Check its date."}
         </p>
       )}
       {age >= staleAfter && (

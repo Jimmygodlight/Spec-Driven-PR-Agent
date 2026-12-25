@@ -21,9 +21,15 @@ On Monday mornings in Sydney, a scheduled Codex agent runs the reviewed collecto
 3. [The shared schema](../src/boards.ts) restricts URLs to known HTTPS employer destinations and expected posting IDs. [Discover](../src/Discover.tsx) loads one same-origin JSON file with no cookies, search query or referrer, revalidates every six hours while open and when the tab becomes visible. [Filtering](../src/feed.ts) matches the employer’s location text against known names and cities, applies cutoffs every minute, and hides snapshots at two weeks. The country shortcuts count all matching entries before other filters. Ambiguous locations remain available worldwide.
 4. Only the review dialog can turn a listing into a personal role. Its stable ID uses provider board and posting ID. The optional source stores a link and location. Existing v1 roles remain readable. An older build with the original strict decoder cannot read new records with a source field. Do not reset storage on a downgrade.
 
+## App installation
+
+The [manifest](../public/app.webmanifest) uses the project URL for its scope and launches Discover. The browser derives the identity from that start URL, excluding the fragment. The [install guide](../src/InstallApp.tsx) handles deferred browser prompts and platform instructions. In standalone mode, small screens use bottom navigation.
+
+[The service worker](../public/sw.js) caches only the application HTML, manifest and four icons. Each build gets a cache name based on project scope and content. It tries the network first and preserves the cached page if the response fails validation. The [feed loader](../src/offlineFeed.ts) independently validates the live and saved public lists, prefers the newest valid snapshot, and checks for updates on reconnect. A quota error must leave online search usable. Private work remains in browser storage under the existing key. Clearing site data deletes both the cached files and saved work.
+
 ## GitHub Pages
 
-The [public demo](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/) serves the root of `gh-pages`. Its first deployment, `83b7899`, contains only the `docs/` tree from source commit `176ea8e`. The site is a separate snapshot. For future releases, rebuild with `npm run build:standalone`, verify the HTML, then publish the reviewed contents of `docs/` to the deployment branch with approval. Keep the current live `internships.json` during unrelated app releases. Keep URLs independent of the site root so the HTML also works under the project path.
+The [live app](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/) serves the root of `gh-pages`. Run `npm run build:standalone`, verify the build under the project path, then publish only `dist/index.html`, `dist/app.webmanifest`, `dist/sw.js` and `dist/icons/` at the deployment root with approval. Use the generated worker with the build fingerprint. Preserve the live `internships.json`, `.nojekyll` and preview image. The separate `docs/index.html` is a portable planner without install resources. A normal weekly data release only changes the JSON file.
 
 ## How a posting becomes a recommendation
 
@@ -109,7 +115,8 @@ Run from the repository root. On a machine with a read-only home, set `npm_confi
 | Unit tests | `npm run test:unit` | Domain, feed, storage, architecture, ingestion and publishing checks |
 | Integration tests | `npm run test:integration` | Rendered app in jsdom |
 | Combined tests | `npm test` | Both suites |
-| Build | `npm run build` | Static output in dist |
+| Regenerate app artwork | `npm run icons` | Write four home-screen PNGs using Node built-ins |
+| Build | `npm run build` | Package the installable site in dist |
 | Package for GitHub Pages and offline use | `npm run build:standalone` | Build dist and regenerate docs/index.html with inline assets. Run after app changes and include the updated file in the same commit. |
 | Dev server / browser | `npm run dev` | http://127.0.0.1:5173/ |
 | Static preview | `npm run preview` | Port 3000 when available. The managed Cloud preview already serves dist on that port. |
@@ -121,13 +128,15 @@ Run from the repository root. On a machine with a read-only home, set `npm_confi
 ├── AGENTS.md
 ├── README.md, PROGRESS.md, .gitattributes
 ├── .agent/skills/              Five workflow runbooks
-├── docs/                       Public HTML, .nojekyll and screenshots
+├── docs/                       Portable planner, .nojekyll and screenshots
+├── public/                     app.webmanifest, sw.js and icons/
 ├── public/internships.json     Ignored local copy of public data
-├── scripts/                    refresh.mjs, publish-feed.mjs, standalone.mjs, sources.mjs, amazon.mjs, workday.mjs, wtw.mjs, workable.mjs, tiktok.mjs, australia.mjs
+├── scripts/                    refresh.mjs, publish-feed.mjs, standalone.mjs, icons.mjs, sources.mjs, amazon.mjs, workday.mjs, wtw.mjs, workable.mjs, tiktok.mjs, australia.mjs
 ├── specs/                      Active PR, repository map and roadmap
 ├── src/
 │   ├── main.tsx                Browser entry
 │   ├── App.tsx, Views.tsx, Dialogs.tsx, Artwork.tsx, styles.css
+│   ├── InstallApp.tsx, install.css, offlineFeed.ts
 │   ├── Discover.tsx, discover.css, feed.ts, boards.ts, locations.ts, searchSkills.ts
 │   ├── useWorkspace.ts         State and coordination
 │   ├── model.ts, workspace.ts, ranking.ts

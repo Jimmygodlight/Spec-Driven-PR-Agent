@@ -21,6 +21,7 @@ beforeAll(() => {
 
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
   localStorage.clear();
   window.history.replaceState(null, "", "/");
@@ -150,6 +151,44 @@ it("rejects unsafe links, recovers on reload and keeps the last good list throug
   await user.click(button("Reload listings"));
   expect((await screen.findByRole("alert")).textContent).toContain("Reload failed");
   expect(screen.getByRole("link", { name: "View posting" }).getAttribute("href")).toBe(stripe.url);
+});
+
+it.each(["online", "visibilitychange"])(
+  "reopens offline, excludes expired roles and refreshes on %s",
+  async (event) => {
+    const online = vi.spyOn(window.navigator, "onLine", "get").mockReturnValue(false);
+    const expired = {
+      ...located("125", "Perth, Australia"),
+      deadline: new Date(Date.now() - 60_000).toISOString(),
+    };
+    const match = vi.fn(async () => snapshot([stripe, expired], 2));
+    const put = vi.fn();
+    vi.stubGlobal("caches", { open: async () => ({ match, put }) });
+    const fetch = requests().mockResolvedValueOnce(snapshot([located("124", "Sydney, Australia")]));
+    render(<App />);
+    await screen.findByText("Toronto, ON, CA");
+    expect(screen.getByText(/You’re offline.*last downloaded list/)).toBeTruthy();
+    expect(screen.queryByText("Perth, Australia")).toBeNull();
+    expect(fetch).not.toHaveBeenCalled();
+
+    online.mockReturnValue(true);
+    fireEvent(event === "online" ? window : document, new Event(event));
+    await screen.findByText("Sydney, Australia");
+    expect(screen.queryByText(/You’re offline/)).toBeNull();
+    expect(screen.queryByText("Toronto, ON, CA")).toBeNull();
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(put).toHaveBeenCalledTimes(1);
+  },
+);
+
+it("hides expired cached lists even while offline", async () => {
+  vi.spyOn(window.navigator, "onLine", "get").mockReturnValue(false);
+  vi.stubGlobal("caches", { open: async () => ({ match: async () => snapshot([stripe], 15) }) });
+  const fetch = requests();
+  render(<App />);
+  await screen.findByText(/Listings are hidden/);
+  expect(screen.queryByRole("article")).toBeNull();
+  expect(fetch).not.toHaveBeenCalled();
 });
 
 it.each([

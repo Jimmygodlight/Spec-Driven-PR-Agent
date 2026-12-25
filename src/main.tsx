@@ -11,3 +11,19 @@ if (root)
       <App />
     </StrictMode>,
   );
+
+// A local HTML file and the development server should never install a worker.
+if (
+  import.meta.env.PROD &&
+  window.isSecureContext &&
+  document.querySelector('link[rel="manifest"]') &&
+  ["https:", "http:"].includes(window.location.protocol) &&
+  "serviceWorker" in navigator
+) {
+  void navigator.serviceWorker
+    .register("./sw.js", { scope: "./", updateViaCache: "none" })
+    .catch(() => {
+      // In private or managed browsers the hosted app can still run online.
+      console.warn("Offline startup is unavailable in this browser.");
+    });
+}

@@ -103,6 +103,14 @@ All 157 automated checks passed. We also tested desktop and mobile search, savin
 
 The [public release](https://github.com/Jimmygodlight/Spec-Driven-PR-Agent/actions/runs/51767387939) passed a second round of tests on the live site. A fresh copy of [the weekly collector](https://github.com/Jimmygodlight/Spec-Driven-PR-Agent/commit/3c522702343998974da041a1fb47fe7e9109b6d3) reproduced all 555 posting IDs. The Monday task now uses that same revision and reports Australian counts for each role type.
 
+## 25 December 2026 · Overlap on the home screen
+
+[Install Overlap](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#install) from the browser. Students can open it as a standalone app. On phones, **Discover**, **Plan**, **My roles** and **Evidence** sit along the bottom of the screen.
+
+We tested a commute without signal. We loaded Australian jobs, saved one, went offline and opened the app again. All 106 listings were still searchable, the saved job retained its original link, and the planner worked. Discover fetched a fresh copy when the connection returned. Employer websites still need a connection. Old listings continue to expire, even offline.
+
+All 181 automated checks passed. We exercised the browser layout at 14 widths, including a 320-pixel phone, and simulated the installed phone layout. Chromium accepted the app manifest. The test environment disabled system installation, so real-device installation remains unverified.
+
 ## What to check next
 
 - Check the first unattended refresh against the public snapshot and record missing sources.

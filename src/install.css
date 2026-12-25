@@ -1,0 +1,188 @@
+.app-actions,
+.install-trigger,
+.install-close {
+  display: flex;
+  align-items: center;
+}
+.app-actions {
+  gap: 13px;
+  flex-shrink: 0;
+}
+.install-trigger,
+.install-close {
+  min-width: 40px;
+  min-height: 42px;
+  color: var(--accent);
+  justify-content: center;
+  gap: 7px;
+  padding: 0 9px;
+  border-radius: 11px;
+  font-size: 14px;
+}
+.install-trigger:hover,
+.install-close:hover {
+  background: var(--soft);
+}
+dialog.install-guide {
+  width: min(94%, 460px);
+}
+.install-guide .hd {
+  padding: 24px 20px 14px 26px;
+}
+.install-guide .hd h2 {
+  flex: 1;
+}
+.install-guide img {
+  border-radius: 24%;
+}
+.install-native {
+  width: 100%;
+  margin-top: 18px;
+}
+.device-picker {
+  border: 0;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 1.2fr 1fr 1fr;
+  padding: 4px;
+  background: var(--soft);
+  border-radius: 12px;
+  margin: 20px 0;
+}
+.device-picker button {
+  font-size: 13px;
+  min-height: 38px;
+  color: var(--sub);
+  border-radius: 9px;
+}
+.device-picker button[aria-pressed="true"] {
+  color: var(--deep);
+  background: white;
+  box-shadow: 0 1px 4px #143d2d24;
+}
+.install-guide ol {
+  list-style: none;
+  padding: 0;
+  counter-reset: step;
+}
+.install-guide li {
+  position: relative;
+  counter-increment: step;
+  padding-left: 35px;
+}
+.install-guide li + li {
+  margin-top: 15px;
+}
+.install-guide li::before {
+  content: counter(step);
+  background: #ddf5e8;
+  color: var(--forest);
+  font-size: 13px;
+  font-weight: 750;
+  position: absolute;
+  left: 0;
+  width: 24px;
+  line-height: 24px;
+  text-align: center;
+  border-radius: 50%;
+}
+.install-guide small {
+  display: block;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+  margin-top: 20px;
+}
+@media (max-width: 1050px) {
+  .app-actions {
+    gap: 7px;
+  }
+  .install-suffix {
+    display: none;
+  }
+  .install-trigger {
+    font-size: 13px;
+    padding: 0 5px;
+  }
+}
+@media (max-width: 370px), (min-width: 851px) and (max-width: 955px) {
+  .install-trigger > span {
+    display: none;
+  }
+}
+@media (max-width: 455px) {
+  .install-guide .hd {
+    padding: 18px 11px 12px 18px;
+    gap: 9px;
+  }
+  .install-guide .hd h2 {
+    font-size: 21px;
+  }
+  .install-guide .inside {
+    padding: 0 18px 20px;
+  }
+  .install-guide img {
+    width: 43px;
+    height: 43px;
+  }
+  .device-picker button {
+    font-size: 12px;
+  }
+}
+
+body {
+  padding-inline: env(safe-area-inset-left, 0) env(safe-area-inset-right, 0);
+}
+header {
+  padding-top: env(safe-area-inset-top, 0);
+}
+
+@media (max-width: 850px) {
+  html[data-standalone] {
+    --tabs-height: calc(64px + env(safe-area-inset-bottom, 0px));
+    scroll-padding-bottom: var(--tabs-height);
+  }
+  [data-standalone] body {
+    padding-bottom: var(--tabs-height);
+  }
+  [data-standalone] .bar {
+    padding-block: 12px;
+  }
+  [data-standalone] .bar nav {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 50;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    background: white;
+    border-top: 1px solid var(--line);
+    padding: 0 env(safe-area-inset-right, 0) env(safe-area-inset-bottom, 0)
+      env(safe-area-inset-left, 0);
+    gap: 0;
+    height: var(--tabs-height);
+  }
+  [data-standalone] .navbtn {
+    flex-direction: column;
+    justify-content: center;
+    border: 0;
+    padding: 0;
+    gap: 4px;
+    font-size: 12px;
+  }
+  [data-standalone] .navbtn svg {
+    display: block;
+    width: 21px;
+    height: 21px;
+  }
+  [data-standalone] .navbtn[aria-current] {
+    background: #edf8f0;
+    color: var(--accent);
+  }
+  [data-standalone] #live {
+    bottom: calc(var(--tabs-height) + 12px);
+  }
+  [data-standalone] input:not([type="checkbox"]),
+  [data-standalone] select,
+  [data-standalone] textarea {
+    font-size: 16px;
+  }
+}

@@ -1,10 +1,20 @@
 # Overlap
 
-[**Browse Australian roles**](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#discover/australia) · [Worldwide internships](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#discover) · [Plan a project](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#plan) · [Progress diary](PROGRESS.md) · [Download the offline planner](https://github.com/Jimmygodlight/Spec-Driven-PR-Agent/blob/feat/overlap-first-project/docs/index.html)
+[**Install Overlap**](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#install) · [Browse Australian roles](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#discover/australia) · [Worldwide internships](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#discover) · [Plan a project](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#plan) · [Progress diary](PROGRESS.md) · [Download the offline planner](https://github.com/Jimmygodlight/Spec-Driven-PR-Agent/blob/feat/overlap-first-project/docs/index.html)
 
 For uni students and graduates chasing their first IT role in Australia or the U.S. Search worldwide, save roles and choose a project that demonstrates the skills employers mention. No account required.
 
 ![Overlap’s Australian job search and role types](docs/discover.png)
+
+## Get the app
+
+[Open the installation guide](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#install) in your regular browser. You can also choose **Install app** at the top of Overlap.
+
+- **iPhone or iPad** — In Safari, tap **Share → Add to Home Screen**. Enable **Open as Web App** if offered and tap **Add**.
+- **Android** — In Chrome, open the menu and choose **Add to Home screen → Install**.
+- **Computer** — Choose **Install** in Chrome or Edge, or **File → Add to Dock** in Safari on a Mac.
+
+Open **Discover** in the installed app while online once. On supported devices, Overlap keeps the latest validated job list for offline searches and checks for updates when you reconnect. Online access is required to view employer sites and apply. Installed apps can have separate local storage, so save roles in the copy you plan to use. There is no account sync.
 
 ## From a posting to a project
 
@@ -30,7 +40,7 @@ A scheduled Codex agent checks public employer boards, reviews the results and p
 - Each update replaces the previous discovery list. Posted deadlines with exact timestamps are enforced in the browser. Employers can still close jobs early. Always confirm availability, eligibility and dates on the employer’s site.
 - Missing boards are flagged. After eight days the list shows a warning. At fourteen days it hides the old openings. Changes to the public list never delete saved roles.
 
-**Privacy.** Search terms, saved postings and notes stay in this browser. Other people using the same profile and other sites on the same GitHub Pages origin can access that storage. Avoid sensitive information. Clearing site data removes saved work. The fictional example resets on reload. For offline planning, choose **Download raw file** on the HTML page and open the downloaded file in a browser that allows it. Discovery requires the online site.
+**Privacy.** Search terms, saved postings and notes stay in this browser. Other people using the same profile and other sites on the same GitHub Pages origin can access that storage. Avoid sensitive information. Clearing site data removes saved work. The fictional example resets on reload. For offline planning, choose **Download raw file** on the HTML page and open the downloaded file in a browser that allows it. The separate HTML download is a planner only. Use the installed app to search cached listings.
 
 ## Develop locally
 
@@ -53,6 +63,6 @@ npm test
 npm run build:standalone
 ```
 
-The build writes the Vite site to `dist/` and a single-file planner to `docs/index.html`. The weekly task updates only `internships.json` on `gh-pages`. Source changes and public site releases are separate.
+The build packages the installable app in `dist/` and a single-file planner in `docs/index.html`. Use `npm run preview` to check the installable build on localhost. The development server skips service worker registration. The weekly task updates only `internships.json` on `gh-pages`. Source changes and public site releases are separate.
 
 [Architecture and refresh procedure](specs/repo-map.md) · [Verification](specs/active-pr.md) · [Roadmap](specs/roadmap.md)

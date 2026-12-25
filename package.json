@@ -8,12 +8,13 @@
     "refresh": "node --use-env-proxy --use-system-ca scripts/refresh.mjs",
     "dev": "vite --host 127.0.0.1 --port 5173 --strictPort",
     "preview": "vite preview --host 0.0.0.0 --port 3000 --strictPort",
-    "build": "vite build",
-    "build:standalone": "npm run build && node scripts/standalone.mjs",
-    "lint": "biome lint src tests scripts",
+    "build": "vite build && node scripts/standalone.mjs",
+    "build:standalone": "npm run build -- --portable",
+    "icons": "node scripts/icons.mjs",
+    "lint": "biome lint src tests scripts public/sw.js",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test:unit": "vitest run tests/ranking.test.ts tests/storage.test.ts tests/workspace.test.ts tests/architecture.test.ts tests/feed.test.ts && node --test tests/*.test.mjs",
-    "test:integration": "vitest run --environment jsdom --testTimeout=15000 tests/app.test.tsx tests/discover.test.tsx",
+    "test:unit": "vitest run tests/ranking.test.ts tests/storage.test.ts tests/workspace.test.ts tests/architecture.test.ts tests/feed.test.ts tests/offline-feed.test.ts && node --test tests/*.test.mjs",
+    "test:integration": "vitest run --environment jsdom --testTimeout=15000 tests/app.test.tsx tests/discover.test.tsx tests/app-install.test.tsx",
     "test": "npm run test:unit && npm run test:integration"
   },
   "dependencies": {

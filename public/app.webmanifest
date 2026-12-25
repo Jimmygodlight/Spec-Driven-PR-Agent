@@ -1,0 +1,22 @@
+{
+  "name": "Overlap",
+  "short_name": "Overlap",
+  "description": "Find internships and graduate jobs, save roles and plan projects that show your skills.",
+  "lang": "en",
+  "start_url": "./#discover",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f7f8f5",
+  "theme_color": "#0b3630",
+  "categories": ["business", "education", "productivity"],
+  "icons": [
+    { "src": "./icons/overlap-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/overlap-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/overlap-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Australian jobs", "url": "./#discover/australia" },
+    { "name": "My roles", "url": "./#internships" },
+    { "name": "Plan a project", "url": "./#plan" }
+  ]
+}

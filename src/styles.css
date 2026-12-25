@@ -900,7 +900,7 @@ body:has(dialog[open]) {
   .brand svg {
     width: 33px;
   }
-  .bar > .btn {
+  .app-actions > .btn {
     font-size: 13px;
     padding: 10px 13px;
     min-height: 40px;

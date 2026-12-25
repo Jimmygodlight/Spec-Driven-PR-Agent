@@ -29,6 +29,12 @@ Help students find actual internships on public employer boards and use the exis
 - [x] AC13. Make the broader scope clear on Discover. Separate job types with a filter and visible labels, show accurate counts and preserve location, search and skill filters, one-click alternatives, employer links, local saving and existing planner records. Support a direct link into Australian results.
 - [x] AC14. Validate the combined feed, filters and publication safeguards with automated tests. Exercise the desktop and phone workflows. Publish to the existing app, point the same weekly task at the verified revision and record coverage and limits in the diary.
 
+### Installable Overlap app
+
+- [ ] AC15. Publish an installable progressive web app to the existing GitHub Pages address. Provide a standards-based manifest, standalone launch, recognizable home-screen icons, app shortcuts and a visible install action with device-appropriate instructions. Keep the existing routes and browser use.
+- [x] AC16. After a successful online visit, reopen the app offline, use the local planner and consult the most recent validated public listings with a clear connection or cached status. Maintain the expiration rules. Prefer live data on reconnect. Do not cache private notes, arbitrary requests or application destinations. Keep the single-file planner functional.
+- [ ] AC17. Make installed phone navigation easy to reach and account for device safe areas. Exercise phone and desktop layouts, install affordances, offline launch, saved roles and live updates. Check production packaging and the deployed manifest and service worker. Push to the existing source and Pages branches, preserve the public feed and schedule, and record the release.
+
 ## Target Files
 
 The architect maintains the three current specs plus `specs/planner.md`. Original workflow files and skills stay unchanged.
@@ -41,6 +47,17 @@ The architect maintains the three current specs plus `specs/planner.md`. Origina
 - `package.json`
 - `tsconfig.json`
 - `scripts/standalone.mjs`
+- `scripts/icons.mjs`
+- `public/app.webmanifest`
+- `public/sw.js`
+- `public/icons/overlap-192.png`
+- `public/icons/overlap-512.png`
+- `public/icons/overlap-maskable.png`
+- `public/icons/apple-touch-icon.png`
+- `src/main.tsx`
+- `src/InstallApp.tsx`
+- `src/install.css`
+- `src/offlineFeed.ts`
 - `scripts/refresh.mjs`
 - `scripts/publish-feed.mjs`
 - `src/boards.ts`
@@ -68,10 +85,13 @@ The architect maintains the three current specs plus `specs/planner.md`. Origina
 - `docs/index.html`
 - `docs/discover.png`
 - `public/internships.json` (local generated data, ignored)
-- Pages branch only: `index.html`, `internships.json`, `discover.png`
+- Pages branch only: `index.html`, `app.webmanifest`, `sw.js`, `icons/*.png` for the installable release. Keep `internships.json`, `.nojekyll` and `preview.png` intact.
 
 ### Test Files
 
+- `tests/app-install.test.tsx`
+- `tests/service-worker.test.mjs`
+- `tests/offline-feed.test.ts`
 - `tests/refresh.test.mjs`
 - `tests/publish-feed.test.mjs`
 - `tests/feed.test.ts`
@@ -107,6 +127,10 @@ The clean source branch at `b0aae0a` and published snapshot `3d9789d` contained 
 
 The published snapshot `3de3b2c` has 466 openings, including 17 Australian internships. The source revision `9774c75` excludes other paths into IT at collection time. The planner stores a job ID, title, excerpt and source separately from the public feed. The app and weekly publisher must both accept the previous snapshot during rollout.
 
+### Installability baseline
+
+Source `8b9bd8c` and Pages `399e1e4` ship a self-contained planner and fetch the public feed on Discover. There is no app manifest, install flow or service worker. Production has an inline CSP that needs explicit allowances for same-origin app resources. Keep the reviewed weekly publisher independent of the app shell.
+
 ## Verification
 
 - The first 19 boards had no Australian postings. Adding nine employers and the SmartRecruiters Australia adapter expanded the checked set to 28 boards. A nominally active job with a July closing date was excluded. ISO deadlines are shown in UTC with a date and time.
@@ -137,3 +161,10 @@ The published snapshot `3de3b2c` has 466 openings, including 17 Australian inter
 - AC14 local verification. `npm run lint`, `npm run typecheck`, `npm run build:standalone` and `npm test` passed. The 157 checks cover 75 unit tests, 59 dependency-free ingestion and publisher tests and 23 jsdom integration tests. Review caught overlapping TikTok directory pages, repeated ads under two brands for one Workday requisition and application forms hosted on Prosple. Rechecked each after correcting the adapters.
 - AC14 deployment. [Pages run 51767387939](https://github.com/Jimmygodlight/Spec-Driven-PR-Agent/actions/runs/51767387939) completed successfully for `399e1e4`. The served HTML and feed were byte-identical to the tested versions. Live Chromium checks at 390 and 1280 pixels confirmed 106 Australian results and each category count, the Sydney Excel search, saved posting links, worldwide filters, planner and reload.
 - A fresh checkout of `3c52270` passed all 59 Node checks without dependencies. Collection and read-only preflight reproduced all 555 job IDs, including 106 Australian opportunities. No missing boards, additions or removals. The existing scheduled task is enabled at 08:00 on Monday in Australia/Sydney and pins the new source revision. No additional scheduled tasks, PRs or default branch changes.
+
+### Installable app · 25 December 2026
+
+- `npm run lint`, `npm run typecheck`, `npm run build:standalone` and `npm test` passed with 85 unit, 63 Node and 33 integration checks. Covered single-use native prompts, dismissal, platform instructions, cache failures, stale and invalid responses, worker updates, reconnection and returning to the app with a changed connection.
+- AC15. Served the release under the Pages project path on localhost. Chromium accepted the manifest without installability errors. The browser derives the correct app ID from the start URL. An explicit relative ID initially resolved to the whole origin, so we removed it. Verified the keyboard, Escape and focus return on the direct install link. Chromium disabled automated system installation with `kWebAppDisabled`. No physical device installation was tested.
+- AC16. Loaded 555 roles, filtered to 106 in Australia, saved one, disconnected and reloaded, opened another offline tab and reconnected. Verified role persistence, planner access, the offline notice and the network refresh. Cache Storage contained one validated public feed, the HTML, the manifest and four icons. The portable planner passed offline journeys at 390 and 1280 pixels.
+- AC17. Checked the header at 14 widths from 320 to 1280 pixels and simulated standalone mode at 320, 390 and 768 pixels. Exercised all four tabs and checked that the last content cleared the navigation. Search, role types, saved links, planner and network privacy checks passed in the production build.

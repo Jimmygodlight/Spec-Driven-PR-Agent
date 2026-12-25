@@ -11,6 +11,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { Logo } from "./Artwork";
 import { Dialogs, type Panel } from "./Dialogs";
+import { InstallApp } from "./InstallApp";
 import { Discover } from "./Discover";
 import { useWorkspace } from "./useWorkspace";
 import { Contents, type Page } from "./Views";
@@ -27,6 +28,7 @@ type Route = Page | "DiscoverAustralia";
 
 function currentPage(hasWork: boolean): Route {
   if (window.location.hash === "#discover/australia") return "DiscoverAustralia";
+  if (window.location.hash === "#install") return "Discover";
   const requested = pages.find(({ name }) => window.location.hash === `#${name.toLowerCase()}`);
   return requested?.name ?? (hasWork || window.location.protocol === "file:" ? "Plan" : "Discover");
 }
@@ -139,10 +141,13 @@ export default function App() {
               </button>
             ))}
           </nav>
-          <button type="button" className="btn" id="add" onClick={() => open({ type: "role" })}>
-            <Plus />
-            Add role
-          </button>
+          <div className="app-actions">
+            <InstallApp />
+            <button type="button" className="btn" id="add" onClick={() => open({ type: "role" })}>
+              <Plus />
+              Add role
+            </button>
+          </div>
         </div>
       </header>
       {warning && (

@@ -33,6 +33,10 @@ script.textContent = `/*\n${licenses.replaceAll("*/", "* /")}\n*/\n${code}`
   .replace(/\r\n?/g, "\n");
 entry.remove();
 document.body.append(script);
+// The downloadable planner remains a single file. Only the hosted version
+// loads the app manifest, home-screen artwork and scoped service worker.
+const links = ["manifest", "apple-touch-icon"].map((rel) => single(`link[rel="${rel}"]`));
+for (const link of links) link.remove();
 if (document.querySelector('[src], [href]:not([href^="data:"])')) {
   throw new Error("Unbundled asset in HTML");
 }
@@ -40,8 +44,32 @@ if (document.querySelector('[src], [href]:not([href^="data:"])')) {
 const hash = createHash("sha256").update(script.textContent).digest("base64");
 const policy = document.createElement("meta");
 policy.httpEquiv = "Content-Security-Policy";
-policy.content = "default-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline'; " +
+policy.content =
+  "default-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline'; " +
   `script-src 'sha256-${hash}'; connect-src 'self'; base-uri 'none'; form-action 'none'`;
 single("meta[charset]").after(policy);
 
-writeFileSync("docs/index.html", `${dom.serialize()}\n`);
+if (process.argv.includes("--portable")) writeFileSync("docs/index.html", `${dom.serialize()}\n`);
+
+for (const link of links) {
+  link.setAttribute("href", `.${link.getAttribute("href")}`);
+  document.head.append(link);
+}
+policy.content =
+  policy.content.replace("img-src data:", "img-src 'self' data:") +
+  "; manifest-src 'self'; worker-src 'self'";
+const html = `${dom.serialize()}\n`;
+writeFileSync("dist/index.html", html);
+
+// Changes to any bundled asset produce a new worker, even if its logic stays the same.
+// The separately published job feed never participates in this build identifier.
+const manifest = read("dist/app.webmanifest");
+const worker = read("dist/sw.js");
+const build = createHash("sha256").update(html).update(manifest).update(worker);
+for (const { src } of JSON.parse(manifest).icons) build.update(readFileSync(`dist/${src}`));
+build.update(readFileSync("dist/icons/apple-touch-icon.png"));
+if (!worker.includes("__OVERLAP_BUILD__")) throw new Error("Expected a service worker version");
+writeFileSync(
+  "dist/sw.js",
+  worker.replaceAll("__OVERLAP_BUILD__", build.digest("hex").slice(0, 16)),
+);
