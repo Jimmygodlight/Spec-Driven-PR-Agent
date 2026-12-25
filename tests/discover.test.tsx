@@ -40,6 +40,10 @@ const stripe: Opening = {
   excerpt: "Build forecasts in Excel. No SQL experience required.",
 };
 
+function located(id: string, location: string): Opening {
+  return { ...stripe, id, location, url: `https://stripe.com/jobs/search?gh_jid=${id}` };
+}
+
 function snapshot(jobs = [stripe], daysOld = 0): Response {
   const feed: Feed = {
     version: 1,
@@ -60,6 +64,10 @@ it("opens Discover first and only imports reviewed skills, keeping the posting a
   const user = userEvent.setup();
   requests().mockResolvedValueOnce(snapshot()).mockResolvedValueOnce(snapshot());
   const { unmount } = render(<App />);
+  expect(screen.getByRole("heading", { name: "Discover internships" })).toBeTruthy();
+  expect(
+    screen.getByText(/uni students and graduates.*IT role.*Australia or the U\.S\./i),
+  ).toBeTruthy();
   const listing = await screen.findByRole("link", { name: "View posting" });
   expect(listing.getAttribute("href")).toBe(stripe.url);
   expect(screen.getByRole("heading", { name: "1 internship" })).toBeTruthy();
@@ -156,12 +164,6 @@ it.each([
 
 it("starts worldwide and switches between Australia, the US and the country menu", async () => {
   const user = userEvent.setup();
-  const located = (id: string, location: string) => ({
-    ...stripe,
-    id,
-    location,
-    url: `https://stripe.com/jobs/search?gh_jid=${id}`,
-  });
   requests().mockResolvedValueOnce(
     snapshot([stripe, located("124", "Sydney, Australia"), located("125", "San Francisco, CA")]),
   );
@@ -179,4 +181,47 @@ it("starts worldwide and switches between Australia, the US and the country menu
   expect(screen.getAllByRole("article")).toHaveLength(1);
   await user.click(button("Clear filters"));
   expect(screen.getAllByRole("article")).toHaveLength(3);
+});
+
+it("recovers a Sydney search one filter at a time and saves the employer’s address and excerpt", async () => {
+  const user = userEvent.setup();
+  const role = {
+    ...located("124", "Kings Park, NSW, Australia"),
+    title: "Software Intern",
+    excerpt: "Build internal tools with Python and JavaScript.",
+  };
+  requests().mockResolvedValueOnce(
+    snapshot([stripe, role, located("125", "Melbourne, VIC, Australia")]),
+  );
+  render(<App />);
+  await user.click(await screen.findByRole("button", { name: "Australia 2" }));
+  const city = screen.getByLabelText("City or location");
+  const skill = screen.getByLabelText("Skill");
+  await user.type(city, "Sydney");
+  await user.selectOptions(skill, "Excel");
+  expect(screen.getByText("No matching internships")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: /All countries/ })).toBeNull();
+  await user.click(button("Any city · 1 role"));
+  expect(screen.getByText("Melbourne, VIC, Australia")).toBeTruthy();
+  expect(screen.getAllByRole("article")).toHaveLength(1);
+  expect(screen.getByDisplayValue("Excel")).toBe(skill);
+  await user.type(city, "Sydney");
+  await user.click(button("Remove Excel · 1 role"));
+  expect(screen.getByDisplayValue("Sydney")).toBe(city);
+  expect(screen.getByDisplayValue("Australia")).toBeTruthy();
+  expect(screen.getByDisplayValue("All skills")).toBe(skill);
+  await user.selectOptions(skill, "JavaScript");
+  expect(screen.getByText("Greater Sydney")).toBeTruthy();
+  expect(screen.getByText(role.location)).toBeTruthy();
+  await user.click(button("Save"));
+  expect(screen.getByDisplayValue(role.excerpt)).toBeTruthy();
+  expect(screen.getByRole("checkbox", { name: /Python/, checked: true })).toBeTruthy();
+  await user.click(button("Save internship"));
+  expect(JSON.parse(localStorage.getItem(key) ?? "{}").roles).toEqual([
+    expect.objectContaining({
+      text: role.excerpt,
+      skills: ["Python"],
+      source: { location: role.location, url: role.url },
+    }),
+  ]);
 });

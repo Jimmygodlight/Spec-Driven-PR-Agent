@@ -16,6 +16,13 @@ Help students find actual internships on public employer boards and use the exis
 - [x] AC6. Publish reviewed app and first snapshot on GitHub Pages, activate one weekly Codex task, document its scope and confirm scheduling. The only recurring write authorized by this request is `internships.json` on `gh-pages` in Jimmygodlight/Spec-Driven-PR-Agent. Never force a push, change the default branch or create or merge a PR.
 - [x] AC7. Publish a dated progress diary linked from the project README. Ground milestones in test logs and releases, and reproduce the Sydney and Excel filter result against the published snapshot. Leave the live app, feed and schedule unchanged.
 
+### Expansion after the first release
+
+- [x] AC8. Expand live coverage, especially internships in Australia and the U.S. Inspect public employer APIs and validate new hosts, job IDs, role types, dates and duplicates. Preserve the existing boards and publishing safeguards. Keep worldwide available.
+- [x] AC9. Match known Greater Sydney suburbs and other supported metro areas. Retain the original location and avoid similarly named overseas cities. Show actionable alternatives with counts for empty searches. Place a short message for IT students and graduates targeting Australia and the U.S. under the Discover headline.
+- [x] AC10. Search more IT skills using the available full posting text and preserve supporting words in excerpts. Keep the four project skills and existing student records compatible. No unsupported Excel matches from generic office experience.
+- [ ] AC11. Verify coverage against the public release and verify search, saving and the headline on desktop and mobile. Publish the reviewed expansion on the existing source branch and Pages site, update the weekly task to the tested collector revision, and document evidence and remaining gaps.
+
 ## Target Files
 
 The architect maintains the three current specs plus `specs/planner.md`. Original workflow files and skills stay unchanged.
@@ -32,6 +39,12 @@ The architect maintains the three current specs plus `specs/planner.md`. Origina
 - `scripts/publish-feed.mjs`
 - `src/boards.ts`
 - `src/feed.ts`
+- `src/locations.ts`
+- `src/searchSkills.ts`
+- `scripts/sources.mjs`
+- `scripts/amazon.mjs`
+- `scripts/workday.mjs`
+- `scripts/wtw.mjs`
 - `src/Discover.tsx`
 - `src/discover.css`
 - `src/App.tsx`
@@ -52,6 +65,9 @@ The architect maintains the three current specs plus `specs/planner.md`. Origina
 - `tests/refresh.test.mjs`
 - `tests/publish-feed.test.mjs`
 - `tests/feed.test.ts`
+- `tests/expansion.test.mjs`
+- `tests/workday.test.mjs`
+- `tests/wtw.test.mjs`
 - `tests/discover.test.tsx`
 - `tests/app.test.tsx`
 - `tests/storage.test.ts`
@@ -67,6 +83,10 @@ Accounts, paid API calls, credentials in the app, scraping private content, emai
 - The current planner processes four skills and stores a strict v1 schema. Use a job-specific source identifier and preserve it through edits. Public board APIs support stable posting IDs. Individual postings can close before the next weekly update.
 - Read-only API probes found published roles across multiple countries. Use a scheduled Codex task so refreshes work independently of user traffic and require no workflow on the default branch.
 
+### Expansion baseline
+
+The clean source branch at `b0aae0a` and published snapshot `3d9789d` contained 209 postings from 28 checked boards. Australia matched seven, a literal Sydney search matched one and Sydney plus Excel matched none. Suburb-only addresses and a three-sentence excerpt limit lost useful matches. The weekly task used the original `645bf1d` collector.
+
 ## Verification
 
 - The first 19 boards had no Australian postings. Adding nine employers and the SmartRecruiters Australia adapter expanded the checked set to 28 boards. A nominally active job with a July closing date was excluded. ISO deadlines are shown in UTC with a date and time.
@@ -80,3 +100,10 @@ Accounts, paid API calls, credentials in the app, scraping private content, emai
 - The weekly Codex task is enabled for Monday mornings in Australia/Sydney. Its first run is scheduled for December 28, 2026. It targets only the public feed on the Pages branch. No PR, merge or default branch change was made.
 
 - AC7. Checked [the progress diary](../PROGRESS.md) against the two successful Pages runs and the recorded test results. The live JSON matched `3d9789d:internships.json` byte for byte. Running the app’s filter functions on that snapshot returned one Sydney role, zero Sydney and Excel matches, zero Australian Excel matches and eleven Excel matches worldwide. Verified the local Markdown paths, section anchors and pinned Git objects. This documentation change leaves application code, deployed data and the schedule unchanged.
+
+### Discovery expansion · 25 December 2026
+
+- AC8. `npm run refresh` checked 56 of 56 boards and produced 466 distinct job URLs across 50 employers. Each URL passed the client validation rules. `node scripts/publish-feed.mjs` compared the candidate with the public release, finding 257 additions, no removals and no missing boards. The AU count rose from 7 to 17 and the U.S. count from 141 to 347. The UQ excerpt includes the employer's eligibility restriction.
+- AC9. Chromium at 1280 and 390 pixels verified the audience line and all 19 skills. Sydney and Greater Sydney each returned 11 listings including Marsden Park and Kings Park. Sydney with Excel returned zero. Removing Excel showed 11 results and clearing the city kept all 31 Excel results. A Sydney search for Cybersecurity found the PayPal posting and saved it with the employer URL.
+- AC10. The review caught an Excel verb, missing location aliases, incomplete Greater Sydney searches and duplicate detection based on short excerpts. Corrected all four and reran checks. The 19 filters use evidence retained from the available source text. Project exercises still use four confirmed skills.
+- AC11 local checks. `npm run lint`, `npm run typecheck`, `npm run build:standalone` and `npm test` passed. 73 Vitest unit tests, 32 Node ingestion and publication tests and 20 integration tests passed. The local project path passed search, paging, deadline sorting, privacy, saving and reload at desktop and phone widths. The layout stayed within the viewport at 320, 390, 530, 768, 850, 862, 1024 and 1280 pixels. Both offline planner journeys passed.

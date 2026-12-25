@@ -2,7 +2,7 @@
 
 [**Find internships**](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#discover) · [Plan a project](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#plan) · [Progress diary](PROGRESS.md) · [Download the offline planner](https://github.com/Jimmygodlight/Spec-Driven-PR-Agent/blob/feat/overlap-first-project/docs/index.html)
 
-Overlap helps you find internships and decide what to build for the ones you save. Start worldwide or jump to the United States, Australia, or both. No account required.
+For uni students and graduates chasing their first IT role in Australia or the U.S. Search worldwide, save internships and choose a project that demonstrates the skills employers mention. No account required.
 
 ![Overlap’s search tools and internship listings](docs/discover.png)
 
@@ -14,9 +14,15 @@ Overlap helps you find internships and decide what to build for the ones you sav
 
 ![Example project recommendation and the three postings that support it](docs/preview.png)
 
+## Find more relevant roles
+
+- Try **Sydney** with **Cybersecurity**, or **Australia** with **Python**. The city field includes known suburbs of Sydney, Melbourne, Brisbane and Perth. Overlap keeps the original address beside the metro label.
+- The 19 skill filters match terms in the posting text available from the employer. A mention can be optional. The planner offers exercises for SQL, Python, Excel and React.
+- When a search returns zero, choose a suggestion to change one filter. Each button shows how many roles that change would return. The list also includes non-IT internships.
+
 ## How the weekly update works
 
-A scheduled Codex agent checks public employer boards, reviews the results and publishes a snapshot on GitHub Pages. The collector uses Greenhouse, Ashby and SmartRecruiters. The browser filters the published file locally. Reload fetches the latest snapshot. The planner uses fixed, inspectable rules and never predicts hiring outcomes.
+A scheduled Codex agent checks public employer boards, reviews the results and publishes a snapshot on GitHub Pages. The collector reads Greenhouse, Ashby, Lever, SmartRecruiters, Workday, Amazon Jobs and WTW’s public job postings. The browser filters the published file locally. Reload fetches the latest snapshot. The planner uses fixed, inspectable rules and never predicts hiring outcomes.
 
 - Coverage is limited to [the configured employers](src/boards.ts). A job may count in several countries. Unrecognized locations stay in Worldwide. Remote roles can have geographic restrictions.
 - Each update replaces the previous discovery list. Posted deadlines with exact timestamps are enforced in the browser. Employers can still close jobs early. Always confirm availability, eligibility and dates on the employer’s site.

@@ -1,4 +1,6 @@
 import type { Feed, Opening } from "./boards";
+import { locationMatches, metroAreas } from "./locations";
+import { findSkills } from "./searchSkills";
 import { mentions, type Role, skills } from "./model";
 
 const day = 86_400_000;
@@ -19,6 +21,15 @@ export function postingId(job: Opening) {
   return `posting:${job.board}:${job.id}`;
 }
 
+const skillCache = new WeakMap<Opening, string[]>();
+export function openingSkills(job: Opening) {
+  const cached = skillCache.get(job);
+  if (cached) return cached;
+  const names = findSkills(job.excerpt).map(({ name }) => name);
+  skillCache.set(job, names);
+  return names;
+}
+
 export function draftFor(job: Opening): Role {
   const text = job.excerpt || job.title;
   const found = mentions(text);
@@ -27,7 +38,7 @@ export function draftFor(job: Opening): Role {
     company: job.company,
     title: job.title,
     text,
-    skills: skills.filter((skill) => found[skill]),
+    skills: skills.filter((skill) => found[skill] && openingSkills(job).includes(skill)),
     source: { url: job.url, location: job.location },
   };
 }
@@ -39,13 +50,17 @@ const markets: Record<string, RegExp> = {
     /\b(united states|usa|u\.s\.?a?\b|us|san francisco|new york|boston|seattle|austin|palo alto|menlo park|mountain view|los angeles|sunnyvale|atlanta|bellevue|chicago|san diego|san jose|denver|washington|texas|california|massachusetts|virginia|florida|colorado|arizona|pittsburgh)\b|,\s?(?:AL|AK|AZ|AR|CA|CO|CT|DC|DE|FL|GA|HI|ID|IL|IN|IA|KS|KY|LA|ME|MD|MA|MI|MN|MS|MO|MT|NE|NV|NH|NJ|NM|NY|NC|ND|OH|OK|OR|PA|RI|SC|SD|TN|TX|UT|VT|VA|WA|WV|WI|WY)\b/i,
   Australia:
     /\b(australia|au|sydney|melbourne|brisbane|perth|adelaide|canberra|hobart|gold coast|queensland|new south wales|nsw|victoria, au)\b/i,
+  Belgium: /\b(belgium|brussels|ghent)\b/i,
+  Brazil: /\b(brazil|s[aã]o paulo)\b/i,
   Canada:
     /\b(canada|toronto|montr[eé]al|vancouver,? (?:bc|british columbia)|ottawa|kitchener|waterloo|calgary|longueuil|ontario|qu[eé]bec)\b/i,
   China: /\b(china|beijing|shanghai|shenzhen)\b/i,
+  Denmark: /\b(denmark|aarhus|copenhagen)\b/i,
   France: /\b(france|paris)\b/i,
   Germany: /\b(germany|berlin|munich|frankfurt)\b/i,
   "Hong Kong": /\bhong kong\b/i,
-  India: /\b(india|bengaluru|bangalore|delhi|hyderabad|mumbai|gurugram|gurgaon|pune)\b/i,
+  Iceland: /\b(iceland|reykjav[ií]k)\b/i,
+  India: /\b(india|bengaluru|bangalore|delhi|hyderabad|mumbai|gurugram|gurgaon|pune|gift city)\b/i,
   Ireland: /\b(ireland|dublin)\b/i,
   Israel: /\b(israel|tel aviv)\b/i,
   Japan: /\b(japan|tokyo)\b/i,
@@ -54,12 +69,15 @@ const markets: Record<string, RegExp> = {
   "New Zealand": /\b(new zealand|auckland|wellington)\b/i,
   Poland: /\b(poland|warsaw|krak[oó]w)\b/i,
   Portugal: /\b(portugal|lisbon)\b/i,
+  Qatar: /\b(qatar|doha)\b/i,
   Romania: /\b(romania|bucharest)\b/i,
   Serbia: /\b(serbia|belgrade)\b/i,
   Singapore: /\bsingapore\b/i,
+  "South Korea": /\b(south korea|seoul)\b/i,
   Spain: /\b(spain|madrid|barcelona)\b/i,
   Switzerland: /\b(switzerland|z[uü]rich|lausanne)\b/i,
   Taiwan: /\b(taiwan|taipei)\b/i,
+  "United Arab Emirates": /\b(united arab emirates|dubai|abu dhabi|uae)\b/i,
   "United Kingdom": /\b(united kingdom|london|uk|england|scotland|wales|edinburgh|manchester)\b/i,
 };
 export function matchesCountry(location: string, country: string): boolean {
@@ -67,6 +85,14 @@ export function matchesCountry(location: string, country: string): boolean {
     return matchesCountry(location, "United States") || matchesCountry(location, "Australia");
   if (!Object.hasOwn(markets, country)) return false;
   return location.split(/[;•]/).some((part) => {
+    const isAU = markets.Australia.test(part) || metroAreas(part).length > 0;
+    if (
+      country === "Australia" &&
+      isAU &&
+      !/\b(Florida|FL|Nova Scotia|Canada|United States|USA|US|Scotland)\b/i.test(part)
+    )
+      return true;
+    if (country === "Australia") return false;
     const label = part.replace(
       /,\s*(ON|QC|AB|BC|MB|NB|NL|NS|NT|NU|PE|SK|YT),\s*CA\b/gi,
       ", Canada",
@@ -74,9 +100,11 @@ export function matchesCountry(location: string, country: string): boolean {
     // WA is also Western Australia. New South Wales is distinct from Wales.
     if (
       country === "United States" &&
-      markets.Australia.test(label) &&
-      !/\b(us|usa|united states)\b/i.test(label)
+      isAU &&
+      !/\b(us|usa|united states|florida|fl)\b/i.test(label)
     )
+      return false;
+    if (country === "United Kingdom" && /\b(London,? ON|Ontario|Canada)\b/i.test(label))
       return false;
     return markets[country].test(label.replace(/New South Wales/gi, "NSW"));
   });
@@ -102,9 +130,19 @@ export function visibleOpenings(feed: Feed, filters: Filters, now: number) {
       return false;
     if (filters.remote && !/\bremote\b/i.test(job.location)) return false;
     if (filters.country && !matchesCountry(job.location, filters.country)) return false;
-    if (!job.location.toLowerCase().includes(location)) return false;
-    if (filters.skill && !draftFor(job).skills.some((s) => s === filters.skill)) return false;
-    const haystack = [job.company, job.title, job.location, job.excerpt].join(" ").toLowerCase();
+    if (!locationMatches(job.location, location)) return false;
+    if (filters.skill && !openingSkills(job).includes(filters.skill)) return false;
+    if (!filters.query.trim()) return true;
+    const haystack = [
+      job.company,
+      job.title,
+      job.location,
+      ...metroAreas(job.location),
+      job.excerpt,
+      ...openingSkills(job),
+    ]
+      .join(" ")
+      .toLowerCase();
     return terms.every((term) => haystack.includes(term));
   });
 
@@ -113,4 +151,22 @@ export function visibleOpenings(feed: Feed, filters: Filters, now: number) {
     result.sort((a, b) => closing(a) - closing(b));
   }
   return result;
+}
+
+// Only suggest changes with actual results. Never remove a filter silently.
+export function alternatives(feed: Feed, filters: Filters, now: number) {
+  const options: { label: string; patch: Partial<Filters> }[] = [];
+  if (filters.skill) options.push({ label: `Remove ${filters.skill}`, patch: { skill: "" } });
+  if (filters.location) options.push({ label: "Any city", patch: { location: "" } });
+  if (filters.country) options.push({ label: "All countries", patch: { country: "" } });
+  if (filters.recent) options.push({ label: "All posting dates", patch: { recent: false } });
+  if (filters.remote) options.push({ label: "Include on-site", patch: { remote: false } });
+  if (filters.query) options.push({ label: "Clear keyword", patch: { query: "" } });
+  return options
+    .map((option) => ({
+      ...option,
+      count: visibleOpenings(feed, { ...filters, ...option.patch }, now).length,
+    }))
+    .filter((option) => option.count > 0)
+    .slice(0, 3);
 }

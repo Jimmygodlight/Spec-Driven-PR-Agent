@@ -10,20 +10,24 @@ import {
   RefreshCw,
   Search,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { employers, type Feed, type Opening, parseFeed } from "./boards";
 import {
+  alternatives,
   countryOptions,
   defaults,
   draftFor,
   matchesCountry,
+  openingSkills,
   type Filters,
   hideAfter,
   postingId,
   staleAfter,
   visibleOpenings,
 } from "./feed";
-import { type Role, skills } from "./model";
+import type { Role } from "./model";
+import { searchSkills } from "./searchSkills";
+import { metroAreas } from "./locations";
 import "./discover.css";
 
 const localFile = window.location.protocol === "file:";
@@ -33,11 +37,6 @@ const cutoff = new Intl.DateTimeFormat("en-US", {
   dateStyle: "medium",
   timeStyle: "short",
   hourCycle: "h23",
-  timeZone: "UTC",
-});
-const shortDate = new Intl.DateTimeFormat("en-US", {
-  month: "short",
-  day: "numeric",
   timeZone: "UTC",
 });
 const totalBoards = Object.keys(employers).length;
@@ -155,6 +154,7 @@ type Actions = { review: (draft: Role) => void; showSaved: () => void };
 function Listing({ job, review, showSaved, saved }: Actions & { job: Opening; saved: boolean }) {
   const draft = draftFor(job);
   const color = job.company.charCodeAt(0) % 5;
+  const metros = metroAreas(job.location);
   return (
     <article className="opening">
       <span aria-hidden="true" className={`company-tile tone-${color}`}>
@@ -165,7 +165,7 @@ function Listing({ job, review, showSaved, saved }: Actions & { job: Opening; sa
           <b>{job.company}</b>
           {job.publishedAt && (
             <time dateTime={job.publishedAt}>
-              Posted {shortDate.format(Date.parse(job.publishedAt))}
+              Posted {headerDate.format(Date.parse(job.publishedAt))}
             </time>
           )}
         </div>
@@ -179,7 +179,10 @@ function Listing({ job, review, showSaved, saved }: Actions & { job: Opening; sa
             <MapPin />
             {job.location}
           </span>
-          {draft.skills.map((s) => (
+          {metros.length > 0 && (
+            <span className="metro-tag">{metros.map((city) => `Greater ${city}`).join(" · ")}</span>
+          )}
+          {openingSkills(job).map((s) => (
             <span key={s} className="chip">
               {s}
             </span>
@@ -233,7 +236,8 @@ export function Discover({ roles, review, showSaved }: Actions & { roles: Role[]
   };
   const age = feed ? now - Date.parse(feed.checkedAt) : 0;
   const missing = feed && totalBoards - feed.boards.length;
-  const all = feed ? visibleOpenings(feed, defaults, now) : [];
+  const all = useMemo(() => (feed ? visibleOpenings(feed, defaults, now) : []), [feed, now]);
+  const countries = useMemo(() => countryOptions(all, filters.country), [all, filters.country]);
   const jobs = feed ? visibleOpenings(feed, filters, now) : [];
   const saved = new Set(roles.map((r) => r.id));
   const changed = (Object.keys(filters) as (keyof Filters)[]).some(
@@ -254,7 +258,9 @@ export function Discover({ roles, review, showSaved }: Actions & { roles: Role[]
               <CalendarDays /> Updated weekly
             </div>
             <h1>Discover internships</h1>
-            <p>Find a role, save it to My search, and plan what to build.</p>
+            <p>
+              For uni students and graduates chasing their first IT role in Australia or the U.S.
+            </p>
           </div>
           <Illustration />
         </div>
@@ -286,7 +292,7 @@ export function Discover({ roles, review, showSaved }: Actions & { roles: Role[]
           >
             <option value="">Worldwide</option>
             <option value="focus">U.S. + Australia</option>
-            {countryOptions(all, filters.country).map((country) => (
+            {countries.map((country) => (
               <option key={country} value={country}>
                 {country}
               </option>
@@ -298,7 +304,7 @@ export function Discover({ roles, review, showSaved }: Actions & { roles: Role[]
             onChange={(e) => update({ skill: e.target.value })}
           >
             <option value="">All skills</option>
-            {skills.map((s) => (
+            {searchSkills.map((s) => (
               <option key={s}>{s}</option>
             ))}
           </select>
@@ -338,7 +344,7 @@ export function Discover({ roles, review, showSaved }: Actions & { roles: Role[]
           {feed && (
             <span>
               Checked {headerDate.format(Date.parse(feed.checkedAt))} UTC · {feed.boards.length}{" "}
-              employers
+              boards
             </span>
           )}
           {!localFile && (
@@ -427,7 +433,26 @@ export function Discover({ roles, review, showSaved }: Actions & { roles: Role[]
           ) : (
             <section className="card empty">
               <h2>{changed ? "No matching internships" : "No current openings"}</h2>
-              {changed && <p>Try another keyword or a broader location.</p>}
+              {changed && <p>Try a broader search. We’ll keep your other filters.</p>}
+              {changed && (
+                <div className="alternatives">
+                  {alternatives(feed, filters, now).map(({ label, patch, count }) => (
+                    <button
+                      type="button"
+                      className="btn light"
+                      key={label}
+                      onClick={() => update(patch)}
+                    >
+                      {label} · {count} {count === 1 ? "role" : "roles"}
+                    </button>
+                  ))}
+                  {all.length > 0 && (
+                    <button type="button" className="tlink" onClick={() => update(defaults)}>
+                      Show all {all.length} internships
+                    </button>
+                  )}
+                </div>
+              )}
             </section>
           )}
           {limit < jobs.length && (

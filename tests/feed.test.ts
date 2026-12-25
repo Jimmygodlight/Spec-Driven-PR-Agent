@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import { type Feed, type Opening, parseFeed } from "../src/boards";
 import {
+  alternatives,
   countryOptions,
   defaults,
   matchesCountry,
@@ -64,6 +65,65 @@ it("filters literal skill mentions separately from multi-word free text", () => 
   expect(filtered({ query: "STRIPE    reports", skill: "Excel", location: "Tor" })).toEqual(["1"]);
   expect(filtered({ skill: "React" })).toEqual(["4"]);
   expect(filtered({ query: "Finance", skill: "React", recent: true })).toEqual([]);
+});
+it("matches metro names to suburbs only in the right state and office", () => {
+  const jobs = [
+    job("1", "Kings Park, NSW, Australia"),
+    job("2", "Kings Park, WA, Australia"),
+    job("3", "Marsden Park, New South Wales"),
+    job("4", "Richmond, VIC, Australia"),
+    job("5", "Richmond, VA, United States"),
+    job("6", "Kings Park, NY, United States; Newcastle, NSW, Australia"),
+    job("7", "Sydney, Nova Scotia, Canada"),
+  ];
+  const results = (filters: Partial<Filters>) =>
+    visibleOpenings({ ...feed, jobs }, { ...defaults, country: "Australia", ...filters }, now).map(
+      (j) => j.id,
+    );
+  expect(results({ location: " SYDNEY " })).toEqual(["1", "3"]);
+  expect(results({ location: "Greater Sydney" })).toEqual(["1", "3"]);
+  expect(results({ location: "Perth" })).toEqual(["2"]);
+  expect(
+    visibleOpenings(
+      { ...feed, jobs: [job("8", "Sydney, NSW")] },
+      { ...defaults, location: "Greater Sydney" },
+      now,
+    ),
+  ).toHaveLength(1);
+  expect(results({ query: "Sydney Stripe" })).toEqual(["1", "3"]);
+  expect(results({ location: "Melbourne", country: "" })).toEqual(["4"]);
+  expect(results({ location: "Kings Park", country: "United States" })).toEqual(["6"]);
+  expect(matchesCountry("Marsden Park, New South Wales", "United Kingdom")).toBe(false);
+  expect(matchesCountry("Melbourne, FL, United States", "Australia")).toBe(false);
+});
+it("distinguishes IT skills by token and keeps generic office language out of Excel", () => {
+  const jobs = [
+    job("1", "Sydney", { excerpt: "Learn JavaScript, C++, and Python." }),
+    job("2", "Sydney", { excerpt: "Build Java and C# services on Linux. Learn cyber security." }),
+    job("3", "Sydney", {
+      excerpt: "Those that excel will use Microsoft Office to excel in this role.",
+    }),
+    job("4", "Sydney", { excerpt: "Use Microsoft Excel and Power BI for reporting." }),
+  ];
+  const results = (skill: string) =>
+    visibleOpenings({ ...feed, jobs }, { ...defaults, skill }, now).map((j) => j.id);
+  for (const skill of ["JavaScript", "C++", "Python"]) expect(results(skill)).toEqual(["1"]);
+  for (const skill of ["Java", "C#", "Linux", "Cybersecurity"])
+    expect(results(skill)).toEqual(["2"]);
+  for (const skill of ["Excel", "Power BI"]) expect(results(skill)).toEqual(["4"]);
+  expect(draftFor(jobs[0]).skills).toEqual(["Python"]);
+  expect(draftFor(jobs[2]).skills).toEqual([]);
+});
+it("only suggests single-filter changes that recover live results, with exact counts", () => {
+  const filters = { ...defaults, location: "Toronto", skill: "SQL" };
+  expect(visibleOpenings(feed, filters, now)).toEqual([]);
+  const removeSQL = { label: "Remove SQL", patch: { skill: "" }, count: 1 };
+  expect(alternatives(feed, filters, now)).toEqual([
+    removeSQL,
+    { label: "Any city", patch: { location: "" }, count: 1 },
+  ]);
+  expect(alternatives(feed, filters, now + 3_600_000)).toEqual([removeSQL]);
+  expect(alternatives(feed, filters, now + hideAfter)).toEqual([]);
 });
 it("shows recent postings by actual publication, sorts deadlines and hides closed or very stale roles", () => {
   expect(filtered({ recent: true })).toEqual(["1"]);

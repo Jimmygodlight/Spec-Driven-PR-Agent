@@ -441,3 +441,32 @@
     font-size: 12px;
   }
 }
+.finder-top > div {
+  max-width: calc(100% - 315px);
+}
+.metro-tag {
+  font-size: 12px;
+  font-weight: 650;
+  color: #226455;
+  padding: 3px 9px;
+  border-radius: 15px;
+  background: #e8f4e5;
+}
+.alternatives {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+@media (max-width: 890px) {
+  .finder-top > div {
+    max-width: calc(100% - 220px);
+  }
+}
+@media (max-width: 660px) {
+  .finder-top > div {
+    max-width: 100%;
+  }
+}

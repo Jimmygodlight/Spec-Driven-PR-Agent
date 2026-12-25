@@ -34,6 +34,16 @@ function notion(n, overrides = {}) {
   };
 }
 
+function emptyBoard({ hostname }) {
+  if (hostname === "careers.wtwco.com") return new Response("<urlset></urlset>");
+  if (hostname === "www.amazon.jobs") return Response.json({ hits: 0, jobs: [] });
+  if (hostname.endsWith(".myworkdayjobs.com"))
+    return Response.json({ total: 0, jobPostings: [], facets: [] });
+  if (hostname === "api.lever.co") return Response.json([]);
+  if (hostname === "api.smartrecruiters.com") return Response.json({ content: [], totalFound: 0 });
+  return Response.json({ jobs: [] });
+}
+
 // Mock every board. A successful board can legitimately have zero openings.
 function refresh(records) {
   return collect(async (url) => {
@@ -48,7 +58,7 @@ function refresh(records) {
     }
     const path = endpoint.pathname.replace(/\/jobs$/, "");
     const board = path.split("/").at(-1).toLowerCase();
-    const jobs = records[board] ?? [];
+    const jobs = records[board] ?? emptyBoard(endpoint);
     return jobs instanceof Response ? jobs.clone() : Response.json({ jobs });
   }, now);
 }
@@ -96,6 +106,23 @@ test("deduplicates IDs, retains distinct locations and drops disappeared opening
     next.jobs.map((job) => job.url),
     [second.absolute_url],
   );
+});
+
+test("preserves different jobs with identical excerpts and drops identical copies", async () => {
+  const common = "Use Python. Analyze metrics. Design charts. ";
+  const feed = await refresh({
+    stripe: [
+      stripe(1, { content: `${common}Run experiments.` }),
+      stripe(2, { content: `${common}Run experiments.` }),
+      stripe(3, { content: `${common}Study payroll.` }),
+      stripe(4, { content: `${common}Study payroll.`, application_deadline: null }),
+    ],
+  });
+  assert.deepEqual(
+    feed.jobs.map((j) => j.id),
+    ["1", "3", "4"],
+  );
+  assert.equal(new Set(feed.jobs.map((j) => j.excerpt)).size, 1);
 });
 
 test("keeps same numeric ID from two separate employers", async () => {
@@ -164,7 +191,7 @@ test("excludes invalid boards from coverage but keeps valid and empty boards", a
 test("recovers a board after a transient API error without duplicating it", async () => {
   let attempts = 0;
   const result = await collect(async (url) => {
-    if (!url.includes("/stripe/")) return Response.json({ jobs: [] });
+    if (!url.includes("/stripe/")) return emptyBoard(new URL(url));
     if (++attempts === 1) return new Response(null, { status: 503 });
     return Response.json({ jobs: [stripe(1)] });
   }, now);

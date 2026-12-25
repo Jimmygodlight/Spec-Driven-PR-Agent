@@ -2,6 +2,12 @@ import { mkdir, rename, writeFile } from "node:fs/promises";
 import { setTimeout as delay } from "node:timers/promises";
 import { employers, matchesPosting, parseFeed } from "../src/boards.ts";
 
+import { findSkills } from "../src/searchSkills.ts";
+import { leverJobs } from "./sources.mjs";
+import { amazonJobs } from "./amazon.mjs";
+import { workdayJobs } from "./workday.mjs";
+import { wtwJobs } from "./wtw.mjs";
+
 const entities = {
   amp: "&",
   lt: "<",
@@ -50,14 +56,61 @@ function locationFor(job) {
   return offices.length ? `${name} · ${offices.join("; ")}` : name;
 }
 
-// Prefer exact skill mentions and qualifications over company introductions.
-// Keep selected sentences in source order, with line breaks to separate excerpts.
-function excerpt(value) {
-  const lines = plain(value)
+// Search the whole public description before budgeting space for the excerpt.
+// Keep one piece of source text per skill, with context even on long lines.
+function skillLines(lines) {
+  const source = lines.join("\n");
+  const hits = findSkills(source).sort((a, b) => a.start - b.start);
+  if (!hits.length) return [];
+  const whole = [
+    ...new Set(
+      hits.map(({ start }) => {
+        const end = source.indexOf("\n", start);
+        return source.slice(source.lastIndexOf("\n", start) + 1, end === -1 ? undefined : end);
+      }),
+    ),
+  ];
+  if (whole.join("\n").length <= 650) return whole;
+
+  // Adjacent hit windows overlap frequently in lists of tools. Merge them
+  // before tightening the context to fit the 650-character public limit.
+  for (const radius of [120, 80, 55, 35, 20, 10, 4, 0]) {
+    const spans = [];
+    for (const hit of hits) {
+      const start = Math.max(source.lastIndexOf("\n", hit.start) + 1, hit.start - radius);
+      const lineEnd = source.indexOf("\n", hit.end);
+      const end = Math.min(lineEnd < 0 ? source.length : lineEnd, hit.end + radius);
+      const last = spans.at(-1);
+      if (last && start <= last.end) last.end = Math.max(last.end, end);
+      else spans.push({ start, end });
+    }
+    const snippets = spans.map(({ start, end }) => {
+      const left = start > 0 && source[start - 1] !== "\n";
+      const right = end < source.length && source[end] !== "\n";
+      const text = source.slice(start, end).trim();
+      return (left ? "…" : "") + text + (right ? "…" : "");
+    });
+    if (snippets.join("\n").length <= 650) return snippets;
+  }
+  throw new Error("Skills exceed the excerpt limit");
+}
+
+export function excerpt(value, title = "") {
+  const description = plain(value);
+  if (!description) return "";
+  const lines = description
     .split(/[\r\n]+|(?<=[.!?])(?<!\b[A-Z]\.[A-Z]\.)\s+/)
-    .map((line) => line.trim().replace(/\s+/g, " "))
-    .filter((line) => line.length >= 6 && !/https?:|@|\bto excel\b|:$/.test(line));
-  const useful = lines.filter((line) => /\b(SQL|Python|Excel|React)\b/i.test(line));
+    .map((line) =>
+      line
+        .trim()
+        .replace(/\s+/g, " ")
+        .replace(/https?:\/\/\S+|\S+@\S+/gi, "…"),
+    )
+    .filter(Boolean);
+  const skillText = skillLines([...lines, title].filter(Boolean));
+  const eligibility = lines.filter((line) =>
+    /\b(open to .+ only|candidates only|applicants only|eligible to apply only)\b/i.test(line),
+  );
   const requirements = lines.filter((line) =>
     /\b(experience (with|in|using)|proficiency|proficient|technical skills|degree|pursuing|familiarity|enrolled|graduate|graduation|coursework)\b/i.test(
       line,
@@ -68,17 +121,17 @@ function excerpt(value) {
       line,
     ),
   );
-  const candidates = [...new Set([...useful, ...requirements, ...tasks, ...lines])];
-  const chosen = new Set();
-  let length = 0;
-  for (const line of candidates) {
-    if (chosen.size && length + line.length > 650) continue;
-    chosen.add(line);
-    length += line.length + 1;
-    if (chosen.size === 3) break;
+  const chosen = new Set(skillText);
+  for (const line of [...eligibility, ...requirements, ...tasks, ...lines]) {
+    if (chosen.size >= 3) break;
+    if (line.length < 6 || /:$/.test(line) || /\b(to|who|will) excel\b|\breact to\b/i.test(line))
+      continue;
+    if ([...chosen, line].join("\n").length <= 650) chosen.add(line);
   }
-  const result = [...chosen].sort((a, b) => lines.indexOf(a) - lines.indexOf(b)).join("\n");
-  return result.length > 650 ? `${result.slice(0, 649)}…` : result;
+  const result = [...chosen].join("\n");
+  if (result) return result;
+  const fallback = lines.join("\n");
+  return fallback.length > 650 ? `${fallback.slice(0, 649)}…` : fallback;
 }
 
 function timestamp(value) {
@@ -94,7 +147,10 @@ function timestamp(value) {
 }
 
 function internship(title, classified = false) {
-  const intern = /\b(interns?|internships?|co[ -]?op)\b/i.test(title);
+  const intern =
+    /\b(interns?|internships?|co[ -]?op|vacationer|vacation (?:program|student)|industrial placement)\b/i.test(
+      title,
+    );
   const staff =
     /\b(intern(ship)?|co[ -]?op)\s+(program\s+)?(manager|coordinator|recruiter|director|supervisor)\b/i.test(
       title,
@@ -109,7 +165,14 @@ function posting(board, job, now) {
   const ashby = provider === "ashby";
   if (!job || (ashby && job.isListed !== true)) return null;
   const title = label(job.title);
-  if (!internship(title, ashby && job.employmentType === "Intern")) return null;
+  if (
+    !internship(
+      title,
+      (ashby && job.employmentType === "Intern") ||
+        (provider === "lever" && job.classified === true),
+    )
+  )
+    return null;
 
   const url = ashby ? job.jobUrl : job.absolute_url;
   if (typeof job.id !== "string" && !Number.isSafeInteger(job.id)) return null;
@@ -127,7 +190,9 @@ function posting(board, job, now) {
     (deadline && Date.parse(deadline) <= now)
   )
     return null;
-  const snippet = excerpt(ashby ? job.descriptionPlain : job.content);
+  const body = ashby ? job.descriptionPlain : job.content;
+  if (pastClosingDate(body, now)) return null;
+  const snippet = excerpt(body, title);
   if (!snippet) return null;
   return { board, id, company, title, location, url, publishedAt, deadline, excerpt: snippet };
 }
@@ -224,7 +289,16 @@ async function australianJobs(fetcher, slug, now) {
 async function readBoard(fetcher, board, now) {
   const employer = employers[board];
   let jobs;
-  if (employer.provider === "smartrecruiters") {
+  const read = (url) => requestJson(fetcher, url);
+  if (employer.provider === "workday") {
+    jobs = await workdayJobs(board, fetcher, now);
+  } else if (employer.provider === "amazon") {
+    jobs = await amazonJobs(read);
+  } else if (employer.provider === "wtw") {
+    jobs = await wtwJobs(fetcher);
+  } else if (employer.provider === "lever") {
+    jobs = await leverJobs(board, read);
+  } else if (employer.provider === "smartrecruiters") {
     jobs = await australianJobs(fetcher, employer.slug, now);
   } else {
     const url =
@@ -237,9 +311,22 @@ async function readBoard(fetcher, board, now) {
     throw new Error("Expected a jobs array with posting IDs and titles");
   }
   const openings = new Map();
+  const seen = new Set();
   for (const job of jobs) {
     const role = posting(board, job, now);
-    if (role) openings.set(role.id, role);
+    if (!role || openings.has(role.id)) continue;
+    // Equal snippets can hide very different responsibilities. Compare the full
+    // supplied text and dates before collapsing duplicate advertisements.
+    const key = JSON.stringify([
+      role.title,
+      role.location,
+      role.publishedAt,
+      role.deadline,
+      job.descriptionPlain ?? job.content,
+    ]);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    openings.set(role.id, role);
   }
   return [...openings.values()];
 }

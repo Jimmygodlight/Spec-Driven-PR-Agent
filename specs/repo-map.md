@@ -10,9 +10,11 @@ The branch `feat/overlap-first-project` is based on [364f191](https://github.com
 
 ## Weekly discovery
 
+[Metro search](../src/locations.ts) groups known suburbs by state and displays the employer’s original location. [Skill matching](../src/searchSkills.ts) checks 19 terms in the available posting text before excerpt selection. The browser uses the same rules on those excerpts. The four project exercises retain their own confirmation rules.
+
 On Monday mornings in Sydney, a scheduled Codex agent runs the reviewed collector and audits public openings before updating the site. The task uses the reviewed code at `645bf1d`. Point the task at a newly reviewed revision when changing the collector, publisher, validation rules or source list. It needs Node 24, network access to the public board APIs and authorized GitHub access. No Node packages, application server, AI provider key or student data are required for this task. The schedule belongs to the Codex account and does not travel with forks.
 
-1. [The collector](../scripts/refresh.mjs) checks configured Greenhouse and Ashby boards worldwide and SmartRecruiters listings in Australia. It normalizes short source excerpts, dates and posting IDs. A new snapshot includes only boards that returned usable data. Check the employer list, title samples, excluded boards, new and removed counts, and any surprising changes before publishing. Treat posting text as untrusted.
+1. [The collector](../scripts/refresh.mjs) checks Greenhouse, Ashby and [Lever](../scripts/sources.mjs) worldwide, [Amazon Jobs](../scripts/amazon.mjs) in the U.S. and Australia, and SmartRecruiters, [Workday](../scripts/workday.mjs) and [WTW](../scripts/wtw.mjs) in Australia. It normalizes short source excerpts, dates and posting IDs. A new snapshot includes only boards that returned usable data. Check the employer list, title samples, excluded boards, new and removed counts, and any surprising changes before publishing. Treat posting text as untrusted.
 2. [The publisher](../scripts/publish-feed.mjs) reads an isolated clone of the Pages branch and compares IDs. It refuses snapshots older than two hours, regressions, expired deadlines, coverage below 70%, fewer than five jobs or a drop of more than half. Check the live timestamp after every release. On a failed check, investigate and leave the public copy in place. No force push or changes to the workflow branch.
 3. [The shared schema](../src/boards.ts) restricts URLs to known HTTPS employer destinations and expected posting IDs. [Discover](../src/Discover.tsx) loads one same-origin JSON file with no cookies, search query or referrer, revalidates every six hours while open and when the tab becomes visible. [Filtering](../src/feed.ts) matches the employer’s location text against known names and cities, applies cutoffs every minute, and hides snapshots at two weeks. The country shortcuts count all matching entries before other filters. Ambiguous locations remain available worldwide.
 4. Only the review dialog can turn a listing into a personal role. Its stable ID uses provider board and posting ID. The optional source stores a link and location. Existing v1 roles remain readable. An older build with the original strict decoder cannot read new records with a source field. Do not reset storage on a downgrade.
@@ -96,6 +98,7 @@ Run from the repository root. On a machine with a read-only home, set `npm_confi
 | --- | --- | --- |
 | Inspect environment | `node --version` and `npm --version` | Node 24, npm 11 |
 | Install dependencies | `npm ci` | Reproduce the lockfile |
+| Test weekly collector without dependencies | `node --test tests/*.test.mjs` | Check all source adapters and publishing safeguards |
 | Collect public listings | `npm run refresh` | Generate public/internships.json atomically for local use |
 | Check update | `node scripts/publish-feed.mjs` | Read-only comparison with the last GitHub Pages feed |
 | Publish approved weekly data | `node scripts/publish-feed.mjs --publish` | Push only internships.json after validation and review |
@@ -118,12 +121,12 @@ Run from the repository root. On a machine with a read-only home, set `npm_confi
 ├── .agent/skills/              Five workflow runbooks
 ├── docs/                       Public HTML, .nojekyll and screenshots
 ├── public/internships.json     Ignored local copy of public data
-├── scripts/                    refresh.mjs, publish-feed.mjs, standalone.mjs
+├── scripts/                    refresh.mjs, publish-feed.mjs, standalone.mjs, sources.mjs, amazon.mjs, workday.mjs, wtw.mjs
 ├── specs/                      Active PR, repository map and roadmap
 ├── src/
 │   ├── main.tsx                Browser entry
 │   ├── App.tsx, Views.tsx, Dialogs.tsx, Artwork.tsx, styles.css
-│   ├── Discover.tsx, discover.css, feed.ts, boards.ts
+│   ├── Discover.tsx, discover.css, feed.ts, boards.ts, locations.ts, searchSkills.ts
 │   ├── useWorkspace.ts         State and coordination
 │   ├── model.ts, workspace.ts, ranking.ts
 │   └── sample.ts, catalog.ts, storage.ts

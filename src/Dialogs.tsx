@@ -145,7 +145,7 @@ function RoleForm({
     <form onSubmit={submit}>
       <p className="muted">
         {draft
-          ? "Review this excerpt and the skills it mentions before saving to My search."
+          ? "Discover searches more skills than the planner. Review SQL, Python, Excel and React for project suggestions, or save the role for later."
           : !role
             ? "This posting goes to My search, separate from the example."
             : demo

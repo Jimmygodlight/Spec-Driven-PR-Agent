@@ -17,8 +17,56 @@ function smartRecruiters(company: string, slug: string) {
   };
 }
 
-type Employer = ReturnType<typeof greenhouse | typeof ashby | typeof smartRecruiters>;
+function lever(company: string, slug: string) {
+  return { provider: "lever" as const, company, host: "jobs.lever.co", path: `/${slug}/:id` };
+}
+
+function workday(company: string, host: string, site: string) {
+  return { provider: "workday" as const, company, host, path: `/${site}/job/` };
+}
+
+type Employer =
+  | ReturnType<
+      typeof greenhouse | typeof ashby | typeof smartRecruiters | typeof lever | typeof workday
+    >
+  | { provider: "amazon" | "wtw"; company: string; host: string; path: string };
 export const employers: Record<string, Employer> = {
+  wtw: { provider: "wtw", company: "WTW", host: "careers.wtwco.com", path: "/jobs/" },
+  amazon: { provider: "amazon", company: "Amazon", host: "www.amazon.jobs", path: "/en/jobs/:id/" },
+  uq: workday("University of Queensland", "uq.wd3.myworkdayjobs.com", "uqcareers"),
+  usyd: workday(
+    "University of Sydney",
+    "usyd.wd105.myworkdayjobs.com",
+    "USYD_EXTERNAL_CAREER_SITE",
+  ),
+  cisco: workday("Cisco", "cisco.wd5.myworkdayjobs.com", "Cisco_Careers"),
+  paypal: workday("PayPal", "wd1.myworkdaysite.com", "recruiting/paypal/jobs"),
+  gevernova: workday("GE Vernova", "gevernova.wd5.myworkdayjobs.com", "Vernova_ExternalSite"),
+  towerresearchcapital: greenhouse(
+    "Tower Research Capital",
+    "www.tower-research.com",
+    "/open-positions/",
+  ),
+  seek: smartRecruiters("SEEK", "SEEK"),
+  qantasgroup: smartRecruiters("Qantas Group", "QantasGroup"),
+  asana: greenhouse("Asana", "www.asana.com", "/jobs/apply/:id"),
+  affirm: greenhouse("Affirm", "job-boards.greenhouse.io", "/affirm/jobs/:id"),
+  twitch: greenhouse("Twitch", "job-boards.greenhouse.io", "/twitch/jobs/:id"),
+  databricks: greenhouse("Databricks", "databricks.com", "/company/careers/open-positions/job"),
+  scaleai: greenhouse("Scale AI", "job-boards.greenhouse.io", "/scaleai/jobs/:id"),
+  nuro: greenhouse("Nuro", "nuro.ai", "/careersitem"),
+  neuralink: greenhouse("Neuralink", "boards.greenhouse.io", "/neuralink/jobs/:id"),
+  purestorage: greenhouse("Pure Storage", "job-boards.greenhouse.io", "/purestorage/jobs/:id"),
+  dropbox: greenhouse("Dropbox", "jobs.dropbox.com", "/listing/:id"),
+  roblox: greenhouse("Roblox", "careers.roblox.com", "/jobs/:id"),
+  mercor: ashby("Mercor", "mercor"),
+  crusoe: ashby("Crusoe", "Crusoe"),
+  snowflake: ashby("Snowflake", "snowflake"),
+  modal: ashby("Modal", "modal"),
+  palantir: lever("Palantir", "palantir"),
+  waabi: lever("Waabi", "waabi"),
+  zoox: lever("Zoox", "zoox"),
+  matchgroup: lever("Match Group", "matchgroup"),
   imc: greenhouse("IMC Trading", "job-boards.eu.greenhouse.io", "/imc/jobs/:id"),
   psiquantum: greenhouse("PsiQuantum", "www.psiquantum.com", "/open-roles"),
   optiverus: greenhouse("Optiver", "www.optiver.com", "/join-us/jobs/:id/"),
@@ -67,10 +115,24 @@ export function matchesPosting(url: string, board: string, id: string): boolean 
   if (!Object.hasOwn(employers, board)) return false;
   const { provider, host, path } = employers[board];
   const base = `https://${host}${path.replace(":id", id)}`;
-  if (provider === "ashby") {
+  if (typeof url !== "string" || typeof id !== "string") return false;
+  if (provider === "wtw") {
+    return /^[a-f0-9]{32}$/.test(id) && isAustralianWtwLink(url);
+  }
+  if (provider === "workday") {
+    return (
+      url.startsWith(base) &&
+      /^[A-Za-z0-9-]+\/[A-Za-z0-9-]+_[A-Za-z0-9-]{1,36}$/.test(url.slice(base.length)) &&
+      url.endsWith(`_${id}`) &&
+      /^[A-Za-z0-9-]{1,36}$/.test(id)
+    );
+  }
+  if (provider === "ashby" || provider === "lever") {
     return /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id) && url === base;
   }
   if (!/^[1-9]\d{0,15}$/.test(id)) return false;
+  if (provider === "amazon")
+    return url.startsWith(base) && /^[a-z0-9-]+$/.test(url.slice(base.length));
   if (provider === "smartrecruiters") {
     return (
       typeof url === "string" &&
@@ -85,11 +147,21 @@ export function matchesPosting(url: string, board: string, id: string): boolean 
   );
 }
 
+function isAustralianWtwLink(url: string) {
+  return /^https:\/\/careers\.wtwco\.com\/jobs\/(?=[a-z0-9-]*\bintern(?:ships?|s)?\b)(?=[a-z0-9-]*\baustralia\b)[a-z0-9-]{1,200}$/.test(
+    url,
+  );
+}
+
 export function isJobUrl(url: string): boolean {
   if (typeof url !== "string") return false;
-  const id = url.startsWith("https://jobs.smartrecruiters.com/")
-    ? /\/(\d+)-[a-z0-9-]+$/.exec(url)?.[1]
-    : /[=/]([0-9a-f-]+)\/?$/i.exec(url)?.[1];
+  if (isAustralianWtwLink(url)) return true;
+  const id =
+    /\/en\/jobs\/(\d+)\/[a-z0-9-]+$/.exec(url)?.[1] ??
+    /_([a-zA-Z0-9-]{1,36})$/.exec(url)?.[1] ??
+    (url.startsWith("https://jobs.smartrecruiters.com/")
+      ? /\/(\d+)-[a-z0-9-]+$/.exec(url)?.[1]
+      : /[=/]([0-9a-f-]+)\/?$/i.exec(url)?.[1]);
   return !!id && Object.keys(employers).some((board) => matchesPosting(url, board, id));
 }
 

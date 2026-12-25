@@ -59,8 +59,29 @@ We scheduled a Codex agent to review public listings on Monday mornings in Sydne
 
 A dry run from a clean checkout matched all 209 published postings. As of this entry, the first unattended run was scheduled for 28 December. [Refresh procedure and safeguards](specs/repo-map.md#weekly-discovery)
 
+## 25 December 2026 · A wider search for a first IT role
+
+The first Sydney search returned one role, even though two more postings listed suburbs in Greater Sydney. We expanded the employer list and taught the city filter to recognize those suburbs. The opening line now tells uni students and graduates that Overlap is for people looking for their first IT role in Australia or the U.S.
+
+| What we checked | First release | Expanded snapshot |
+| --- | ---: | ---: |
+| Employer boards checked | 28 | 56 |
+| Distinct posting links worldwide | 209 | 466 |
+| United States | 141 | 347 |
+| Australia | 7 | 17 |
+| Sydney, including recognized suburbs in the expanded search | 1 | 11 |
+| Sydney with Excel | 0 | 0 |
+| Worldwide with Excel | 11 | 31 |
+
+The extra 257 openings came from broader coverage. They were not all posted this week. All 56 boards responded, and 50 had qualifying listings. The Australian results include PayPal’s cybersecurity internship, Tower Research Capital’s quantitative research internships and a University of Queensland data internship with a specific eligibility condition. These counts include other fields and multi-location roles.
+
+The collector scans the available description for 19 skills before selecting the short excerpt. We caught a false positive from the phrase “those that excel” during review. We also kept two different postings separate when their excerpts matched but their descriptions differed.
+
+There was still no exact Sydney and Excel match. At the time of the check, **Remove Excel** showed 11 local roles and **Any city** kept the Excel filter for 31 worldwide. Choosing Python in Sydney returned three. The page now calculates these alternatives from the current list.
+
+All 125 automated checks passed. We tested the search, suggestions, application links and saving on desktop and mobile. [Verification notes](specs/active-pr.md#verification)
+
 ## What to check next
 
-- Verify the first scheduled refresh against the public file and record any boards that failed.
-- Measure Australian coverage by city and employer. Check whether grouping suburbs into metro areas would improve recall.
-- Compare skill matches in excerpts with the full employer descriptions. Test whether the empty state should show how many results return when one filter is removed.
+- Compare the first scheduled refresh with the public snapshot and record any missing boards.
+- Track Australian IT coverage by city and employer. Prioritize new sources that publish student roles with clear requirements and application links.
