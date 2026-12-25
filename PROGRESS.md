@@ -101,6 +101,8 @@ Sydney returned 70 roles. Two graduate jobs mentioned Excel, one at Johnson Cont
 
 All 157 automated checks passed. We also tested desktop and mobile search, saving and reopening a job. The publisher now stops a weekly update if Australian coverage falls by more than 30% from a baseline of at least ten, even if worldwide coverage stays healthy.
 
+The [public release](https://github.com/Jimmygodlight/Spec-Driven-PR-Agent/actions/runs/51767387939) passed a second round of tests on the live site. A fresh copy of [the weekly collector](https://github.com/Jimmygodlight/Spec-Driven-PR-Agent/commit/3c522702343998974da041a1fb47fe7e9109b6d3) reproduced all 555 posting IDs. The Monday task now uses that same revision and reports Australian counts for each role type.
+
 ## What to check next
 
 - Check the first unattended refresh against the public snapshot and record missing sources.
