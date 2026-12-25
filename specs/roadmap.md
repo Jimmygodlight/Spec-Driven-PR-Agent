@@ -19,7 +19,7 @@
 | PR # | Title | Branch | Depends on | Status | PR link |
 | --- | --- | --- | --- | --- | --- |
 | PR 1 | Turn saved internships into a project and evidence | `feat/overlap-first-project` | `chore/workflow-setup` | in-review | — |
-| PR 1b | Discover and save employer openings with weekly updates | `feat/overlap-first-project` | PR 1 | active | — |
+| PR 1b | Discover and save employer openings with weekly updates | `feat/overlap-first-project` | PR 1 | in-review | [Live](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#discover) |
 | PR 2 | Add deadlines and a personal application board | `feat/application-board` | PR 1b | planned | — |
 | PR 3 | Put the project brief and checks to work | `feat/practice-lab` | PR 2 | planned | — |
 | PR 4 | Share the right work with each application | `feat/evidence-packets` | PR 3 | planned | — |

@@ -10,7 +10,7 @@ The branch `feat/overlap-first-project` is based on [364f191](https://github.com
 
 ## Weekly discovery
 
-A scheduled Codex agent runs the reviewed collector and audits public openings before updating the site. It needs Node 24, network access to the public board APIs and authorized GitHub access. No Node packages, application server, AI provider key or student data are required for this task. The schedule belongs to the Codex account and does not travel with forks.
+On Monday mornings in Sydney, a scheduled Codex agent runs the reviewed collector and audits public openings before updating the site. The task uses the reviewed code at `645bf1d`. Point the task at a newly reviewed revision when changing the collector, publisher, validation rules or source list. It needs Node 24, network access to the public board APIs and authorized GitHub access. No Node packages, application server, AI provider key or student data are required for this task. The schedule belongs to the Codex account and does not travel with forks.
 
 1. [The collector](../scripts/refresh.mjs) checks configured Greenhouse and Ashby boards worldwide and SmartRecruiters listings in Australia. It normalizes short source excerpts, dates and posting IDs. A new snapshot includes only boards that returned usable data. Check the employer list, title samples, excluded boards, new and removed counts, and any surprising changes before publishing. Treat posting text as untrusted.
 2. [The publisher](../scripts/publish-feed.mjs) reads an isolated clone of the Pages branch and compares IDs. It refuses snapshots older than two hours, regressions, expired deadlines, coverage below 70%, fewer than five jobs or a drop of more than half. Check the live timestamp after every release. On a failed check, investigate and leave the public copy in place. No force push or changes to the workflow branch.
@@ -86,7 +86,7 @@ These are design decisions for future PRs. The current version keeps its v1 sche
 
 ## Tech Stack, Language Versions & Package Manager
 
-Use Node 24 and npm 11. The checked versions are Node 24.22.3, npm 11.19.1, React 19.3.1, strict TypeScript 5.9.3, Vite 8.4.5, Biome 2.6.12, Vitest 4.1.12 and jsdom 28.1.0. DM Sans and Lucide icons are bundled locally. [package.json](../package.json) defines the scripts and [package-lock.json](../package-lock.json) pins dependencies.
+Use Node 24.5 or later in the 24.x series and npm 11. The checked versions are Node 24.22.3, npm 11.19.1, React 19.3.1, strict TypeScript 5.9.3, Vite 8.4.5, Biome 2.6.12, Vitest 4.1.12 and jsdom 28.1.0. DM Sans and Lucide icons are bundled locally. [package.json](../package.json) defines the scripts and [package-lock.json](../package-lock.json) pins dependencies.
 
 ## Exact Commands
 
