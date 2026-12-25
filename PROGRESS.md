@@ -111,6 +111,8 @@ We tested a commute without signal. We loaded Australian jobs, saved one, went o
 
 All 181 automated checks passed. We exercised the browser layout at 14 widths, including a 320-pixel phone, and simulated the installed phone layout. Chromium accepted the app manifest. The test environment disabled system installation, so real-device installation remains unverified.
 
+[GitHub Pages published the app](https://github.com/Jimmygodlight/Spec-Driven-PR-Agent/actions/runs/51773023557) from [the installable build](https://github.com/Jimmygodlight/Spec-Driven-PR-Agent/commit/381c0db8664fe4cfd73f50375d6ba06210dc03c2). We repeated the offline and reconnect checks at the public address. All seven app files matched the tested build. The weekly feed stayed unchanged at 555 roles worldwide, including 106 in Australia and 347 in the U.S.
+
 ## What to check next
 
 - Check the first unattended refresh against the public snapshot and record missing sources.
