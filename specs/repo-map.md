@@ -1,81 +1,117 @@
-# Repository Map
+# Overlap architecture and repository map
 
-> **Maintenance Rule:** Keep this file synchronized whenever a PR introduces a new tech stack, package manifest, toolchain command, or top-level architectural boundary. Helpers rely on this file as the single source of truth for commands and boundaries.
+Overlap helps a student choose one project for several internships. The current app runs in a browser. A student can compare postings, confirm which skills matter, and save examples of work without sending those records to a server. The same build can be served as static files or packaged for offline use.
+
+**Architecture decision.** Keep one small React app with a pure TypeScript core and one browser storage adapter. The UI can change without changing saved records. The tracker can later change which roles count by updating a single planning function.
 
 ## Repository Status
 
-- **Inspection State:** Greenfield repository (`main` branch, no commits yet).
-- **Detected Manifests / Configs:** None found (`package.json`, `pyproject.toml`, `Cargo.toml`, `go.mod`, `pom.xml`, `tsconfig.json`, etc. are not present yet).
-- **Application Source Code:** None yet (workflow scaffolding only).
+The branch `feat/overlap-first-project` is based on [364f191](https://github.com/Jimmygodlight/Spec-Driven-PR-Agent/commit/364f19149729126501108b3fe905834987f9bf0d) in [Jimmygodlight/Spec-Driven-PR-Agent](https://github.com/Jimmygodlight/Spec-Driven-PR-Agent). That revision on `chore/workflow-setup` contains the workflow files. The feature branch contains the first application and a static copy for GitHub Pages. [The active spec](active-pr.md) defines the allowed files and records verification. [The roadmap](roadmap.md) distinguishes later milestones from current behavior.
 
----
+## How a posting becomes a recommendation
 
-## Tech Stack, Language Versions & Package Manager
-
-| Category | Detected Value | Notes |
-| --- | --- | --- |
-| Primary Language(s) | _Not initialized yet_ | Update when PR 1 scaffolds the application. |
-| Runtime / Language Version(s) | _Not pinned yet_ | Record pinned versions (e.g., `.nvmrc`, `.python-version`, `rust-toolchain.toml`, `engines`). |
-| Framework(s) | _Not initialized yet_ | e.g., Next.js, FastAPI, Express, Axum, etc. |
-| Package Manager | _Not initialized yet_ | Record exact manager and lockfile (e.g., `pnpm` + `pnpm-lock.yaml`, `uv` + `uv.lock`, `cargo` + `Cargo.lock`). |
-| Database / Storage | _Not initialized yet_ | Record ORM, migration tool, and local dev database setup. |
-
----
-
-## Exact Commands
-
-> **Status:** No application build, lint, typecheck, test, or runtime commands are configured yet. Populate exact executable commands below as soon as the project manifest is created so **Test Runner (Helper 3)** and **Runtime & Browser Verifier (Helper 4)** run verified commands without guessing.
-
-| Purpose | Exact Command | Working Directory | Notes |
-| --- | --- | --- | --- |
-| Install Dependencies | _TBD (no manifest yet)_ | `.` | Populate after stack initialization |
-| Build | _TBD (no manifest yet)_ | `.` | Populate after stack initialization |
-| Lint | _TBD (no manifest yet)_ | `.` | Populate after stack initialization |
-| Typecheck | _TBD (no manifest yet)_ | `.` | Populate after stack initialization |
-| Unit Tests | _TBD (no manifest yet)_ | `.` | Populate after stack initialization |
-| Integration Tests | _TBD (no manifest yet)_ | `.` | Populate after stack initialization |
-| Dev Server / CLI Entrypoint | _TBD (no manifest yet)_ | `.` | Used by Runtime & Browser Verifier (Helper 4) |
-
----
-
-## Directory Tree
-
-Repository structure up to 3 levels deep (excluding `.git/`, dependencies, and build outputs such as `node_modules/`, `.venv/`, `dist/`, `build/`, `target/`):
-
-```text
-.
-├── .agent/
-│   └── skills/
-│       ├── code-patcher/
-│       ├── diff-reviewer/
-│       ├── git-detective/
-│       ├── runtime-verifier/
-│       └── test-runner/
-├── AGENTS.md
-└── specs/
-    ├── active-pr.md
-    ├── repo-map.md
-    └── roadmap.md
+```mermaid
+flowchart TD
+  UI["React views and forms"] -->|Typed change| Controller["useWorkspace · choose a workspace"]
+  Controller -->|Current data and change| Changes["applyChange · validate and merge"]
+  Changes -->|Invalid input| Error["Keep the draft and show the error"]
+  Changes -->|Example edit| Demo["Sample state in memory"]
+  Changes -->|Personal edit| Mine["Personal state in memory"]
+  Mine -->|Guarded save| Store["storage.ts · overlap:v1"]
+  Store -->|Load and validate| Mine
+  Demo -->|When selected| Rank["planFor · rank the remaining skills"]
+  Mine -->|When selected| Rank
+  Catalog["Practice project catalog"] --> Rank
+  Rank --> Output["One recommendation, supporting quotes and skill table"]
 ```
 
----
+1. **Review.** The role form extracts the first matching sentence for each supported skill. Exact token matching and highlighting share the same rule. A student can deselect a mention. Overlap does not infer eligibility from posting text.
+2. **Apply.** A new role always goes into My search, even from Example. Edits and removals affect the current workspace only. The change function validates input, merges just the editable fields by ID and retains independent evidence.
+3. **Store.** Personal changes stay available in memory if persistence fails. Only a successful write advances the saved baseline. Example edits last until reload.
+4. **Rank.** Count each distinct role once per confirmed skill. Exclude skills with evidence. Prefer more supporting roles, then shorter projects, then English alphabetical order. The denominator includes roles without confirmed skills. The headline, table and supporting excerpts use the same plan.
+
+For example, SQL appears in three of four fictional roles. Adding one SQL example brings Python to the top with two supporting roles. Removing the SQL example restores the previous priority. No score or interview prediction is stored.
 
 ## Core Architectural Boundaries
 
-### Active Workflow & Specification Boundaries
+| Responsibility | Modules | Rule |
+| --- | --- | --- |
+| Browser interface | [App](../src/App.tsx), [Views](../src/Views.tsx), [Dialogs](../src/Dialogs.tsx), [Artwork](../src/Artwork.tsx) | Own navigation, focus, form drafts and rendering. Submit changes instead of replacing an entire workspace. |
+| Workspace controller | [useWorkspace](../src/useWorkspace.ts) | Choose personal or sample state, coordinate writes, surface failures and derive the active plan. Sole importer of storage and sample fixtures. |
+| Data contract | [model](../src/model.ts) | Own skills, roles, evidence, text matching, role identity and link validation. No UI or storage dependencies. |
+| Changes | [workspace](../src/workspace.ts) | Pure create, edit and remove operations. IDs and user input arrive with the action. No persistence or clock access. |
+| Planning | [ranking](../src/ranking.ts), [catalog](../src/catalog.ts) | Produce ordered skills, matching roles and denominator. The catalog supplies task details and duration. |
+| Data sources | [storage](../src/storage.ts), [sample](../src/sample.ts) | Only storage touches localStorage. Each mounted app gets fresh sample records. |
+| Tests | [architecture](../tests/architecture.test.ts), [workspace](../tests/workspace.test.ts), [ranking](../tests/ranking.test.ts), [storage](../tests/storage.test.ts), [app](../tests/app.test.tsx) | Check permitted imports and storage access, domain rules, compatibility, and user flows. |
 
-| Boundary | Path(s) | Owner / Allowed Editors | Responsibility |
-| --- | --- | --- | --- |
-| Workflow Contract | `AGENTS.md` | Human / Spec Architect | Shared rules, role definitions, file boundaries, and guardrails |
-| Specs & Plans | `specs/roadmap.md`, `specs/repo-map.md`, `specs/active-pr.md` | Spec Architect (primary); Helpers 1, 3, 4 append only to designated sections of `specs/active-pr.md` | Multi-PR roadmap, repo metadata, active PR spec, findings, and verification logs |
-| Antigravity Skills | `.agent/skills/*/SKILL.md` | Human / Spec Architect | Role-specific runbooks enforcing helper boundaries |
+## Data contract and recovery
 
-### Application Boundaries (To Be Populated on Scaffolding)
+The browser key `overlap:v1` stores one JSON object per origin and browser profile. The app never writes on startup.
 
-| Layer / Boundary | Path(s) | Responsibility | Notes |
-| --- | --- | --- | --- |
-| Frontend / UI | _TBD_ | Client pages, components, styles, and browser interactions | Verified by Helper 4 in Antigravity browser |
-| Backend / API | _TBD_ | HTTP/RPC handlers, services, business logic | Verified by Helper 3 & Helper 4 |
-| Database / Schema | _TBD_ | Data models, schema definitions, local migrations | Production migrations require explicit human approval |
-| Shared Types / Contracts | _TBD_ | Shared DTOs, schemas, validation types | Audited for type safety by Helper 5 |
-| Automated Tests | _TBD_ | Unit and integration test suites | Owned exclusively by Helper 3 (`Test Files`) |
+| Record | Fields | Invariant |
+| --- | --- | --- |
+| Workspace | `version: 1`, `roles`, `evidence` | Validate every record before using the collection. Keep sample data, views and recommendations out of storage. |
+| Role | `id`, `company`, `title`, `text`, `skills` | Unique stable ID and normalized company/title pair. Confirmed skills must occur in the text. |
+| Evidence | `skill`, `did`, `check`, `ai`, `url` | One example per skill. Require the contribution and check. Optional AI note and HTTPS link use empty strings when omitted. Deleting a role keeps its evidence. |
+
+- **Missing record** — Start empty. A failed read is a different state and never authorizes a write.
+- **Unknown version or malformed JSON** — Preserve the original. Offer an explicit reset only if the same record is still present.
+- **Concurrent edit** — Compare the exact stored string to the last successful read or write before saving or clearing. On a mismatch, preserve the stored record, warn the user and keep this tab’s edits available to copy. This check cannot make simultaneous browser writes atomic.
+- **Write failure** — Retain the draft and show a session-only warning. A later save can retry against the last successful baseline.
+- **Privacy** — A person sharing the browser profile may see stored notes. Clearing site data removes them. Different preview URLs and downloaded files may have separate storage. No account, backup or cross-device sync is active.
+
+## Extension points
+
+These are design decisions for future PRs. The current version keeps its v1 schema.
+
+| Milestone | Change | Verification before rollout |
+| --- | --- | --- |
+| Application tracker | Add a v2 decoder and a pure migration. Preserve IDs, postings and evidence. Default existing roles to Saved, Consider, no deadline and no prior history. Pass the local calendar date into the planner. Keep stage changes separate from posting edits. | Read existing data without writing during startup. Validate v2 before saving. Prove a failed migration leaves v1 recoverable. Test local midnight, unknown deadlines, excluded roles and the review queue. |
+| Project exercises and packets | Version exercises and store the student-selected evidence snapshot at application time. Keep the full role history separate from the eligible set for recommendations. | Later edits never change a previously shared packet. Omit private notes unless explicitly selected. |
+| AI interview practice | Send only a student-approved excerpt and answer through a server endpoint with rate limits, a size cap and response validation. Keep keys server-side and treat posting text as untrusted. | Verify no request before consent. Test injected instructions, cancellation and offline fallback. |
+| Optional sync | Add authentication and an owner-scoped database only if students need multi-device access. Use an explicit import with revision checks. | Test account isolation, duplicate imports, deletion and conflicts with offline changes. |
+
+## Tech Stack, Language Versions & Package Manager
+
+Use Node 24 and npm 11. The checked versions are Node 24.22.3, npm 11.19.1, React 19.3.1, strict TypeScript 5.9.3, Vite 8.4.5, Biome 2.6.12, Vitest 4.1.12 and jsdom 28.1.0. DM Sans and Lucide icons are bundled locally. [package.json](../package.json) defines the scripts and [package-lock.json](../package-lock.json) pins dependencies.
+
+## Exact Commands
+
+Run from the repository root. On a machine with a read-only home, set `npm_config_cache` to a writable directory outside the repository.
+
+| Purpose | Exact command | Expected result |
+| --- | --- | --- |
+| Inspect environment | `node --version` and `npm --version` | Node 24, npm 11 |
+| Install dependencies | `npm ci` | Reproduce the lockfile |
+| Lint | `npm run lint` | Check src, tests and the packaging script with Biome |
+| Typecheck | `npm run typecheck` | Check both source and tests without emitting files |
+| Unit tests | `npm run test:unit` | Ranking, storage, workspace and architecture checks |
+| Integration tests | `npm run test:integration` | Rendered app in jsdom |
+| Combined tests | `npm test` | Both suites |
+| Build | `npm run build` | Static output in dist |
+| Package for GitHub Pages and offline use | `npm run build:standalone` | Build dist and regenerate docs/index.html with inline assets. Run after app changes and include the updated file in the same commit. |
+| Dev server / browser | `npm run dev` | http://127.0.0.1:5173/ |
+| Static preview | `npm run preview` | Port 3000 when available. The managed Cloud preview already serves dist on that port. |
+
+## Directory Tree
+
+```text
+.
+├── AGENTS.md
+├── README.md, .gitattributes
+├── .agent/skills/              Five workflow runbooks
+├── docs/                       Public HTML, .nojekyll and a demo screenshot
+├── scripts/standalone.mjs      Packages the Vite output and licenses
+├── specs/                      Active PR, repository map and roadmap
+├── src/
+│   ├── main.tsx                Browser entry
+│   ├── App.tsx, Views.tsx, Dialogs.tsx, Artwork.tsx, styles.css
+│   ├── useWorkspace.ts         State and coordination
+│   ├── model.ts, workspace.ts, ranking.ts
+│   └── sample.ts, catalog.ts, storage.ts
+├── tests/                      Four unit suites and one integration suite
+├── index.html, tsconfig.json, .nvmrc, .gitignore
+└── package.json, package-lock.json
+```
+
+The Spec Architect keeps this map aligned with stack, command and boundary changes. The [workflow contract](../AGENTS.md) defines file ownership and approval requirements.

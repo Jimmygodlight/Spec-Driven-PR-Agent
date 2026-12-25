@@ -1,0 +1,486 @@
+import { ArrowRight, Download, X } from "lucide-react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
+import { CompanyMark } from "./Artwork";
+import { practiceCsv, projects } from "./catalog";
+import {
+  type Evidence,
+  mentions,
+  type Role,
+  type Workspace,
+  type Skill,
+  skills,
+  skillToken,
+} from "./model";
+import type { Change } from "./workspace";
+
+export type Panel =
+  | { type: "role"; role?: Role }
+  | { type: "project" | "evidence"; skill: Skill }
+  | { type: "sources"; skill: Skill; role: Role }
+  | { type: "sources"; skill: Skill; roles: Role[]; role?: never }
+  | { type: "choose" | "how" | "clear" };
+
+export type Open = (panel: Panel) => void;
+
+interface Props {
+  panel: Panel;
+  data: Workspace;
+  demo: boolean;
+  open: Open;
+  close: () => void;
+  update: (action: Change) => string;
+  clear: () => void;
+}
+
+export function Quote({ role, skill }: { role: Role; skill: Skill }) {
+  const text = mentions(role.text)[skill] ?? "";
+  const match = skillToken(skill).exec(text);
+  return (
+    <div className="quote">
+      <CompanyMark role={role} />
+      <div>
+        <b>{role.company}</b>
+        <p>
+          “
+          {match ? (
+            <>
+              {text.slice(0, match.index)}
+              <mark>{match[0]}</mark>
+              {text.slice(match.index + match[0].length)}
+            </>
+          ) : (
+            text
+          )}
+          ”
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function SubmitRow({
+  error,
+  close,
+  remove,
+  label,
+}: {
+  error: string;
+  close: () => void;
+  remove?: () => void;
+  label: string;
+}) {
+  const [confirm, setConfirm] = useState(false);
+  return (
+    <>
+      {error && (
+        <p className="err" role="alert">
+          {error}
+        </p>
+      )}
+      <div className="dialogactions">
+        {remove && !confirm && (
+          <button type="button" className="tlink danger" onClick={() => setConfirm(true)}>
+            Remove
+          </button>
+        )}
+        {confirm ? (
+          <>
+            <span role="alert">Remove this item?</span>
+            <button type="button" className="btn light" onClick={() => setConfirm(false)}>
+              Keep
+            </button>
+            <button type="button" className="btn destructive" onClick={remove}>
+              Confirm removal
+            </button>
+          </>
+        ) : (
+          <>
+            <button type="button" className="btn light" onClick={close}>
+              Cancel
+            </button>
+            <button type="submit" className="btn">
+              {label}
+            </button>
+          </>
+        )}
+      </div>
+    </>
+  );
+}
+
+function RoleForm({ role, close, update, demo }: Omit<Props, "panel"> & { role?: Role }) {
+  const [text, setText] = useState(role?.text ?? "");
+  const [chosen, setChosen] = useState(role?.skills ?? []);
+  const [error, setError] = useState("");
+  const detected = mentions(text);
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const error = update({
+      type: role ? "editRole" : "addRole",
+      id:
+        role?.id ??
+        crypto.randomUUID?.() ??
+        Array.from(crypto.getRandomValues(new Uint32Array(4))).join("-"),
+      fields: {
+        company: String(form.get("company")),
+        title: String(form.get("title")),
+        text,
+        skills: chosen,
+      },
+    });
+    if (error) setError(error);
+  }
+  return (
+    <form onSubmit={submit}>
+      <p className="muted">
+        {!role
+          ? "This posting goes to My search, separate from the example."
+          : demo
+            ? "You’re editing a fictional example for this session."
+            : "Your posting stays in this browser."}
+      </p>
+      <label htmlFor="company">Company</label>
+      <input
+        required
+        id="company"
+        name="company"
+        defaultValue={role?.company}
+        placeholder="Company name"
+      />
+      <label htmlFor="title">Internship title</label>
+      <input
+        required
+        id="title"
+        name="title"
+        defaultValue={role?.title}
+        placeholder="Product Analyst Intern"
+      />
+      <label htmlFor="text">Posting or requirements</label>
+      <textarea
+        id="text"
+        required
+        rows={4}
+        value={text}
+        placeholder="Paste the public description. Skip personal information."
+        onChange={(e) => {
+          const value = e.target.value,
+            found = mentions(value);
+          setText(value);
+          setChosen(skills.filter((s) => found[s]));
+          setError("");
+        }}
+      />
+      <h3>Review skill mentions</h3>
+      <p className="fine">
+        Uncheck anything irrelevant or negated. Changing the text resets these matches.
+      </p>
+      {skills
+        .filter((s) => detected[s])
+        .map((skill) => (
+          <label className="source" key={skill}>
+            <input
+              type="checkbox"
+              checked={chosen.includes(skill)}
+              onChange={(e) =>
+                setChosen(e.target.checked ? [...chosen, skill] : chosen.filter((s) => s !== skill))
+              }
+            />
+            <span>
+              <b>{skill}</b>
+              {detected[skill]}
+            </span>
+          </label>
+        ))}
+      {!Object.keys(detected).length && (
+        <p className="note">
+          We check for SQL, Python, Excel and React. You can save other postings too.
+        </p>
+      )}
+      <SubmitRow
+        error={error}
+        label={role ? "Save changes" : "Save internship"}
+        close={close}
+        remove={role ? () => update({ type: "removeRole", id: role.id }) : undefined}
+      />
+    </form>
+  );
+}
+
+function EvidenceForm({
+  data,
+  skill,
+  close,
+  update,
+  demo,
+}: Omit<Props, "panel"> & { skill: Skill }) {
+  const existing = data.evidence.find((e) => e.skill === skill);
+  const [error, setError] = useState("");
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const value = (key: string) => String(form.get(key) ?? "");
+    const entry: Evidence = {
+      skill,
+      did: value("did"),
+      check: value("check"),
+      ai: value("ai"),
+      url: value("url"),
+    };
+    const error = update({ type: "saveEvidence", entry });
+    if (error) setError(error);
+  }
+  return (
+    <form onSubmit={submit}>
+      <p className="muted">
+        {demo
+          ? "Practice only. Switch to My search to keep personal work."
+          : "Use your own project or coursework."}{" "}
+        Evidence is self-reported.
+      </p>
+      <label htmlFor="did">What did you personally do?</label>
+      <textarea
+        id="did"
+        name="did"
+        rows={3}
+        required
+        maxLength={1800}
+        defaultValue={existing?.did}
+        placeholder="Describe a specific decision and what you built."
+      />
+      <label htmlFor="check">How did you check your work?</label>
+      <textarea
+        id="check"
+        name="check"
+        rows={2}
+        required
+        maxLength={1600}
+        defaultValue={existing?.check}
+        placeholder="Describe a test, comparison or limitation."
+      />
+      <label htmlFor="ai">
+        Where did AI help? <small>Optional</small>
+      </label>
+      <textarea
+        id="ai"
+        name="ai"
+        rows={2}
+        maxLength={1200}
+        defaultValue={existing?.ai}
+        placeholder="What did you keep, change or reject?"
+      />
+      <label htmlFor="url">
+        Work sample link <small>Optional · HTTPS</small>
+      </label>
+      <input
+        id="url"
+        name="url"
+        type="url"
+        maxLength={2000}
+        defaultValue={existing?.url}
+        placeholder="https://…"
+      />
+      <SubmitRow
+        error={error}
+        label="Save example"
+        close={close}
+        remove={existing ? () => update({ type: "removeEvidence", skill }) : undefined}
+      />
+    </form>
+  );
+}
+
+function Brief({ skill, open }: { skill: Skill; open: Open }) {
+  const project = projects[skill];
+  return (
+    <>
+      <div className="row">
+        <span className="pill">{skill}</span>
+        <small>{project.minutes} min · Independent practice</small>
+      </div>
+      <div className="note">
+        <p>
+          <b>Starter data</b> · 9 checkout events
+        </p>
+        <p>
+          Each session belongs to a guest or member. Some events repeat. Use the rows in the order
+          shown.
+        </p>
+        <details>
+          <summary>Preview the dataset</summary>
+          <pre>{practiceCsv}</pre>
+        </details>
+        <a
+          className="tlink"
+          href={`data:text/csv;charset=utf-8,${encodeURIComponent(practiceCsv)}`}
+          download="checkouts.csv"
+        >
+          <Download />
+          Download checkouts.csv
+        </a>
+      </div>
+      <h3>Your assignment</h3>
+      <p>{project.task}</p>
+      <h3>What to share</h3>
+      <p>{project.deliverable}</p>
+      <details>
+        <summary>Check your answer</summary>
+        <p>{project.check}</p>
+      </details>
+      <h3>Interview question</h3>
+      <p>{project.question}</p>
+      <div className="dialogactions">
+        <button type="button" className="btn" onClick={() => open({ type: "evidence", skill })}>
+          Add my work <ArrowRight />
+        </button>
+      </div>
+    </>
+  );
+}
+
+function panelTitle(panel: Panel) {
+  switch (panel.type) {
+    case "role":
+      return panel.role ? "Edit internship" : "Add internship";
+    case "project":
+      return projects[panel.skill].title;
+    case "evidence":
+      return `${panel.skill} evidence`;
+    case "sources":
+      return `${panel.skill} in your internships`;
+    case "choose":
+      return "Choose a skill";
+    case "clear":
+      return "Clear personal data?";
+    case "how":
+      return "How it works";
+  }
+}
+
+export function Dialogs(props: Props) {
+  const { panel, data, open, close, clear } = props;
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const el = dialog.current;
+    el?.showModal();
+    return () => el?.close();
+  }, []);
+  useEffect(() => {
+    if (dialog.current) {
+      dialog.current.scrollTop = 0;
+      const target =
+        panel.type === "role" || panel.type === "evidence" ? "input, textarea" : ".iconbtn";
+      dialog.current.querySelector<HTMLElement>(target)?.focus({ preventScroll: true });
+    }
+  }, [panel.type]);
+  return (
+    <dialog
+      ref={dialog}
+      aria-labelledby="panel-title"
+      onCancel={(e) => {
+        e.preventDefault();
+        close();
+      }}
+    >
+      <div className="hd">
+        <h2 id="panel-title">{panelTitle(panel)}</h2>
+        <button type="button" className="iconbtn" aria-label="Close" onClick={close}>
+          <X />
+        </button>
+      </div>
+      <div className="inside">
+        {panel.type === "role" && <RoleForm {...props} role={panel.role} />}
+        {panel.type === "evidence" && <EvidenceForm {...props} skill={panel.skill} />}
+        {panel.type === "project" && <Brief skill={panel.skill} open={open} />}
+        {panel.type === "choose" && (
+          <div className="stack">
+            <p>Save one example per skill.</p>
+            {skills.map((skill) => (
+              <button
+                type="button"
+                key={skill}
+                className="btn light"
+                onClick={() => open({ type: "evidence", skill })}
+              >
+                {skill}
+                {data.evidence.some((e) => e.skill === skill) ? " · Edit example" : ""}
+              </button>
+            ))}
+          </div>
+        )}
+        {panel.type === "sources" && (
+          <>
+            <p className="muted">The first matching sentence in each selected posting.</p>
+            {(panel.role ? [panel.role] : panel.roles).map((r) => (
+              <Quote key={r.id} role={r} skill={panel.skill} />
+            ))}
+            <div className="dialogactions">
+              {panel.role && (
+                <button
+                  type="button"
+                  className="tlink"
+                  onClick={() => open({ type: "role", role: panel.role })}
+                >
+                  Edit posting
+                </button>
+              )}
+              <button
+                type="button"
+                className="btn light"
+                onClick={() => open({ type: "project", skill: panel.skill })}
+              >
+                View project
+              </button>
+              <button
+                type="button"
+                className="btn"
+                onClick={() => open({ type: "evidence", skill: panel.skill })}
+              >
+                {data.evidence.some((e) => e.skill === panel.skill) ? "Edit" : "Add"} example
+              </button>
+            </div>
+          </>
+        )}
+        {panel.type === "clear" && (
+          <>
+            <p>
+              All personal internships and examples saved by Overlap in this browser will be
+              removed. This cannot be undone.
+            </p>
+            <div className="dialogactions">
+              <button type="button" className="btn light" onClick={close}>
+                Cancel
+              </button>
+              <button type="button" className="btn destructive" onClick={clear}>
+                Confirm reset
+              </button>
+            </div>
+          </>
+        )}
+        {panel.type === "how" && (
+          <>
+            <ol>
+              <li>
+                <b>Save relevant roles.</b> Paste public internship descriptions. Confirm which
+                mentions of SQL, Python, Excel and React matter. You decide whether you qualify.
+              </li>
+              <li>
+                <b>Look for shared skills.</b> We count each internship once for each confirmed
+                skill. The most common skill without an example comes first. Ties favor shorter
+                projects, then alphabetical order.
+              </li>
+              <li>
+                <b>Start with existing work.</b> A class project can support multiple applications.
+                If you need practice, try the checkout dataset and explain your results.
+              </li>
+            </ol>
+            <p className="note">
+              Your entries stay in this browser profile. Anyone who uses the same profile may be
+              able to view them. Keep separate copies of important work.
+            </p>
+          </>
+        )}
+      </div>
+    </dialog>
+  );
+}

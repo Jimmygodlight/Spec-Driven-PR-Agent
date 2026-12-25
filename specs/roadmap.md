@@ -1,50 +1,68 @@
 # Project Roadmap (Stacked PRs)
 
-> Maintained by the **Spec Architect (ChatGPT / Codex)**. Break multi-step features or application milestones into small, reviewable, stacked PRs and promote only **one** PR at a time into `specs/active-pr.md`.
-
 ## Initiative Overview
 
-- **Project / Feature:** _TBD_
-- **Overall Goal:** _TBD_
-- **Target Branch:** `main`
-- **Last Updated:** _YYYY-MM-DD_
+**Overlap** is a working name for a private internship planning tool. A student with an afternoon free and several openings wants to know which example of their work would be worth preparing. Start with students pursuing data, business operations and software internships who have projects or coursework but little paid experience.
+
+**Product promise** — Paste the internships you care about. See the shared skills, use work you already have, and pick one small project for the biggest remaining gap. Walk into an interview able to explain your contribution and how you checked it.
+
+**First result** — Three of four sample roles mention SQL. The student can point to a database lab they already did or spend 45 minutes investigating why a synthetic checkout funnel looks different for guests and members. One saved example can support three applications. This counts mentions, never a probability of getting hired.
+
+**Target branch** — `chore/workflow-setup` at `364f191` is the observed default. Base later work on the latest accepted state of the target branch. Only PR 1 is authorized by this plan. The owner approved publishing the verified feature branch and its GitHub Pages demo for review. The [architecture map](repo-map.md) describes the boundaries for the next milestones.
 
 ## Status Legend
 
-- `planned` — Scoped in roadmap, not yet active
-- `active` — Currently specified in `specs/active-pr.md`
-- `in-review` — Diff audited by Helper 5, awaiting human approval
-- `merged` — Merged into target branch
-- `blocked` — Waiting on a dependency or decision
-
----
+`planned` = candidate scope, `active` = in active-pr.md, `in-review` = audited and awaiting a decision, `merged` = accepted, `blocked` = needs a decision.
 
 ## Stacked PR Tracker
 
-| PR # | Title | Branch | Depends On | Status | PR Link |
+| PR # | Title | Branch | Depends on | Status | PR link |
 | --- | --- | --- | --- | --- | --- |
-| PR 1 | _TBD_ | _TBD_ | `main` | `planned` | — |
-| PR 2 | _TBD_ | _TBD_ | PR 1 | `planned` | — |
-| PR 3 | _TBD_ | _TBD_ | PR 2 | `planned` | — |
-
----
+| PR 1 | Turn saved internships into a project and evidence | `feat/overlap-first-project` | `chore/workflow-setup` | in-review | — |
+| PR 2 | Add deadlines and a personal application board | `feat/application-board` | PR 1 | planned | — |
+| PR 3 | Put the project brief and checks to work | `feat/practice-lab` | PR 2 | planned | — |
+| PR 4 | Share the right work with each application | `feat/evidence-packets` | PR 3 | planned | — |
+| PR 5 | Rehearse an interview with an AI reviewer | `feat/defend-your-work` | PR 4 | planned | — |
+| PR 6 | Optional sync and student pilot | `feat/pilot-sync` | PR 5 + pilot demand | planned | — |
 
 ## Milestone Details
 
-### PR 1: _Title_
+### PR 1 — Pick a useful project today
 
-- **Goal:** _Short summary of the deliverable._
-- **Key Boundaries Touched:** _e.g., scaffolding, backend, frontend, tests._
-- **Exit Criteria:** _What must be true before starting PR 2._
+- **Goal** — A student can paste real text, check literal skill mentions against the source, attach prior work or open an original short practice brief. The priority updates as evidence changes.
+- **Boundaries** — One local web page, transparent ranking, user-owned notes and a separate fictional example. No sign-in or external service.
+- **Exit** — Meet every check in active-pr.md. In a first usability session, observe whether students understand why SQL appeared and can replace it with their own example.
 
-### PR 2: _Title_
+### PR 2 — Keep the right roles in view
 
-- **Goal:** _Short summary of the deliverable._
-- **Key Boundaries Touched:** _e.g., backend, shared types, tests._
-- **Exit Criteria:** _What must be true before starting PR 3._
+- **Goal** — Save the source URL and local closing date, check eligibility text, and move a role from Saved to Applied, Interview, Offer or Closed. Preserve application dates and historical stages.
+- **Boundaries** — Migrate v1 through the storage adapter, keep tracked fields separate from editable posting fields, and apply eligibility and deadline filters in planFor. Provide stage filters, date sorting and keyboard alternatives to dragging. Eligibility is user-set to Consider, Unsure or Exclude. Never infer immigration status.
+- **Exit** — Only non-expired Saved roles marked Consider affect project ranking. Unknown dates are labeled. Today still counts through local midnight. Unsure roles have a review queue. Closing a role keeps its evidence.
 
-### PR 3: _Title_
+### PR 3 — Practise using inspectable data
 
-- **Goal:** _Short summary of the deliverable._
-- **Key Boundaries Touched:** _e.g., frontend, integration tests._
-- **Exit Criteria:** _What must be true to complete the milestone._
+- **Goal** — Embed the checkout dataset, a self-check and an interview question. Add a time filter and a custom requirement with a user-selected source excerpt. Expand the project library only after observing repeated gaps.
+- **Boundaries** — Original, synthetic datasets, brief and rubric versions, client-side checks. No privileged code execution or employer assets.
+- **Exit** — Students can compare session-level results, explain a duplicated event, and save their own check. Changing a time budget reveals the best feasible option or an explicit empty state.
+
+### PR 4 — Reuse a truthful example
+
+- **Goal** — Select one role, review which requirements have examples, and export a one-page project note with an artifact link, individual contribution, AI assistance, limitations and verification.
+- **Boundaries** — Preview, edit, redact and copy. Freeze a private copy when marking Applied so later edits cannot change what was sent. No automatic submission.
+- **Exit** — Every included claim links to a user-selected example. Missing metrics remain blank. A student can omit private prompts and export a version that excludes job text and private notes.
+
+### PR 5 — Defend your work
+
+- **Goal** — The student opts in to a short interview about a specific decision, a test and a failure mode. A skeptical follow-up asks for an explanation if the student repeats a model answer.
+- **Boundaries** — Preview and redact one excerpt and selected answers before sending. Server holds secrets, enforces size and rate limits, validates structured output and treats all posting text as untrusted data. No tools or URL fetching. Retain a local question bank for offline use.
+- **Exit** — Test prompt injection, unsupported metrics, timeout and cancellation. Each question refers to the student's work or a quoted requirement. No invented experience or automated assessment of employability.
+
+### PR 6 — Pilot only if repeat use warrants it
+
+- **Goal** — An optional account lets one student move between a laptop and phone. Start with a small invited cohort and keep the local path.
+- **Boundaries** — Authentication, private Postgres records with per-user access, explicit import, export and deletion. Never silently upload local notes.
+- **Exit** — Cross-account reads and writes fail, import is idempotent, delete is testable, and the user can recover from offline edits. Require a separate decision before deployment or production migration.
+
+## Decision before expanding
+
+Recruit five students outside the team. Give each three current openings of their choice and observe the first session. Count an activation only if they save a real example or choose a relevant brief they can explain. Aim for four of five within ten minutes and two returning with an actual artifact within seven days. These are pilot targets, not measured outcomes. If students spend the session fixing matches, improve coverage first. If they already have good work, prioritize evidence reuse ahead of new projects. Track interviews separately as a later outcome.

@@ -1,0 +1,135 @@
+import {
+  emptyWorkspace,
+  type Evidence,
+  mentions,
+  type Role,
+  roleError,
+  roleKey,
+  type Skill,
+  skills,
+  validUrl,
+  type Workspace,
+} from "./model";
+
+const key = "overlap:v1";
+
+function hasFields(value: unknown, fields: string[]): value is Record<string, unknown> {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    !Array.isArray(value) &&
+    Object.keys(value).length === fields.length &&
+    fields.every((field) => Object.hasOwn(value, field))
+  );
+}
+
+function isSkill(value: unknown): value is Skill {
+  return skills.some((skill) => skill === value);
+}
+
+function isRole(value: unknown): value is Role {
+  if (
+    !hasFields(value, ["id", "company", "title", "text", "skills"]) ||
+    typeof value.id !== "string" ||
+    !value.id.trim() ||
+    typeof value.company !== "string" ||
+    typeof value.title !== "string" ||
+    typeof value.text !== "string" ||
+    !Array.isArray(value.skills) ||
+    !value.skills.every(isSkill) ||
+    new Set(value.skills).size !== value.skills.length
+  ) {
+    return false;
+  }
+  const found = mentions(value.text);
+  return value.skills.every((skill) => Object.hasOwn(found, skill));
+}
+
+function isEvidence(value: unknown): value is Evidence {
+  return (
+    hasFields(value, ["skill", "did", "check", "ai", "url"]) &&
+    isSkill(value.skill) &&
+    typeof value.did === "string" &&
+    !!value.did.trim() &&
+    typeof value.check === "string" &&
+    !!value.check.trim() &&
+    typeof value.ai === "string" &&
+    typeof value.url === "string" &&
+    (value.url === "" || validUrl(value.url))
+  );
+}
+
+function isWorkspace(value: unknown): value is Workspace {
+  if (
+    !hasFields(value, ["version", "roles", "evidence"]) ||
+    value.version !== 1 ||
+    !Array.isArray(value.roles) ||
+    !value.roles.every(isRole) ||
+    !Array.isArray(value.evidence) ||
+    !value.evidence.every(isEvidence)
+  )
+    return false;
+  const { roles, evidence } = value;
+  return (
+    roles.every((role) => !roleError(role, [])) &&
+    new Set(roles.map((role) => role.id)).size === roles.length &&
+    new Set(roles.map(roleKey)).size === roles.length &&
+    new Set(evidence.map((item) => item.skill)).size === evidence.length
+  );
+}
+
+export type Snapshot = {
+  data: Workspace;
+  status: "ok" | "unavailable" | "invalid";
+  // A missing key is null. A failed read gives us no baseline for a later write.
+  raw: string | null | undefined;
+};
+
+export type WriteResult =
+  { status: "ok"; snapshot: Snapshot } | { status: "conflict" | "unavailable" | "invalid" };
+
+export function loadPersonal(): Snapshot {
+  let raw: string | null;
+  try {
+    raw = localStorage.getItem(key);
+  } catch {
+    return { data: emptyWorkspace(), status: "unavailable", raw: undefined };
+  }
+  if (raw === null) return { data: emptyWorkspace(), status: "ok", raw };
+  try {
+    const data: unknown = JSON.parse(raw);
+    if (isWorkspace(data)) return { data, status: "ok", raw };
+  } catch {
+    // Keep the original record until the user explicitly clears it.
+  }
+  return { data: emptyWorkspace(), status: "invalid", raw };
+}
+
+function write(snapshot: Snapshot, next: Workspace | null): WriteResult {
+  if (snapshot.status === "unavailable" || snapshot.raw === undefined) {
+    return { status: "unavailable" };
+  }
+  try {
+    const raw = next === null ? null : JSON.stringify(next);
+    // Compare the original bytes even when another tab wrote an unknown schema.
+    if (localStorage.getItem(key) !== snapshot.raw) return { status: "conflict" };
+    if (raw === null) {
+      localStorage.removeItem(key);
+    } else {
+      if (snapshot.status === "invalid") return { status: "invalid" };
+      localStorage.setItem(key, raw);
+    }
+    return { status: "ok", snapshot: { data: next ?? emptyWorkspace(), status: "ok", raw } };
+  } catch {
+    return { status: "unavailable" };
+  }
+}
+
+export function savePersonal(snapshot: Snapshot, data: Workspace): WriteResult {
+  if (!isWorkspace(data)) return { status: "invalid" };
+  return write(snapshot, data);
+}
+
+export function clearPersonal(snapshot: Snapshot): WriteResult {
+  return write(snapshot, null);
+}
