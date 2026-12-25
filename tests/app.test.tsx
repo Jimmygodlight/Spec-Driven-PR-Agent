@@ -1,6 +1,6 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeAll, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import App from "../src/App";
 
 // jsdom lacks these methods. Focus trapping and Escape are checked in a browser.
@@ -17,6 +17,10 @@ beforeAll(() => {
     Reflect.deleteProperty(dialog, "showModal");
     Reflect.deleteProperty(dialog, "close");
   };
+});
+
+beforeEach(() => {
+  window.history.replaceState(null, "", "#plan");
 });
 
 afterEach(() => {
@@ -175,6 +179,9 @@ it("validates, edits and persists personal evidence independently from its inter
   await click("Save example");
   unmount();
   render(<App />);
+  expect(heading("Your evidence")).toBeTruthy();
+  expect(screen.getByText("Compared the segments.")).toBeTruthy();
+  await click("Plan");
   expect(heading("Every tracked skill has an example")).toBeTruthy();
   await click("Edit West Lab Design intern");
   await click("Remove");

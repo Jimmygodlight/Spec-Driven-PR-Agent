@@ -1,3 +1,4 @@
+import { isJobUrl } from "./boards";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -16,7 +17,7 @@ import { type Open, Quote } from "./Dialogs";
 import { skills, type Workspace, type Role } from "./model";
 import type { Plan, Recommendation as Suggestion } from "./ranking";
 
-export type Page = "Plan" | "Internships" | "Evidence";
+export type Page = "Discover" | "Plan" | "Internships" | "Evidence";
 type SectionProps = { data: Workspace; open: Open };
 function Byline({ role }: { role: Role }) {
   return (
@@ -25,6 +26,7 @@ function Byline({ role }: { role: Role }) {
       <span className="rolestr">
         {role.company}
         <small>{role.title}</small>
+        {role.source && <small>{role.source.location}</small>}
       </span>
     </>
   );
@@ -211,6 +213,16 @@ function Internships({ data, open }: SectionProps) {
             </button>
           </div>
           <p>{role.text}</p>
+          {role.source && isJobUrl(role.source.url) && (
+            <a
+              className="posting-link tlink"
+              href={role.source.url}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Original posting <ArrowUpRight />
+            </a>
+          )}
           <div className="chips">
             {role.skills.length ? (
               role.skills.map((skill) => (

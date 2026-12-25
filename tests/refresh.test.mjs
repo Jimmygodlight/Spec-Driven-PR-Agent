@@ -1,0 +1,278 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { collect } from "../scripts/refresh.mjs";
+import { employers, isJobUrl, parseFeed } from "../src/boards.ts";
+
+const now = new Date("2026-12-21T15:00:00.000Z");
+
+function stripe(id, overrides = {}) {
+  return {
+    id,
+    title: "Finance &amp; Strategy Intern",
+    location: { name: "Toronto" },
+    absolute_url: `https://stripe.com/jobs/search?gh_jid=${id}`,
+    first_published: "2026-12-15T16:00:00+01:00",
+    updated_at: "2026-12-20T15:00:00Z",
+    application_deadline: "2026-12-22T03:00:00-05:00",
+    content: "&lt;p&gt;Use SQL to analyze purchases &amp;amp; refunds.&lt;/p&gt;",
+    ...overrides,
+  };
+}
+
+function notion(n, overrides = {}) {
+  const id = `11111111-2222-4333-8444-${String(n).padStart(12, "0")}`;
+  return {
+    id,
+    jobUrl: `https://jobs.ashbyhq.com/notion/${id}`,
+    title: "Software Engineer",
+    employmentType: "Intern",
+    location: "San Francisco",
+    descriptionPlain: "Use React to build real-time collaboration tools.",
+    publishedAt: "2026-12-18T00:00:00.000Z",
+    isListed: true,
+    ...overrides,
+  };
+}
+
+// Mock every board. A successful board can legitimately have zero openings.
+function refresh(records) {
+  return collect(async (url) => {
+    const endpoint = new URL(url);
+    if (endpoint.hostname === "api.smartrecruiters.com") {
+      const [, , , company, , id] = endpoint.pathname.split("/");
+      const board = records[company.toLowerCase()];
+      if (board instanceof Response) return board.clone();
+      if (id) return Response.json(board.find((job) => job.id === id));
+      const content = board ?? [];
+      return Response.json({ content, totalFound: content.length });
+    }
+    const path = endpoint.pathname.replace(/\/jobs$/, "");
+    const board = path.split("/").at(-1).toLowerCase();
+    const jobs = records[board] ?? [];
+    return jobs instanceof Response ? jobs.clone() : Response.json({ jobs });
+  }, now);
+}
+
+test("publishes normalized, newest-first roles from both APIs with actual posting dates", async () => {
+  const feed = await refresh({ stripe: [stripe(1)], notion: [notion(2)] });
+  assert.equal(feed.version, 1);
+  assert.equal(feed.checkedAt, now.toISOString());
+  assert.deepEqual(feed.boards.toSorted(), Object.keys(employers).sort());
+  assert.equal(feed.jobs.length, 2);
+  const [first, second] = feed.jobs;
+  assert.equal(first.company, "Notion");
+  assert.equal(first.url, notion(2).jobUrl);
+  assert.equal(first.deadline, null);
+  assert.match(first.excerpt, /React/);
+  assert.equal(second.company, "Stripe");
+  assert.equal(second.title, "Finance & Strategy Intern");
+  assert.equal(second.location, "Toronto");
+  assert.equal(second.publishedAt, "2026-12-15T15:00:00.000Z");
+  assert.equal(second.deadline, "2026-12-22T08:00:00.000Z");
+  assert.match(second.excerpt, /SQL/);
+  assert.doesNotMatch(second.excerpt, /<p>|&lt;|&amp;/);
+  assert.deepEqual(parseFeed(JSON.parse(JSON.stringify(feed))), feed);
+});
+
+test("preserves real skill mentions across long employer introductions", async () => {
+  const intro = Array.from(
+    { length: 20 },
+    (_, i) => `Employer fact ${i} about company culture. `,
+  ).join("");
+  const requirement = "Analyze checkout traffic with Python and SQL.";
+  const feed = await refresh({ stripe: [stripe(1, { content: intro + requirement })] });
+  const [job] = feed.jobs;
+  assert(job.excerpt.includes(requirement));
+  assert(job.excerpt.length <= 650);
+});
+
+test("deduplicates IDs, retains distinct locations and drops disappeared openings", async () => {
+  const first = stripe(1);
+  const second = stripe(2, { location: { name: "Seattle" } });
+  const oldFeed = await refresh({ stripe: [first, first, second] });
+  const next = await refresh({ stripe: [second] });
+  assert.deepEqual(oldFeed.jobs.map((job) => job.location).sort(), ["Seattle", "Toronto"]);
+  assert.deepEqual(
+    next.jobs.map((job) => job.url),
+    [second.absolute_url],
+  );
+});
+
+test("keeps same numeric ID from two separate employers", async () => {
+  const feed = await refresh({
+    stripe: [stripe(1)],
+    figma: [stripe(1, { absolute_url: "https://boards.greenhouse.io/figma/jobs/1" })],
+  });
+  assert.deepEqual(feed.jobs.map((job) => job.company).sort(), ["Figma", "Stripe"]);
+});
+
+test("respects deadline instants including UTC offsets and never fabricates a posting date", async () => {
+  const feed = await refresh({
+    stripe: [
+      stripe(1, { application_deadline: "2026-12-21T09:59:59-05:00" }),
+      stripe(2, { application_deadline: "2026-12-21T10:00:00-05:00" }),
+      stripe(4, { application_deadline: "unknown" }),
+      stripe(6, { application_deadline: "2026-12-22T10:00:00" }),
+      stripe(5, { first_published: "2026-12-21T10:00:01-05:00" }),
+      stripe(3, { application_deadline: "2026-12-21T10:00:01-05:00", first_published: null }),
+    ],
+  });
+  assert.deepEqual(
+    feed.jobs.map((job) => job.url),
+    [stripe(3).absolute_url],
+  );
+  assert.equal(feed.jobs[0].publishedAt, null);
+});
+
+test("keeps co-ops and rejects unrelated titles, private postings and unsafe links", async () => {
+  const feed = await refresh({
+    stripe: [
+      stripe(1, { title: "Software Engineering Co-op" }),
+      stripe(2, { title: "Intern Program Manager" }),
+      stripe(3, { title: "Internal Communications Manager" }),
+      stripe(4, { absolute_url: "https://stripe.com.example.org/jobs/search?gh_jid=4" }),
+      stripe(5, { title: "" }),
+      stripe(6, { id: [6] }),
+      stripe(7, { title: "Internship Resume Submission" }),
+      stripe(8, { title: "Expression of Interest – Intern" }),
+      stripe(9, { title: "Student Intern Talent Pool" }),
+    ],
+    notion: [
+      notion(1, { isListed: false, title: "Design Intern" }),
+      notion(2, { employmentType: "FullTime", title: "Design Internship" }),
+      notion(3, { employmentType: "FullTime", title: "Staff Developer" }),
+    ],
+  });
+  assert.deepEqual(feed.jobs.map((job) => job.title).sort(), [
+    "Design Internship",
+    "Software Engineering Co-op",
+  ]);
+});
+
+test("excludes invalid boards from coverage but keeps valid and empty boards", async () => {
+  const feed = await refresh({
+    stripe: [stripe(1)],
+    notion: Response.json({ jobs: "unavailable" }),
+    figma: [{ malformed: true }],
+  });
+  assert(!feed.boards.includes("notion"));
+  assert(!feed.boards.includes("figma"));
+  assert.equal(feed.boards.length, Object.keys(employers).length - 2);
+  assert.equal(feed.jobs[0].company, "Stripe");
+});
+
+test("recovers a board after a transient API error without duplicating it", async () => {
+  let attempts = 0;
+  const result = await collect(async (url) => {
+    if (!url.includes("/stripe/")) return Response.json({ jobs: [] });
+    if (++attempts === 1) return new Response(null, { status: 503 });
+    return Response.json({ jobs: [stripe(1)] });
+  }, now);
+  assert.equal(attempts, 2);
+  assert.equal(result.jobs.length, 1);
+  assert(result.boards.includes("stripe"));
+});
+
+test("refuses empty, mostly unavailable and fully unavailable refreshes", async () => {
+  await assert.rejects(refresh({}));
+  const offline = Object.fromEntries(
+    Object.keys(employers).map((board) => [board, new Response(null, { status: 404 })]),
+  );
+  await assert.rejects(refresh({ ...offline, stripe: [stripe(1)] }));
+  await assert.rejects(refresh(offline));
+});
+
+test("rejects tampered feed metadata and mismatched job identities before rendering", async () => {
+  const feed = await refresh({ stripe: [stripe(1)] });
+  const [job] = feed.jobs;
+  for (const patch of [
+    { version: 2 },
+    { checkedAt: "not a date" },
+    { boards: ["notion"] },
+    { boards: ["stripe", "stripe"] },
+    { boards: ["stripe", "invalid"] },
+    { jobs: [{ ...job, excerpt: "a".repeat(651) }] },
+    { jobs: [] },
+    { jobs: [job, job] },
+    { jobs: [{ ...job, deadline: "tomorrow" }] },
+    { jobs: [{ ...job, company: "Different employer" }] },
+    { jobs: [{ ...job, url: stripe(2).absolute_url }] },
+    { jobs: [{ ...job, url: notion(2).jobUrl }] },
+  ]) {
+    assert.throws(() => parseFeed({ ...feed, ...patch }), JSON.stringify(patch));
+  }
+});
+
+test("only accepts HTTPS employer posting links without user credentials", () => {
+  const valid = stripe(1).absolute_url;
+  assert(isJobUrl(valid));
+  assert(isJobUrl(notion(1).jobUrl));
+  assert(isJobUrl("https://boards.greenhouse.io/figma/jobs/123?gh_jid=123"));
+  for (const url of [
+    "javascript:alert(1)",
+    valid.replace("https:", "http:"),
+    valid.replace("stripe.com", "stripe.com.example.org"),
+    valid.replace("stripe.com", "user:password@stripe.com"),
+    "https://stripe.com/",
+    "https://boards.greenhouse.io/figma/jobs/123?gh_jid=999",
+    "https://boards.greenhouse.io/unknown/jobs/123",
+    "https://jobs.ashbyhq.com/notion/unknown",
+  ]) {
+    assert.equal(isJobUrl(url), false, url);
+  }
+});
+
+function bosch(id, patch = {}) {
+  return {
+    id,
+    name: "Engineering Intern",
+    company: { identifier: "BoschGroup" },
+    visibility: "PUBLIC",
+    active: true,
+    releasedDate: "2026-12-12T12:00:00.000Z",
+    postingUrl: `https://jobs.smartrecruiters.com/BoschGroup/${id}-engineering-intern`,
+    location: { country: "au", city: "Kings Park" },
+    jobAd: {
+      sections: { qualifications: { text: "<p>Engineering student with Python skills.</p>" } },
+    },
+    ...patch,
+  };
+}
+
+test("keeps only active Australian SmartRecruiters internships with exact posting links", async () => {
+  const feed = await refresh({
+    boschgroup: [
+      bosch("101"),
+      bosch("102", { active: false }),
+      bosch("103", { visibility: "PRIVATE" }),
+      bosch("104", { location: { country: "us" } }),
+      bosch("105", { postingUrl: bosch("101").postingUrl }),
+      bosch("106", {
+        jobAd: { sections: { jobDescription: { text: "Applications Close 24th July 2026" } } },
+      }),
+      bosch("107", {
+        postingUrl: "https://jobs.smartrecruiters.com/BoschGroup/107-intern?goto=external",
+      }),
+    ],
+  });
+  assert.deepEqual(
+    feed.jobs.map((j) => j.id),
+    ["101"],
+  );
+  const [role] = feed.jobs;
+  assert.equal(role.location, "Kings Park, Australia");
+  assert.equal(role.excerpt, "Engineering student with Python skills.");
+  assert.equal(role.deadline, null);
+  assert(isJobUrl(role.url));
+  assert(!isJobUrl(role.url.replace("/BoschGroup/", "/Unknown/")));
+  assert(!isJobUrl(`${role.url}?redirect=elsewhere`));
+});
+
+test("a failed AU board does not silently count as checked", async () => {
+  const feed = await refresh({
+    stripe: [stripe(1)],
+    boschgroup: new Response(null, { status: 404 }),
+  });
+  assert(!feed.boards.includes("boschgroup"));
+  assert(feed.boards.includes("canva"));
+});

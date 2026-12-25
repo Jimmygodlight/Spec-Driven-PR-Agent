@@ -1,5 +1,6 @@
 import {
   BriefcaseBusiness,
+  Compass,
   FolderCheck,
   LayoutDashboard,
   LockKeyhole,
@@ -10,21 +11,29 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { Logo } from "./Artwork";
 import { Dialogs, type Panel } from "./Dialogs";
+import { Discover } from "./Discover";
 import { useWorkspace } from "./useWorkspace";
 import { Contents, type Page } from "./Views";
 import type { Change } from "./workspace";
 
 const pages = [
+  { name: "Discover", icon: Compass },
   { name: "Plan", icon: LayoutDashboard },
   { name: "Internships", icon: BriefcaseBusiness },
   { name: "Evidence", icon: FolderCheck },
 ] as const;
 
+function currentPage(hasWork: boolean): Page {
+  const requested = pages.find(({ name }) => window.location.hash === `#${name.toLowerCase()}`);
+  return requested?.name ?? (hasWork || window.location.protocol === "file:" ? "Plan" : "Discover");
+}
+
 export default function App() {
   const workspace = useWorkspace();
   const { data, plan, warning, scope, setScope } = workspace;
   const demo = scope === "sample";
-  const [page, setPage] = useState<Page>("Plan");
+  const [page, setPage] = useState<Page>(() => currentPage(!demo));
+  const discovering = page === "Discover";
   const [panel, setPanel] = useState<Panel | null>(null);
   const opener = useRef<HTMLElement | null>(null);
   const [announcement, setAnnouncement] = useState("");
@@ -64,7 +73,19 @@ export default function App() {
       opener.current = document.activeElement;
     setPanel(next);
   }
+  useEffect(() => {
+    const followHash = () => {
+      setPage(currentPage(!demo));
+      setAnnouncement("");
+      document.documentElement.scrollTop = 0;
+    };
+    window.addEventListener("hashchange", followHash);
+    return () => window.removeEventListener("hashchange", followHash);
+  }, [demo]);
+
   function navigate(next: Page) {
+    const hash = `#${next.toLowerCase()}`;
+    if (window.location.hash !== hash) window.history.pushState(null, "", hash);
     setPage(next);
     setAnnouncement("");
     document.documentElement.scrollTop = 0;
@@ -73,7 +94,7 @@ export default function App() {
   function update(action: Change): string {
     const result = workspace.change(action);
     if (!result.ok) return result.error;
-    if (action.type === "addRole") navigate("Plan");
+    if (action.type === "addRole" && !action.source) navigate("Plan");
     setPanel(null);
     setAnnouncement(result.message);
     return "";
@@ -131,49 +152,64 @@ export default function App() {
         </div>
       )}
       <main className="wrap">
-        <div className="lead">
-          <div>
-            <h1>{titles[page][0]}</h1>
-            <p>{titles[page][1]}</p>
-          </div>
-          <div className="switch">
-            <button
-              type="button"
-              aria-pressed={demo}
-              onClick={() => {
-                setScope("sample");
-                setAnnouncement("");
-              }}
-            >
-              <Sparkles />
-              Example
-            </button>
-            <button
-              type="button"
-              aria-pressed={!demo}
-              onClick={() => {
-                setScope("personal");
-                setAnnouncement("");
-              }}
-            >
-              <UserRound />
-              My search
-            </button>
-          </div>
-        </div>
-        <Contents plan={plan} data={data} open={open} page={page} navigate={navigate} />
+        {discovering ? (
+          <Discover
+            roles={workspace.personalRoles}
+            review={(draft) => open({ type: "role", draft })}
+            showSaved={() => {
+              setScope("personal");
+              navigate("Internships");
+            }}
+          />
+        ) : (
+          <>
+            <div className="lead">
+              <div>
+                <h1>{titles[page][0]}</h1>
+                <p>{titles[page][1]}</p>
+              </div>
+              <div className="switch">
+                <button
+                  type="button"
+                  aria-pressed={demo}
+                  onClick={() => {
+                    setScope("sample");
+                    setAnnouncement("");
+                  }}
+                >
+                  <Sparkles />
+                  Example
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={!demo}
+                  onClick={() => {
+                    setScope("personal");
+                    setAnnouncement("");
+                  }}
+                >
+                  <UserRound />
+                  My search
+                </button>
+              </div>
+            </div>
+            <Contents plan={plan} data={data} open={open} page={page} navigate={navigate} />
+          </>
+        )}
       </main>
       <footer className="wrap">
         <div className="row">
           <LockKeyhole />
-          {demo
-            ? "Fictional example. Changes reset on reload."
-            : warning
-              ? "Session only. Keep a copy of important work."
-              : "Saved in this browser. Clearing browser data removes your work."}
+          {discovering
+            ? "Your search and saved roles stay in this browser."
+            : demo
+              ? "Fictional example. Changes reset on reload."
+              : warning
+                ? "Session only. Keep a copy of important work."
+                : "Saved in this browser. Clearing browser data removes your work."}
         </div>
         <div className="row">
-          {!demo && (
+          {!discovering && !demo && (
             <button type="button" className="tlink danger" onClick={() => open({ type: "clear" })}>
               Clear my data
             </button>

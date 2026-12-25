@@ -12,7 +12,8 @@ import {
 // their own actions, never replaced with defaults when a posting is edited.
 export type Posting = Pick<Role, "company" | "title" | "text" | "skills">;
 export type Change =
-  | { type: "addRole" | "editRole"; id: string; fields: Posting }
+  | { type: "addRole"; id: string; fields: Posting; source?: Role["source"] }
+  | { type: "editRole"; id: string; fields: Posting }
   | { type: "removeRole"; id: string }
   | { type: "saveEvidence"; entry: Evidence }
   | { type: "removeEvidence"; skill: Skill };
@@ -36,6 +37,7 @@ export function applyChange(data: Workspace, change: Change): ChangeResult {
       }
       const role: Role = {
         ...existing,
+        ...(change.type === "addRole" && change.source ? { source: change.source } : {}),
         id,
         company: fields.company.trim(),
         title: fields.title.trim(),

@@ -8,7 +8,7 @@
 
 **First result** — Three of four sample roles mention SQL. The student can point to a database lab they already did or spend 45 minutes investigating why a synthetic checkout funnel looks different for guests and members. One saved example can support three applications. This counts mentions, never a probability of getting hired.
 
-**Target branch** — `chore/workflow-setup` at `364f191` is the observed default. Base later work on the latest accepted state of the target branch. Only PR 1 is authorized by this plan. The owner approved publishing the verified feature branch and its GitHub Pages demo for review. The [architecture map](repo-map.md) describes the boundaries for the next milestones.
+**Target branch** — `chore/workflow-setup` at `364f191` is the observed default. Base later work on the latest accepted state of the target branch. The owner requested weekly discovery on the live feature branch ahead of the application tracker. The original planner is documented in [planner.md](planner.md). The [architecture map](repo-map.md) describes the boundaries for the next milestones.
 
 ## Status Legend
 
@@ -19,7 +19,8 @@
 | PR # | Title | Branch | Depends on | Status | PR link |
 | --- | --- | --- | --- | --- | --- |
 | PR 1 | Turn saved internships into a project and evidence | `feat/overlap-first-project` | `chore/workflow-setup` | in-review | — |
-| PR 2 | Add deadlines and a personal application board | `feat/application-board` | PR 1 | planned | — |
+| PR 1b | Discover and save employer openings with weekly updates | `feat/overlap-first-project` | PR 1 | active | — |
+| PR 2 | Add deadlines and a personal application board | `feat/application-board` | PR 1b | planned | — |
 | PR 3 | Put the project brief and checks to work | `feat/practice-lab` | PR 2 | planned | — |
 | PR 4 | Share the right work with each application | `feat/evidence-packets` | PR 3 | planned | — |
 | PR 5 | Rehearse an interview with an AI reviewer | `feat/defend-your-work` | PR 4 | planned | — |

@@ -1102,3 +1102,8 @@ dialog .hd {
     width: 16px;
   }
 }
+@media (max-width: 455px) {
+  .navbtn svg { display: none; }
+  .navbtn { font-size: clamp(11.5px, 3.4vw, 13px); padding-inline: 0; }
+  nav { gap: 6px; }
+}

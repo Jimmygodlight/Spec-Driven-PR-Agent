@@ -7,6 +7,7 @@ export type Role = {
   title: string;
   text: string;
   skills: Skill[];
+  source?: { url: string; location: string };
 };
 
 export type Evidence = {
@@ -51,7 +52,9 @@ export function validUrl(url: string): boolean {
   }
 }
 
-export function roleKey({ company, title }: Role): string {
+export function roleKey({ company, title, id, source }: Role): string {
+  // Boards can publish separate postings for the same title in different cities.
+  if (source) return id;
   const normalize = (value: string) => value.trim().replace(/\s+/gu, " ").toLowerCase();
   return JSON.stringify([normalize(company), normalize(title)]);
 }

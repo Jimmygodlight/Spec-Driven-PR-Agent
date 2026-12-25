@@ -1,0 +1,446 @@
+import {
+  ArrowUpRight,
+  Bookmark,
+  BookmarkCheck,
+  CalendarDays,
+  Check,
+  ChevronDown,
+  CircleAlert,
+  MapPin,
+  RefreshCw,
+  Search,
+} from "lucide-react";
+import { useEffect, useState } from "react";
+import { employers, type Feed, type Opening, parseFeed } from "./boards";
+import {
+  countryOptions,
+  defaults,
+  draftFor,
+  matchesCountry,
+  type Filters,
+  hideAfter,
+  postingId,
+  staleAfter,
+  visibleOpenings,
+} from "./feed";
+import { type Role, skills } from "./model";
+import "./discover.css";
+
+const localFile = window.location.protocol === "file:";
+const batch = 12;
+const headerDate = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone: "UTC" });
+const cutoff = new Intl.DateTimeFormat("en-US", {
+  dateStyle: "medium",
+  timeStyle: "short",
+  hourCycle: "h23",
+  timeZone: "UTC",
+});
+const shortDate = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
+  timeZone: "UTC",
+});
+const totalBoards = Object.keys(employers).length;
+
+function useListings() {
+  const [feed, setFeed] = useState<Feed>();
+  const [loading, setLoading] = useState(!localFile);
+  const [failed, setFailed] = useState(false);
+  const [now, setNow] = useState(Date.now);
+  const [generation, setGeneration] = useState(0);
+  const reload = () => setGeneration((n) => n + 1);
+
+  useEffect(() => {
+    if (localFile) return;
+    // Expire deadlines even when students leave a tab open between checks.
+    const tick = window.setInterval(() => setNow(Date.now()), 60_000);
+    const timer = window.setInterval(() => setGeneration((n) => n + 1), 6 * 3_600_000);
+    const wake = () => {
+      if (document.visibilityState === "visible") {
+        setNow(Date.now());
+        setGeneration((n) => n + 1);
+      }
+    };
+    document.addEventListener("visibilitychange", wake);
+    return () => {
+      clearInterval(timer);
+      clearInterval(tick);
+      document.removeEventListener("visibilitychange", wake);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (localFile) return;
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 15000);
+    let active = true;
+    setLoading(true);
+    setFailed(false);
+    async function refresh() {
+      try {
+        const response = await fetch("./internships.json", {
+          cache: generation === 0 ? "no-cache" : "reload",
+          credentials: "omit",
+          redirect: "error",
+          referrerPolicy: "no-referrer",
+          signal: controller.signal,
+        });
+        if (!response.ok) throw new Error("Unavailable");
+        const next = parseFeed(await response.json());
+        if (Date.parse(next.checkedAt) > Date.now() + 3_600_000) throw new Error("Invalid date");
+        if (active) {
+          setFeed((last) => (last && last.checkedAt > next.checkedAt ? last : next));
+          setNow(Date.now());
+        }
+      } catch {
+        if (active) setFailed(true);
+      } finally {
+        clearTimeout(timeout);
+        if (active) setLoading(false);
+      }
+    }
+    void refresh();
+    return () => {
+      active = false;
+      clearTimeout(timeout);
+      controller.abort();
+    };
+  }, [generation]);
+  return { feed, loading, failed, now, reload };
+}
+
+function Illustration() {
+  return (
+    <svg viewBox="0 0 300 160" className="finder-art" fill="none" aria-hidden="true">
+      <g stroke="#74c8a3" opacity=".55" strokeDasharray="3 6">
+        <ellipse cx="170" cy="86" rx="150" ry="41" transform="rotate(-17 170 86)" />
+        <ellipse cx="142" cy="74" rx="135" ry="52" transform="rotate(24 142 74)" />
+      </g>
+      <g stroke="#092e27" strokeWidth="2.3" strokeLinejoin="round">
+        <rect
+          x="64"
+          y="41"
+          width="97"
+          height="99"
+          rx="10"
+          fill="#69c19b"
+          transform="rotate(-12 64 41)"
+        />
+        <g transform="rotate(8 150 82)">
+          <rect x="101" y="18" width="104" height="122" rx="10" fill="#efffdf" />
+          <rect x="114" y="32" width="31" height="28" rx="5" fill="#a5eacc" />
+          <path
+            d="M154 41h36m-36 10h27m-65 25h69m-69 13h53m-53 13h69m-69 13h37"
+            strokeLinecap="round"
+            strokeWidth="4"
+          />
+        </g>
+        <path d="m212 106 37 28a7 7 0 0 1-10 11l-34-30Z" fill="#ddff82" />
+        <circle cx="195" cy="87" r="39" fill="#6eb594" />
+        <circle cx="195" cy="84" r="39" fill="#daff80" />
+        <circle cx="195" cy="84" r="30" fill="#164f44" />
+        <path d="m180 85 10 10 20-22" stroke="#dfff8c" strokeWidth="6" strokeLinecap="round" />
+      </g>
+      <path
+        d="m241 19 3 11 11 3-11 3-3 11-3-11-11-3 11-3ZM47 70l2 8 8 2-8 2-2 8-2-8-8-2 8-2Z"
+        fill="#dcff91"
+      />
+      <circle cx="54" cy="119" r="4" fill="#84dcbb" />
+      <circle cx="268" cy="99" r="4" fill="#dcff91" />
+    </svg>
+  );
+}
+
+type Actions = { review: (draft: Role) => void; showSaved: () => void };
+function Listing({ job, review, showSaved, saved }: Actions & { job: Opening; saved: boolean }) {
+  const draft = draftFor(job);
+  const color = job.company.charCodeAt(0) % 5;
+  return (
+    <article className="opening">
+      <span aria-hidden="true" className={`company-tile tone-${color}`}>
+        {job.company[0]}
+      </span>
+      <div className="position">
+        <div className="company-line">
+          <b>{job.company}</b>
+          {job.publishedAt && (
+            <time dateTime={job.publishedAt}>
+              Posted {shortDate.format(Date.parse(job.publishedAt))}
+            </time>
+          )}
+        </div>
+        <h2>
+          <a href={job.url} target="_blank" rel="noopener noreferrer">
+            {job.title} <ArrowUpRight />
+          </a>
+        </h2>
+        <div className="opening-facts">
+          <span className="place">
+            <MapPin />
+            {job.location}
+          </span>
+          {draft.skills.map((s) => (
+            <span key={s} className="chip">
+              {s}
+            </span>
+          ))}
+          {job.deadline && (
+            <time className="closing" dateTime={job.deadline}>
+              Closes {cutoff.format(Date.parse(job.deadline))} UTC
+            </time>
+          )}
+        </div>
+        <details>
+          <summary>
+            Posting excerpt <ChevronDown />
+          </summary>
+          <p>{job.excerpt}</p>
+        </details>
+      </div>
+      <div className="listing-actions">
+        <a className="btn" href={job.url} target="_blank" rel="noopener noreferrer">
+          View posting <ArrowUpRight />
+        </a>
+        <button
+          type="button"
+          className={saved ? "btn light saved" : "btn light"}
+          onClick={saved ? showSaved : () => review(draft)}
+        >
+          {saved ? (
+            <>
+              <BookmarkCheck />
+              Saved
+            </>
+          ) : (
+            <>
+              <Bookmark />
+              Save
+            </>
+          )}
+        </button>
+      </div>
+    </article>
+  );
+}
+
+export function Discover({ roles, review, showSaved }: Actions & { roles: Role[] }) {
+  const { feed, loading, failed, now, reload } = useListings();
+  const [filters, setFilters] = useState(defaults);
+  const [limit, setLimit] = useState(batch);
+  const update = (changes: Partial<Filters>) => {
+    setFilters((current) => ({ ...current, ...changes }));
+    setLimit(batch);
+  };
+  const age = feed ? now - Date.parse(feed.checkedAt) : 0;
+  const missing = feed && totalBoards - feed.boards.length;
+  const all = feed ? visibleOpenings(feed, defaults, now) : [];
+  const jobs = feed ? visibleOpenings(feed, filters, now) : [];
+  const saved = new Set(roles.map((r) => r.id));
+  const changed = (Object.keys(filters) as (keyof Filters)[]).some(
+    (key) => filters[key] !== defaults[key],
+  );
+  const clear = (
+    <button type="button" className="tlink" onClick={() => update(defaults)}>
+      Clear filters
+    </button>
+  );
+
+  return (
+    <div className="discover">
+      <section className="finder">
+        <div className="finder-top">
+          <div>
+            <div className="cadence">
+              <CalendarDays /> Updated weekly
+            </div>
+            <h1>Discover internships</h1>
+            <p>Find a role, save it to My search, and plan what to build.</p>
+          </div>
+          <Illustration />
+        </div>
+        <search className="search-tools">
+          <label>
+            <Search />
+            <input
+              type="search"
+              aria-label="Search internships"
+              placeholder="Role, company or keyword"
+              value={filters.query}
+              onChange={(e) => update({ query: e.target.value })}
+            />
+          </label>
+          <label>
+            <MapPin />
+            <input
+              type="search"
+              aria-label="City or location"
+              placeholder="City or location"
+              value={filters.location}
+              onChange={(e) => update({ location: e.target.value })}
+            />
+          </label>
+          <select
+            aria-label="Country"
+            value={filters.country}
+            onChange={(e) => update({ country: e.target.value })}
+          >
+            <option value="">Worldwide</option>
+            <option value="focus">U.S. + Australia</option>
+            {countryOptions(all, filters.country).map((country) => (
+              <option key={country} value={country}>
+                {country}
+              </option>
+            ))}
+          </select>
+          <select
+            aria-label="Skill"
+            value={filters.skill}
+            onChange={(e) => update({ skill: e.target.value })}
+          >
+            <option value="">All skills</option>
+            {skills.map((s) => (
+              <option key={s}>{s}</option>
+            ))}
+          </select>
+        </search>
+      </section>
+      <div className="feed-tools">
+        <div className="quick-filters">
+          {all.length > 0 &&
+            ["United States", "Australia"].map((country) => (
+              <button
+                type="button"
+                key={country}
+                aria-pressed={filters.country === country}
+                onClick={() => update({ country: filters.country === country ? "" : country })}
+              >
+                {country === "United States" ? "U.S." : country}{" "}
+                <span>{all.filter((job) => matchesCountry(job.location, country)).length}</span>
+              </button>
+            ))}
+          <button
+            type="button"
+            aria-pressed={filters.recent}
+            onClick={() => update({ recent: !filters.recent })}
+          >
+            {filters.recent && <Check />}Past 7 days
+          </button>
+          <button
+            type="button"
+            aria-pressed={filters.remote}
+            onClick={() => update({ remote: !filters.remote })}
+          >
+            {filters.remote && <Check />}Remote
+          </button>
+          {changed && clear}
+        </div>
+        <div className="freshness">
+          {feed && (
+            <span>
+              Checked {headerDate.format(Date.parse(feed.checkedAt))} UTC · {feed.boards.length}{" "}
+              employers
+            </span>
+          )}
+          {!localFile && (
+            <button
+              className="tlink"
+              type="button"
+              onClick={reload}
+              disabled={loading}
+              aria-label="Reload listings"
+              title="Reload the latest weekly list"
+            >
+              <RefreshCw />
+              {loading ? "Loading" : "Reload"}
+            </button>
+          )}
+        </div>
+      </div>
+      {localFile && (
+        <p className="feed-note">
+          The offline planner has no job feed.{" "}
+          <a
+            href="https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#discover"
+            rel="noreferrer"
+            target="_blank"
+          >
+            Browse openings online
+          </a>
+          .
+        </p>
+      )}
+      {failed && (
+        <p role="alert" className="feed-note">
+          <CircleAlert />
+          {feed
+            ? "Reload failed. Check the date on the last available list."
+            : "We couldn’t load internships. Try Reload or add a posting manually."}
+        </p>
+      )}
+      {age >= staleAfter && (
+        <p role="alert" className="feed-note">
+          {age >= hideAfter
+            ? "The last check is two weeks old. Listings are hidden until the next successful update."
+            : "This update is overdue. Some postings may have closed."}
+        </p>
+      )}
+      {feed && age < hideAfter && (
+        <>
+          {!!missing && (
+            <p className="feed-note">
+              Partial update. {missing} of {totalBoards} employer boards could not be checked. Their
+              openings are omitted.
+            </p>
+          )}
+          <div className="results-bar">
+            <h2 aria-live="polite">
+              {jobs.length} {jobs.length === 1 ? "internship" : "internships"}
+            </h2>
+            <select
+              aria-label="Sort results"
+              value={filters.order}
+              onChange={(e) => update({ order: e.target.value })}
+            >
+              <option value="latest">Newest first</option>
+              <option value="closing">Closing soon</option>
+            </select>
+          </div>
+          <p className="coverage">
+            Listings can close between checks. Confirm availability and eligibility on the
+            employer’s site.
+          </p>
+          {jobs.length ? (
+            <div className="card listings">
+              {jobs.slice(0, limit).map((job) => {
+                const id = postingId(job);
+                return (
+                  <Listing
+                    key={id}
+                    job={job}
+                    saved={saved.has(id)}
+                    review={review}
+                    showSaved={showSaved}
+                  />
+                );
+              })}
+            </div>
+          ) : (
+            <section className="card empty">
+              <h2>{changed ? "No matching internships" : "No current openings"}</h2>
+              {changed && <p>Try another keyword or a broader location.</p>}
+            </section>
+          )}
+          {limit < jobs.length && (
+            <button
+              type="button"
+              className="btn light more"
+              onClick={() => setLimit(limit + batch)}
+            >
+              Show {Math.min(jobs.length - limit, batch)} more <ChevronDown />
+            </button>
+          )}
+        </>
+      )}
+    </div>
+  );
+}

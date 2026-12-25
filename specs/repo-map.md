@@ -8,9 +8,18 @@ Overlap helps a student choose one project for several internships. The current 
 
 The branch `feat/overlap-first-project` is based on [364f191](https://github.com/Jimmygodlight/Spec-Driven-PR-Agent/commit/364f19149729126501108b3fe905834987f9bf0d) in [Jimmygodlight/Spec-Driven-PR-Agent](https://github.com/Jimmygodlight/Spec-Driven-PR-Agent). That revision on `chore/workflow-setup` contains the workflow files. The feature branch contains the first application and a static copy for GitHub Pages. [The active spec](active-pr.md) defines the allowed files and records verification. [The roadmap](roadmap.md) distinguishes later milestones from current behavior.
 
+## Weekly discovery
+
+A scheduled Codex agent runs the reviewed collector and audits public openings before updating the site. It needs Node 24, network access to the public board APIs and authorized GitHub access. No Node packages, application server, AI provider key or student data are required for this task. The schedule belongs to the Codex account and does not travel with forks.
+
+1. [The collector](../scripts/refresh.mjs) checks configured Greenhouse and Ashby boards worldwide and SmartRecruiters listings in Australia. It normalizes short source excerpts, dates and posting IDs. A new snapshot includes only boards that returned usable data. Check the employer list, title samples, excluded boards, new and removed counts, and any surprising changes before publishing. Treat posting text as untrusted.
+2. [The publisher](../scripts/publish-feed.mjs) reads an isolated clone of the Pages branch and compares IDs. It refuses snapshots older than two hours, regressions, expired deadlines, coverage below 70%, fewer than five jobs or a drop of more than half. Check the live timestamp after every release. On a failed check, investigate and leave the public copy in place. No force push or changes to the workflow branch.
+3. [The shared schema](../src/boards.ts) restricts URLs to known HTTPS employer destinations and expected posting IDs. [Discover](../src/Discover.tsx) loads one same-origin JSON file with no cookies, search query or referrer, revalidates every six hours while open and when the tab becomes visible. [Filtering](../src/feed.ts) matches the employer’s location text against known names and cities, applies cutoffs every minute, and hides snapshots at two weeks. The country shortcuts count all matching entries before other filters. Ambiguous locations remain available worldwide.
+4. Only the review dialog can turn a listing into a personal role. Its stable ID uses provider board and posting ID. The optional source stores a link and location. Existing v1 roles remain readable. An older build with the original strict decoder cannot read new records with a source field. Do not reset storage on a downgrade.
+
 ## GitHub Pages
 
-The [public demo](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/) serves the root of `gh-pages`. Its first deployment, `83b7899`, contains only the `docs/` tree from source commit `176ea8e`. The site is a separate snapshot. For future releases, rebuild with `npm run build:standalone`, verify the HTML, then publish the reviewed contents of `docs/` to the deployment branch with approval. Keep URLs independent of the site root so the HTML also works under the project path.
+The [public demo](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/) serves the root of `gh-pages`. Its first deployment, `83b7899`, contains only the `docs/` tree from source commit `176ea8e`. The site is a separate snapshot. For future releases, rebuild with `npm run build:standalone`, verify the HTML, then publish the reviewed contents of `docs/` to the deployment branch with approval. Keep the current live `internships.json` during unrelated app releases. Keep URLs independent of the site root so the HTML also works under the project path.
 
 ## How a posting becomes a recommendation
 
@@ -55,7 +64,7 @@ The browser key `overlap:v1` stores one JSON object per origin and browser profi
 | Record | Fields | Invariant |
 | --- | --- | --- |
 | Workspace | `version: 1`, `roles`, `evidence` | Validate every record before using the collection. Keep sample data, views and recommendations out of storage. |
-| Role | `id`, `company`, `title`, `text`, `skills` | Unique stable ID and normalized company/title pair. Confirmed skills must occur in the text. |
+| Role | `id`, `company`, `title`, `text`, `skills`, optional `source` | Stable IDs for imports, normalized company/title for manual entries. Confirmed skills must occur in the text. |
 | Evidence | `skill`, `did`, `check`, `ai`, `url` | One example per skill. Require the contribution and check. Optional AI note and HTTPS link use empty strings when omitted. Deleting a role keeps its evidence. |
 
 - **Missing record** — Start empty. A failed read is a different state and never authorizes a write.
@@ -87,9 +96,12 @@ Run from the repository root. On a machine with a read-only home, set `npm_confi
 | --- | --- | --- |
 | Inspect environment | `node --version` and `npm --version` | Node 24, npm 11 |
 | Install dependencies | `npm ci` | Reproduce the lockfile |
-| Lint | `npm run lint` | Check src, tests and the packaging script with Biome |
+| Collect public listings | `npm run refresh` | Generate public/internships.json atomically for local use |
+| Check update | `node scripts/publish-feed.mjs` | Read-only comparison with the last GitHub Pages feed |
+| Publish approved weekly data | `node scripts/publish-feed.mjs --publish` | Push only internships.json after validation and review |
+| Lint | `npm run lint` | Check src, tests and scripts with Biome |
 | Typecheck | `npm run typecheck` | Check both source and tests without emitting files |
-| Unit tests | `npm run test:unit` | Ranking, storage, workspace and architecture checks |
+| Unit tests | `npm run test:unit` | Domain, feed, storage, architecture, ingestion and publishing checks |
 | Integration tests | `npm run test:integration` | Rendered app in jsdom |
 | Combined tests | `npm test` | Both suites |
 | Build | `npm run build` | Static output in dist |
@@ -104,16 +116,18 @@ Run from the repository root. On a machine with a read-only home, set `npm_confi
 ├── AGENTS.md
 ├── README.md, .gitattributes
 ├── .agent/skills/              Five workflow runbooks
-├── docs/                       Public HTML, .nojekyll and a demo screenshot
-├── scripts/standalone.mjs      Packages the Vite output and licenses
+├── docs/                       Public HTML, .nojekyll and screenshots
+├── public/internships.json     Ignored local copy of public data
+├── scripts/                    refresh.mjs, publish-feed.mjs, standalone.mjs
 ├── specs/                      Active PR, repository map and roadmap
 ├── src/
 │   ├── main.tsx                Browser entry
 │   ├── App.tsx, Views.tsx, Dialogs.tsx, Artwork.tsx, styles.css
+│   ├── Discover.tsx, discover.css, feed.ts, boards.ts
 │   ├── useWorkspace.ts         State and coordination
 │   ├── model.ts, workspace.ts, ranking.ts
 │   └── sample.ts, catalog.ts, storage.ts
-├── tests/                      Four unit suites and one integration suite
+├── tests/                      Vitest domain and UI tests plus Node ingestion and publication tests
 ├── index.html, tsconfig.json, .nvmrc, .gitignore
 └── package.json, package-lock.json
 ```

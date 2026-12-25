@@ -28,8 +28,19 @@ function isSkill(value: unknown): value is Skill {
 }
 
 function isRole(value: unknown): value is Role {
+  const fields = ["id", "company", "title", "text", "skills"];
+  if (hasFields(value, [...fields, "source"])) {
+    const { source } = value;
+    if (
+      !hasFields(source, ["url", "location"]) ||
+      typeof source.url !== "string" ||
+      !validUrl(source.url) ||
+      typeof source.location !== "string" ||
+      !source.location.trim()
+    )
+      return false;
+  } else if (!hasFields(value, fields)) return false;
   if (
-    !hasFields(value, ["id", "company", "title", "text", "skills"]) ||
     typeof value.id !== "string" ||
     !value.id.trim() ||
     typeof value.company !== "string" ||

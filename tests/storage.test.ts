@@ -178,3 +178,21 @@ describe("storage failures", () => {
     expect(savePersonal(snapshot, empty)).toEqual({ status: "conflict" });
   });
 });
+
+it("round-trips optional posting sources alongside manual v1 records and rejects unsafe links", () => {
+  const old = { id: "manual", title: "Intern", company: "Studio", text: "Design", skills: [] };
+  const role = {
+    ...old,
+    id: "posting:stripe:1",
+    title: "Data Intern",
+    company: "Stripe",
+    source: { location: "Toronto", url: "https://stripe.com/jobs/search?gh_jid=1" },
+  };
+  const data = { version: 1 as const, roles: [old, role], evidence: [] };
+  const saved = savePersonal(loadPersonal(), data);
+  expect(saved.status).toBe("ok");
+  expect(loadPersonal().data).toEqual(data);
+  const unsafe = { ...role, source: { ...role.source, url: "javascript:alert(1)" } };
+  expect(savePersonal(loadPersonal(), { ...data, roles: [unsafe] }).status).toBe("invalid");
+  expect(loadPersonal().data).toEqual(data);
+});

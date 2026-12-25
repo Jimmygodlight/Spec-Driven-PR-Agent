@@ -1,35 +1,42 @@
 # Overlap
 
-**Which project would help with the most internships on your list?** Paste job descriptions, confirm the skills each one mentions, and get a project you can explain in an interview.
+[**Find internships**](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#discover) · [Plan a project](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#plan) · [Download the offline planner](https://github.com/Jimmygodlight/Spec-Driven-PR-Agent/blob/feat/overlap-first-project/docs/index.html)
 
-**[Open Overlap in your browser](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/)** · [Get the offline HTML](https://github.com/Jimmygodlight/Spec-Driven-PR-Agent/blob/feat/overlap-first-project/docs/index.html)
+Overlap helps you find internships and decide what to build for the ones you save. Start worldwide or jump to the United States, Australia, or both. No account required.
 
-No installation or account is required. For offline use, choose **Download raw file** on the HTML page, then open the saved `index.html` in a browser that allows local files.
+![Overlap’s search tools and internship listings](docs/discover.png)
 
-![Overlap recommends a 45-minute SQL checkout project and shows excerpts from three of four fictional internships.](docs/preview.png)
+## From a posting to a project
 
-## Try it in a minute
+1. In **Discover**, search by keyword or city. Use the **Worldwide** menu to choose a country. The U.S. and Australia buttons show counts across the full list. **Past 7 days** uses the publication date supplied by the employer.
+2. Check the excerpt and select **View posting** for full terms and the official application. **Save** opens an editable draft. Uncheck irrelevant skill mentions and confirm to add it to **My search**. The original link stays in **Internships** even if the listing leaves the feed.
+3. Open **Plan**. Overlap counts confirmed SQL, Python, Excel and React mentions once per role and suggests a project for the most common skill without an example. Break ties by time required, then alphabetically. You can also add a manual posting and record coursework you already did.
 
-1. In **Example**, open **View project**. Three of the four fictional internships mention SQL. The project includes nine checkout events, a question to investigate, and a way to check your answer.
-2. Close the brief and choose **I have an example**. Record something you did and how you checked it. Once SQL is covered, Python moves to the top.
-3. Switch to **My search** and select **Add internship**. Paste a posting and deselect any irrelevant mentions before saving.
+![Example project recommendation and the three postings that support it](docs/preview.png)
 
-Overlap checks for SQL, Python, Excel and React. It counts each confirmed skill once per role and breaks ties by project length, then skill name. The count tells you how often skills appear. It cannot predict whether you'll be hired.
+## How the weekly update works
 
-**Privacy.** The example resets on reload. My search saves to browser storage when available. The app never uploads postings or notes. Other people using your browser profile and other projects hosted on the same `jimmygodlight.github.io` origin can access that storage. Keep sensitive information out of the demo. Clearing site data can erase your entries. Local files, different browsers and the hosted version can have separate storage.
+A scheduled Codex agent checks public employer boards, reviews the results and publishes a snapshot on GitHub Pages. The collector uses Greenhouse, Ashby and SmartRecruiters. The browser filters the published file locally. Reload fetches the latest snapshot. The planner uses fixed, inspectable rules and never predicts hiring outcomes.
+
+- Coverage is limited to [the configured employers](src/boards.ts). A job may count in several countries. Unrecognized locations stay in Worldwide. Remote roles can have geographic restrictions.
+- Each update replaces the previous discovery list. Posted deadlines with exact timestamps are enforced in the browser. Employers can still close jobs early. Always confirm availability, eligibility and dates on the employer’s site.
+- Missing boards are flagged. After eight days the list shows a warning. At fourteen days it hides the old openings. Changes to the public list never delete saved roles.
+
+**Privacy.** Search terms, saved postings and notes stay in this browser. Other people using the same profile and other sites on the same GitHub Pages origin can access that storage. Avoid sensitive information. Clearing site data removes saved work. The fictional example resets on reload. For offline planning, choose **Download raw file** on the HTML page and open the downloaded file in a browser that allows it. Discovery requires the online site.
 
 ## Develop locally
 
-Use Node 24 and npm 11.
+Use Node 24.5 or newer in the 24.x series and npm 11.
 
 ```sh
 git clone --branch feat/overlap-first-project https://github.com/Jimmygodlight/Spec-Driven-PR-Agent.git
 cd Spec-Driven-PR-Agent
 npm ci
+npm run refresh
 npm run dev
 ```
 
-Open [localhost on port 5173](http://127.0.0.1:5173/). Run the checks and rebuild the downloadable page after code changes.
+Visit [localhost on port 5173](http://127.0.0.1:5173/). Refresh writes an ignored local snapshot used by Vite. Run the following checks after source changes.
 
 ```sh
 npm run lint
@@ -38,6 +45,6 @@ npm test
 npm run build:standalone
 ```
 
-The build writes the Vite site to `dist/` and a self-contained copy to `docs/index.html`. Commit the regenerated HTML alongside source changes. The packaging script embeds the fonts and dependency licenses. GitHub Pages serves a separate snapshot of `docs/` at the root of the `gh-pages` branch. Source edits alone leave the live site unchanged.
+The build writes the Vite site to `dist/` and a single-file planner to `docs/index.html`. The weekly task updates only `internships.json` on `gh-pages`. Source changes and public site releases are separate.
 
-[Architecture and data flow](specs/repo-map.md) · [Test evidence](specs/active-pr.md) · [Roadmap](specs/roadmap.md)
+[Architecture and refresh procedure](specs/repo-map.md) · [Verification](specs/active-pr.md) · [Roadmap](specs/roadmap.md)

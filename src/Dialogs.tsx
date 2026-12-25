@@ -1,3 +1,4 @@
+import { isJobUrl } from "./boards";
 import { ArrowRight, Download, X } from "lucide-react";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { CompanyMark } from "./Artwork";
@@ -14,7 +15,7 @@ import {
 import type { Change } from "./workspace";
 
 export type Panel =
-  | { type: "role"; role?: Role }
+  | { type: "role"; role?: Role; draft?: Role }
   | { type: "project" | "evidence"; skill: Skill }
   | { type: "sources"; skill: Skill; role: Role }
   | { type: "sources"; skill: Skill; roles: Role[]; role?: never }
@@ -108,18 +109,27 @@ function SubmitRow({
   );
 }
 
-function RoleForm({ role, close, update, demo }: Omit<Props, "panel"> & { role?: Role }) {
-  const [text, setText] = useState(role?.text ?? "");
-  const [chosen, setChosen] = useState(role?.skills ?? []);
+function RoleForm({
+  role,
+  draft,
+  close,
+  update,
+  demo,
+}: Omit<Props, "panel"> & { role?: Role; draft?: Role }) {
+  const initial = role ?? draft;
+  const [text, setText] = useState(initial?.text ?? "");
+  const [chosen, setChosen] = useState(initial?.skills ?? []);
   const [error, setError] = useState("");
   const detected = mentions(text);
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const error = update({
-      type: role ? "editRole" : "addRole",
+      ...(role
+        ? { type: "editRole" as const }
+        : { type: "addRole" as const, source: draft?.source }),
       id:
-        role?.id ??
+        initial?.id ??
         crypto.randomUUID?.() ??
         Array.from(crypto.getRandomValues(new Uint32Array(4))).join("-"),
       fields: {
@@ -134,18 +144,28 @@ function RoleForm({ role, close, update, demo }: Omit<Props, "panel"> & { role?:
   return (
     <form onSubmit={submit}>
       <p className="muted">
-        {!role
-          ? "This posting goes to My search, separate from the example."
-          : demo
-            ? "You’re editing a fictional example for this session."
-            : "Your posting stays in this browser."}
+        {draft
+          ? "Review this excerpt and the skills it mentions before saving to My search."
+          : !role
+            ? "This posting goes to My search, separate from the example."
+            : demo
+              ? "You’re editing a fictional example for this session."
+              : "Your posting stays in this browser."}
       </p>
+      {initial?.source && isJobUrl(initial.source.url) && (
+        <p className="note">
+          {initial.source.location} ·{" "}
+          <a href={initial.source.url} target="_blank" rel="noopener noreferrer">
+            Full posting ↗
+          </a>
+        </p>
+      )}
       <label htmlFor="company">Company</label>
       <input
         required
         id="company"
         name="company"
-        defaultValue={role?.company}
+        defaultValue={initial?.company}
         placeholder="Company name"
       />
       <label htmlFor="title">Internship title</label>
@@ -153,7 +173,7 @@ function RoleForm({ role, close, update, demo }: Omit<Props, "panel"> & { role?:
         required
         id="title"
         name="title"
-        defaultValue={role?.title}
+        defaultValue={initial?.title}
         placeholder="Product Analyst Intern"
       />
       <label htmlFor="text">Posting or requirements</label>
@@ -341,7 +361,7 @@ function Brief({ skill, open }: { skill: Skill; open: Open }) {
 function panelTitle(panel: Panel) {
   switch (panel.type) {
     case "role":
-      return panel.role ? "Edit internship" : "Add internship";
+      return panel.role ? "Edit internship" : panel.draft ? "Save to My search" : "Add internship";
     case "project":
       return projects[panel.skill].title;
     case "evidence":
@@ -389,7 +409,7 @@ export function Dialogs(props: Props) {
         </button>
       </div>
       <div className="inside">
-        {panel.type === "role" && <RoleForm {...props} role={panel.role} />}
+        {panel.type === "role" && <RoleForm {...props} role={panel.role} draft={panel.draft} />}
         {panel.type === "evidence" && <EvidenceForm {...props} skill={panel.skill} />}
         {panel.type === "project" && <Brief skill={panel.skill} open={open} />}
         {panel.type === "choose" && (
@@ -459,10 +479,15 @@ export function Dialogs(props: Props) {
         )}
         {panel.type === "how" && (
           <>
+            <p className="muted">
+              A weekly Codex task checks public employer boards. Discover shows short excerpts.
+              Follow the posting link for full requirements and current availability.
+            </p>
             <ol>
               <li>
-                <b>Save relevant roles.</b> Paste public internship descriptions. Confirm which
-                mentions of SQL, Python, Excel and React matter. You decide whether you qualify.
+                <b>Save relevant roles.</b> Browse Discover or paste public internship descriptions.
+                Confirm which mentions of SQL, Python, Excel and React matter. You decide whether
+                you qualify.
               </li>
               <li>
                 <b>Look for shared skills.</b> We count each internship once for each confirmed

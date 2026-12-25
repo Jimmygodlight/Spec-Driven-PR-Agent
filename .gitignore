@@ -8,3 +8,6 @@ coverage/
 *.log
 *.tsbuildinfo
 .DS_Store
+
+# Local copy for Vite. Weekly publication targets the Pages branch only.
+/public/internships.json*

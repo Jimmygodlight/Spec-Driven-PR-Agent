@@ -41,7 +41,7 @@ const hash = createHash("sha256").update(script.textContent).digest("base64");
 const policy = document.createElement("meta");
 policy.httpEquiv = "Content-Security-Policy";
 policy.content = "default-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline'; " +
-  `script-src 'sha256-${hash}'; connect-src 'none'; base-uri 'none'; form-action 'none'`;
+  `script-src 'sha256-${hash}'; connect-src 'self'; base-uri 'none'; form-action 'none'`;
 single("meta[charset]").after(policy);
 
 writeFileSync("docs/index.html", `${dom.serialize()}\n`);

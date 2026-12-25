@@ -58,6 +58,7 @@ export function useWorkspace() {
 
   return {
     data,
+    personalRoles: personal.roles,
     scope,
     setScope,
     change,
