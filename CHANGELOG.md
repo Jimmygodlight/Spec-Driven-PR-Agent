@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.1 · 27 December 2026
+
+- Keep the planner closed inside embedded pages. Flag unverified posting links before backup restore and preserve the associated roles and notes.
+- Validate complete JSON responses and verify the offline page, manifest and icons against the installed build. Reject unexpected public files during release.
+- Require a matching preflight review ID for every weekly publication. A changed candidate or Pages revision requires a new review.
+
 ## 0.3.0 · 27 December 2026
 
 - Search for related software roles with SWE, developer and programmer terms. Expanded Australian coverage through Employment Hero and more Prosple categories.

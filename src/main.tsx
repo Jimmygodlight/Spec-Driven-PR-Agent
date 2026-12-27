@@ -6,7 +6,12 @@ import App from "./App";
 import { Recovery } from "./Recovery";
 
 const root = document.getElementById("root");
-if (root)
+// GitHub Pages cannot set a frame-ancestors response header. Stop before
+// mounting any interactive UI or reading this device’s workspace in a frame.
+const embedded = window.self !== window.top;
+if (root && embedded) {
+  root.textContent = "Open Overlap in its own tab to use your private workspace.";
+} else if (root) {
   createRoot(root).render(
     <StrictMode>
       <Recovery>
@@ -14,9 +19,11 @@ if (root)
       </Recovery>
     </StrictMode>,
   );
+}
 
 // A local HTML file and the development server should never install a worker.
 if (
+  !embedded &&
   import.meta.env.PROD &&
   window.isSecureContext &&
   document.querySelector('link[rel="manifest"]') &&

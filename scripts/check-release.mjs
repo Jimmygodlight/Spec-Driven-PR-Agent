@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { lstatSync, readFileSync, readdirSync } from "node:fs";
+import { decodeSnapshot } from "./publish-feed.mjs";
 import { siteAddress } from "./site.mjs";
 import { dirname } from "node:path";
 
@@ -65,6 +66,15 @@ export function verifyPage(html, hosted) {
   }
   requireCheck(!expected.size, "Incomplete content security policy.");
   const page = html.replace(module[0], "").replace(policy[0], "").replace(style[0], "");
+  const referrer = /<meta name="referrer" content="no-referrer">/.exec(page);
+  const firstResource = html.search(/<(?:link|style|script)\b/i);
+  requireCheck(
+    referrer &&
+      (page.match(/<meta\b[^>]*\bname=["']?referrer\b/gi) || []).length === 1 &&
+      policy.index < firstResource &&
+      html.indexOf(referrer[0]) < firstResource,
+    "Require a single early no-referrer policy and an early CSP.",
+  );
   const links = new Map([["canonical", canonical]]);
   if (hosted) {
     links.set("manifest", "./app.webmanifest");
@@ -112,10 +122,13 @@ export function verifyBuild(read) {
   requireCheck(
     worker.includes("self.registration.scope") &&
       worker.includes("__OVERLAP_BUILD__") &&
+      worker.includes('"__OVERLAP_ASSETS__"') &&
       !/\bimportScripts\s*\(|https?:\/\//i.test(worker),
     "Unexpected worker source.",
   );
   const hash = createHash("sha256").update(html).update(manifest).update(worker);
+  const pin = (bytes) => createHash("sha256").update(bytes).digest("hex");
+  const pins = { "index.html": pin(html), "app.webmanifest": pin(manifest) };
   const icons = [
     ["overlap-192", 192, "any"],
     ["overlap-512", 512, "any"],
@@ -144,16 +157,24 @@ export function verifyBuild(read) {
       "Icon bytes or dimensions differ from the release assets.",
     );
     hash.update(bytes);
+    pins[path] = pin(bytes);
   }
   const key = hash.digest("hex").slice(0, 16);
   requireCheck(
-    read("dist/sw.js").toString() === worker.replaceAll("__OVERLAP_BUILD__", key),
+    read("dist/sw.js").toString() ===
+      worker
+        .replaceAll("__OVERLAP_BUILD__", key)
+        .replace('"__OVERLAP_ASSETS__"', JSON.stringify(pins)),
     "Worker does not match this build.",
   );
 }
 
 function git(args, input) {
-  return execFileSync("git", args, { input, stdio: "pipe", maxBuffer: 128 * 1024 * 1024 });
+  return execFileSync("git", args, {
+    input,
+    stdio: "pipe",
+    maxBuffer: 128 * 1024 * 1024,
+  });
 }
 
 function scanGit() {
@@ -182,7 +203,12 @@ function scanGit() {
     .split("\0")
     .filter(Boolean);
   for (const file of files) scan(regularFile(file), "project files");
-  return { commits: commits.length, objects: ids.size, index: staged.length, files: files.length };
+  return {
+    commits: commits.length,
+    objects: ids.size,
+    index: staged.length,
+    files: files.length,
+  };
 }
 
 function regularFile(file) {
@@ -196,6 +222,31 @@ function regularFile(file) {
   return readFileSync(path);
 }
 
+// Vite copies the entire public directory, including ignored files. Never
+// release an accidental backup, temp file, source map or development script.
+const publicPaths = [
+  /^dist\/(?:index\.html|preview\.png|sw\.js|app\.webmanifest)$/,
+  /^dist\/icons\/(?:overlap-192|overlap-512|overlap-maskable|apple-touch-icon)\.png$/,
+  /^dist\/assets\/index-[\w-]{8}\.(?:css|js)$/,
+  /^dist\/assets\/dm-sans-latin-(?:ext-)?wght-normal-[\w-]{8}\.woff2$/,
+];
+
+export function verifyOutputFile(path, bytes) {
+  if (path === "dist/internships.json") {
+    try {
+      decodeSnapshot(bytes);
+    } catch {
+      throw new ReleaseError("Invalid public snapshot.");
+    }
+  } else {
+    requireCheck(
+      publicPaths.some((pattern) => pattern.test(path)),
+      "Unexpected file in release.",
+    );
+  }
+  scan(bytes, "release output");
+}
+
 function scanOutput(dir) {
   requireCheck(lstatSync(dir).isDirectory(), "Expected a release directory.");
   let count = 0;
@@ -204,7 +255,7 @@ function scanOutput(dir) {
     requireCheck(item.name !== "node_modules" && !item.isSymbolicLink(), "Unexpected build entry.");
     if (item.isDirectory()) count += scanOutput(path);
     else {
-      scan(regularFile(path), "release output");
+      verifyOutputFile(path, regularFile(path));
       count++;
     }
   }
@@ -238,7 +289,10 @@ if (import.meta.main) {
     const artifacts = scanOutput("dist");
     scan(regularFile("docs/index.html"), "portable output");
     verifyBuild(regularFile);
-    console.log("Release checks passed", { ...coverage, artifacts: artifacts + 1 });
+    console.log("Release checks passed", {
+      ...coverage,
+      artifacts: artifacts + 1,
+    });
   } catch (error) {
     console.error(
       error instanceof ReleaseError ? error.message : "Could not validate release inputs.",

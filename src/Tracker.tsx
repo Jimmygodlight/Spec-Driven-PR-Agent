@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { CompanyMark } from "./Artwork";
-import { isJobUrl } from "./boards";
+import { savedPostingUrl } from "./boards";
 import type { Open } from "./Dialogs";
 import {
   eligibilityOptions,
@@ -202,6 +202,7 @@ function Application({ role, today, open, update }: Omit<TrackerProps, "roles"> 
   const [details, setDetails] = useState(false);
   const [error, setError] = useState("");
   const { stage, eligibility, deadline, notes } = trackingFor(role);
+  const postingUrl = savedPostingUrl(role);
   const save = (fields: Details) => update({ type: "trackRole", id: role.id, fields });
   return (
     <article className="tracked-role" aria-label={`${role.company} · ${role.title}`}>
@@ -257,10 +258,10 @@ function Application({ role, today, open, update }: Omit<TrackerProps, "roles"> 
         )}
       </div>
       <div className="track-links">
-        {role.source && isJobUrl(role.source.url) && (
+        {postingUrl && (
           <a
             className="posting-link tlink"
-            href={role.source.url}
+            href={postingUrl}
             target="_blank"
             rel="noopener noreferrer"
           >

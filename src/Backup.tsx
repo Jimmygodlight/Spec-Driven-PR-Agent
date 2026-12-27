@@ -1,5 +1,6 @@
 import { Download, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { savedPostingUrl } from "./boards";
 import type { Workspace } from "./model";
 import type { useWorkspace } from "./useWorkspace";
 import "./backup.css";
@@ -8,12 +9,16 @@ type Props = { workspace: ReturnType<typeof useWorkspace> };
 
 function summary(data: Workspace) {
   const count = (n: number, noun: string) => `${n} ${noun}${n === 1 ? "" : "s"}`;
+  const disabled = data.roles.filter((role) => role.source && !savedPostingUrl(role)).length;
   return [
     count(data.roles.length, "role"),
     count(data.evidence.length, "example"),
     count(data.profile?.length ?? 0, "skill"),
     ...(data.searches?.length
       ? [data.searches.length + (data.searches.length === 1 ? " saved search" : " saved searches")]
+      : []),
+    ...(disabled
+      ? [`${count(disabled, "posting link")} unavailable. Your roles and notes are kept.`]
       : []),
   ].join(" · ");
 }

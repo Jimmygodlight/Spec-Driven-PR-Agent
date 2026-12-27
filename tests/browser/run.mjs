@@ -11,6 +11,7 @@ const root = process.env.BUILD_DIR || "dist";
 const suites = [
   "discover",
   "student",
+  "security",
   "planner",
   "backup",
   "outages",

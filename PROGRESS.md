@@ -159,6 +159,12 @@ Searching Australia for “SWE internship in Sydney” found five openings at tw
 
 Students can save a search, return after a weekly update and review new matches. The alert stays in this browser. Three Australian postings had confirmed deadlines in the next seven days. We tested what happens when a role expires mid-review, when a board goes missing and when two tabs edit the same saved list. We also fixed a sort that dropped the new-match filter and a control whose accessible name differed from its visible label.
 
+## 27 December 2026 · Protecting saved work and weekly updates
+
+We tested recovery with a saved job whose link no longer matched its board. Overlap now keeps the notes, explains the missing link and leaves it inactive. All 572 links in the deployed feed passed the format checks. A site that embeds Overlap gets an instruction to open a separate tab. The embedded page never opens the planner.
+
+A damaged offline copy should never replace the last working build. We now verify each cached asset against the released bytes. We also tested changing a weekly job file after review. The publisher stops when the candidate or the deployed revision changes. The scheduled task has to review the new pair before trying again.
+
 ## What to check next
 
 - Check the first unattended refresh against the public snapshot and record missing sources.

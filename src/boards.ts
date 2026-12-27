@@ -217,6 +217,14 @@ export function isHeroUrl(url: string) {
   return /^https:\/\/employmenthero\.com\/jobs\/position\/[a-z0-9][a-z0-9-]{2,199}\/$/.test(url);
 }
 
+// A saved role can outlive its board. Keep old metadata readable, but only
+// offer a link when the same rules as the live feed accept this board and ID.
+export function savedPostingUrl(role: { id: string; source?: { url: string } }) {
+  if (!role.source) return;
+  const match = /^posting:([a-zA-Z0-9_-]{1,70}):([a-zA-Z0-9_-]{1,36})$/.exec(role.id);
+  if (match && matchesPosting(role.source.url, match[1], match[2])) return role.source.url;
+}
+
 export function isJobUrl(url: string): boolean {
   if (typeof url !== "string" || url.length > 2048) return false;
   if (isAustralianWtwLink(url) || isProspleUrl(url) || isHeroUrl(url)) return true;
@@ -230,7 +238,14 @@ export function isJobUrl(url: string): boolean {
 }
 
 function text(value: unknown, max: number): value is string {
-  return typeof value === "string" && !!value.trim() && value.length <= max;
+  // Preserve multilingual text and ordinary line breaks. Direction overrides
+  // and hidden controls can make the visible wording differ from the source.
+  return (
+    typeof value === "string" &&
+    value.length <= max &&
+    !!value.trim() &&
+    !/(?![\t\n\r])[\p{Cc}\u202a-\u202e\u2066-\u2069]/u.test(value)
+  );
 }
 
 function date(value: unknown): value is string {
@@ -246,6 +261,7 @@ export function parseFeed(input: unknown): Feed {
   const feed = input as Partial<Feed> | null;
   if (
     feed?.version !== 1 ||
+    Object.keys(feed).length !== 4 ||
     !date(feed.checkedAt) ||
     !Array.isArray(feed.boards) ||
     feed.boards.length > Object.keys(employers).length ||

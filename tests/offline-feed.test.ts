@@ -48,15 +48,114 @@ afterEach(() => {
 
 it("keeps only validated public data under the project path and makes no offline request", async () => {
   const { open, match, put } = storage();
-  request.mockResolvedValueOnce(Response.json({ ...feed, ignored: "discard this" }));
+  request.mockResolvedValueOnce(Response.json(feed));
   expect(await loadListings(signal, false, false)).toEqual({ feed, fallback: false });
   expect(open).toHaveBeenCalledWith("overlap-feed-v1:/Overlap/");
   expect(match).toHaveBeenCalledWith(key);
+  expect(request).toHaveBeenCalledWith(
+    "./internships.json",
+    expect.objectContaining({ mode: "same-origin", redirect: "error" }),
+  );
   expect(put).toHaveBeenCalledWith(key, expect.any(Response));
   expect(await put.mock.calls[0][1].clone().json()).toEqual(feed);
   expect(await loadListings(signal, false, true)).toEqual({ feed, fallback: true });
   expect(request).toHaveBeenCalledTimes(1);
 });
+
+it("accepts UTF-8 JSON with a charset even when a character spans chunks", async () => {
+  const sample = { ...feed, jobs: [{ ...feed.jobs[0], title: "Développeur" }] };
+  const bytes = new TextEncoder().encode(JSON.stringify(sample));
+  const split = bytes.indexOf(0xc3) + 1;
+  const body = new ReadableStream({
+    start(controller) {
+      controller.enqueue(bytes.slice(0, split));
+      controller.enqueue(bytes.slice(split));
+      controller.close();
+    },
+  });
+  const headers = { "Content-Type": 'Application/JSON; charset="UTF-8"' };
+  storage();
+  request.mockResolvedValueOnce(new Response(body, { headers }));
+  expect(await loadListings(signal, false, false)).toEqual({
+    feed: sample,
+    fallback: false,
+  });
+  expect(await loadListings(signal, false, true)).toEqual({
+    feed: sample,
+    fallback: true,
+  });
+});
+
+it("cancels a stream over 32 MiB even without a declared length", async () => {
+  const { put } = storage(Response.json(feed));
+  const chunk = new Uint8Array(1024 * 1024).fill(32);
+  const cancel = vi.fn();
+  let emitted = 0;
+  const body = new ReadableStream({
+    pull(controller) {
+      if (++emitted <= 36) controller.enqueue(chunk);
+      else controller.close();
+    },
+    cancel,
+  });
+  const headers = { "Content-Type": "application/json" };
+  request.mockResolvedValueOnce(new Response(body, { headers }));
+  expect(await loadListings(signal, true, false)).toEqual({ feed, fallback: true });
+  expect(cancel).toHaveBeenCalledOnce();
+  expect(put).not.toHaveBeenCalled();
+});
+
+it.each([
+  ["unexpected metadata", () => Response.json({ ...feed, ignored: "discard this" })],
+  ["a partial response", () => Response.json(feed, { status: 206 })],
+  [
+    "unexpected range metadata",
+    () => Response.json(feed, { headers: { "Content-Range": "bytes 0-2/5" } }),
+  ],
+  ["a redirect", () => Object.defineProperty(Response.json(feed), "redirected", { value: true })],
+  [
+    "a different endpoint",
+    () => Object.defineProperty(Response.json(feed), "url", { value: `${key}.old` }),
+  ],
+  ["a missing media type", () => new Response(new TextEncoder().encode(JSON.stringify(feed)))],
+  ["an unrelated media type", () => new Response(JSON.stringify(feed))],
+  [
+    "a conflicting charset",
+    () =>
+      Response.json(feed, {
+        headers: { "Content-Type": "application/json; charset=windows-1252" },
+      }),
+  ],
+  [
+    "invalid UTF-8 inside a job title",
+    () => {
+      const json = JSON.stringify(feed);
+      const bytes = new TextEncoder().encode(json);
+      bytes[json.indexOf("IT Intern")] = 0xff;
+      return new Response(bytes, {
+        headers: { "Content-Type": "application/json" },
+      });
+    },
+  ],
+] as const)(
+  "rejects %s from the network and cache without overwriting a valid list",
+  async (_case, invalid) => {
+    const { put } = storage(Response.json(feed));
+    request.mockResolvedValueOnce(invalid());
+    expect(await loadListings(signal, true, false)).toEqual({
+      feed,
+      fallback: true,
+    });
+    expect(put).not.toHaveBeenCalled();
+    vi.stubGlobal("caches", {
+      open: async () => ({ match: async () => invalid() }),
+    });
+    expect(await loadListings(signal, false, true)).toEqual({
+      feed: undefined,
+      fallback: true,
+    });
+  },
+);
 
 it.each([
   [

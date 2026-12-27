@@ -1,4 +1,4 @@
-import { isJobUrl } from "./boards";
+import { savedPostingUrl } from "./boards";
 import { ArrowRight, Download, X } from "lucide-react";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { CompanyMark } from "./Artwork";
@@ -133,6 +133,7 @@ function RoleForm({
   demo,
 }: Omit<Props, "panel"> & { role?: Role; draft?: Role }) {
   const initial = role ?? draft;
+  const postingUrl = initial && savedPostingUrl(initial);
   const [text, setText] = useState(initial?.text ?? "");
   const [chosen, setChosen] = useState(initial?.skills ?? []);
   const [error, setError] = useState("");
@@ -173,12 +174,16 @@ function RoleForm({
               ? "You’re editing a fictional example for this session."
               : "Your posting stays in this browser."}
       </p>
-      {initial?.source && isJobUrl(initial.source.url) && (
+      {initial?.source && (
         <p className="note">
           {initial.source.location} ·{" "}
-          <a href={initial.source.url} target="_blank" rel="noopener noreferrer">
-            Full posting ↗
-          </a>
+          {postingUrl ? (
+            <a href={postingUrl} target="_blank" rel="noopener noreferrer">
+              Full posting ↗
+            </a>
+          ) : (
+            "Posting link unavailable. Check the employer’s careers page."
+          )}
         </p>
       )}
       <label htmlFor="company">Company</label>

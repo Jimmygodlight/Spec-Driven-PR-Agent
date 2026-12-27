@@ -78,10 +78,26 @@ writeFileSync("dist/index.html", html);
 const manifest = read("dist/app.webmanifest");
 const worker = read("dist/sw.js");
 const build = createHash("sha256").update(html).update(manifest).update(worker);
+const assetNames = [
+  "index.html",
+  "app.webmanifest",
+  ...JSON.parse(manifest).icons.map(({ src }) => src.slice(2)),
+  "icons/apple-touch-icon.png",
+];
+const pins = Object.fromEntries(
+  assetNames.map((name) => [
+    name,
+    createHash("sha256")
+      .update(readFileSync(`dist/${name}`))
+      .digest("hex"),
+  ]),
+);
 for (const { src } of JSON.parse(manifest).icons) build.update(readFileSync(`dist/${src}`));
 build.update(readFileSync("dist/icons/apple-touch-icon.png"));
 if (!worker.includes("__OVERLAP_BUILD__")) throw new Error("Expected a service worker version");
 writeFileSync(
   "dist/sw.js",
-  worker.replaceAll("__OVERLAP_BUILD__", build.digest("hex").slice(0, 16)),
+  worker
+    .replaceAll("__OVERLAP_BUILD__", build.digest("hex").slice(0, 16))
+    .replace('"__OVERLAP_ASSETS__"', JSON.stringify(pins)),
 );

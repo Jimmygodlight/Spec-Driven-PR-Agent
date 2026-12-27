@@ -144,6 +144,19 @@ it("rejects a malformed or future posting instead of exposing unverified URLs", 
     expect(() => parseFeed({ ...feed, jobs: [{ ...valid, ...override }] })).toThrow();
   }
 });
+it("accepts only public feed fields and rejects deceptive display controls", () => {
+  const valid = job("1", "Montréal • Sydney");
+  expect(parseFeed({ ...feed, jobs: [valid] }).jobs).toEqual([valid]);
+  expect(() => parseFeed({ ...feed, notes: "private" })).toThrow();
+  for (const field of ["title", "location", "excerpt"]) {
+    for (const mark of ["\u0000", "\u202e", "\u2067", "\u007f"]) {
+      expect(() =>
+        parseFeed({ ...feed, jobs: [{ ...valid, [field]: `Public${mark} listing` }] }),
+      ).toThrow();
+    }
+  }
+});
+
 it("distinguishes city variants and preserves the source and local deadline on save", ({
   onTestFinished,
 }) => {

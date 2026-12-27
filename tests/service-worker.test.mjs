@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash, webcrypto } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { runInNewContext } from "node:vm";
@@ -14,7 +15,13 @@ const html = (version) =>
 function worker(version = "v1", stores = new Map()) {
   const listeners = {};
   const calls = [];
-  const state = { online: true, release: version, writes: true, waiting: true, claimed: false };
+  const state = {
+    online: true,
+    release: version,
+    writes: true,
+    waiting: true,
+    claimed: false,
+  };
   const caches = {
     async open(key) {
       if (!stores.has(key)) stores.set(key, new Map());
@@ -60,7 +67,28 @@ function worker(version = "v1", stores = new Map()) {
       },
     },
   };
-  runInNewContext(script.replace("__OVERLAP_BUILD__", version), {
+  const approved = {
+    "index.html": html(version),
+    "app.webmanifest": JSON.stringify({ start_url: "./" }),
+    ...Object.fromEntries(
+      ["overlap-192", "overlap-512", "overlap-maskable", "apple-touch-icon"].map((name) => [
+        `icons/${name}.png`,
+        "PNG",
+      ]),
+    ),
+  };
+  const pins = Object.fromEntries(
+    Object.entries(approved).map(([file, body]) => [
+      file,
+      createHash("sha256").update(body).digest("hex"),
+    ]),
+  );
+  const program = script
+    .replace("__OVERLAP_BUILD__", version)
+    .replace('"__OVERLAP_ASSETS__"', JSON.stringify(pins));
+  runInNewContext(program, {
+    crypto: webcrypto,
+    TextDecoder,
     self,
     URL,
     Response,
@@ -137,26 +165,32 @@ test("ignores other projects, query data, external applications, job feed and no
   assert.equal(w.stores.size, 0);
 });
 
-test("updates on a healthy response, keeps the last shell through failures and honors online reads without quota", async () => {
+test("an online rollout does not overwrite the approved offline shell until its own worker installs", async () => {
   const w = worker();
   await w.install();
   w.state.release = "v2";
   assert.equal(await (await w.request(scope)).text(), html("v2"));
   for (const override of [
     new Response("Maintenance", { status: 503 }),
-    new Response(html("invalid"), { headers: { "Content-Type": "text/plain" } }),
-    new Response("<html>Sign in</html>", { headers: { "Content-Type": "text/html" } }),
-    new Response(html("broken").slice(0, -10), { headers: { "Content-Type": "text/html" } }),
+    new Response(html("invalid"), {
+      headers: { "Content-Type": "text/plain" },
+    }),
+    new Response("<html>Sign in</html>", {
+      headers: { "Content-Type": "text/html" },
+    }),
+    new Response(html("broken").slice(0, -10), {
+      headers: { "Content-Type": "text/html" },
+    }),
   ]) {
     w.state.override = override;
-    assert.equal(await (await w.request(scope)).text(), html("v2"));
+    assert.equal(await (await w.request(scope)).text(), html("v1"));
   }
   w.state.override = null;
   w.state.writes = false;
   w.state.release = "v3";
   assert.equal(await (await w.request(index)).text(), html("v3"));
   w.state.online = false;
-  assert.equal(await (await w.request(scope)).text(), html("v2"));
+  assert.equal(await (await w.request(scope)).text(), html("v1"));
 });
 
 test("a failed build cannot replace the previous shell and activation cleans only its own scope", async () => {
@@ -180,4 +214,42 @@ test("a failed build cannot replace the previous shell and activation cleans onl
   assert.equal(next.stores.size, 3);
   next.state.online = false;
   assert.equal(await (await next.request(index)).text(), html("v2"));
+});
+
+test("a different build or an oversized document cannot be installed under this worker", async () => {
+  const w = worker();
+  w.state.release = "different";
+  await assert.rejects(w.install());
+  assert.equal(w.stores.size, 0);
+  w.state.override = new Response(html("a".repeat(2 * 1024 * 1024)), {
+    headers: { "Content-Type": "text/html" },
+  });
+  await assert.rejects(w.install(), /large/);
+  assert.equal(w.stores.size, 0);
+});
+
+test("offline reads verify cached bytes, response types and status before use", async () => {
+  const w = worker();
+  await w.install();
+  w.state.online = false;
+  const [cache] = w.stores.values();
+  for (const [url, body, mime, status] of [
+    [index, html("wrong release"), "text/html", 200],
+    [index, html("v1"), "text/plain", 200],
+    [index, html("v1"), "text/html", 206],
+    [manifest, '{"start_url":"./other"}', "application/json", 200],
+    [icon, "OTHER", "image/png", 200],
+  ]) {
+    cache.set(url, new Response(body, { status, headers: { "Content-Type": mime } }));
+    assert.equal((await w.request(url)).type, "error");
+  }
+  cache.set(
+    index,
+    new Response(html("v1"), {
+      headers: { "Content-Type": "text/html", Refresh: "1" },
+    }),
+  );
+  const clean = await w.request(index);
+  assert.equal(await clean.text(), html("v1"));
+  assert.equal(clean.headers.has("Refresh"), false);
 });

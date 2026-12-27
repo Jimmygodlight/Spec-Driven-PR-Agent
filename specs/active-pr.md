@@ -6,6 +6,8 @@
 
 Help students find actual internships on public employer boards and use the existing private planner. A scheduled Codex agent runs the collector, audits the public results, and publishes only the validated data file on the existing Pages branch. The planner stays deterministic. No student records are needed to discover openings.
 
+The current release 0.3.1 focuses on defensive checks for untrusted content, local recovery, browser isolation and publication. Preserve current users, the published job data and the weekly timetable. No changes to accounts or DNS.
+
 ## Acceptance Criteria
 
 - [x] AC1. Fetch public Greenhouse, Ashby and SmartRecruiters board APIs. Identify internships and co-ops, exclude obvious staff roles, expired deadlines, unlisted and malformed entries. Preserve distinct employer identifiers, dates, locations, brief plain-text excerpts and trustworthy application links. No inferred requirements or invented dates.
@@ -70,11 +72,20 @@ Help students find actual internships on public employer boards and use the exis
 - [x] AC36. Improve site branding, share previews and support a configurable canonical HTTPS origin. Keep the current address active until the owner chooses a domain. Verify a custom root in an isolated build. No domain purchases, DNS, registration or hosting changes.
 - [x] AC37. Repeat tests with fixtures, actual data, mobile and desktop browsers and failed services. Verify the production build, document results and release on existing source and Pages branches.
 
+### Security and guardrails · 0.3.1
+
+- [x] AC38. Verify job source links against board and ID on restore and before display. Preserve prior legitimate workspaces and give clear recovery guidance. Keep user evidence separate from job source links.
+- [x] AC39. Keep personal data, feed loading and worker setup out of frames. Verify privacy, CSP and resource boundaries in the packaged website and portable planner. Validate any network and cached data before use.
+- [x] AC40. Make the scheduled publisher require the exact reviewed snapshot. Enforce publication limits and strict input, block changed data or baseline, and keep dry runs read-only. Keep the weekly task pinned to the reviewed source with the same schedule and limited authority.
+- [x] AC41. Check dependencies, leaked secrets, release artifacts, offline and browser flows. Document remaining limits and publish only reviewed changes to existing source and Pages branches.
+
 ## Target Files
 
 The architect maintains the three current specs plus `specs/planner.md`. Original workflow files and skills stay unchanged.
 
 ### Production Files
+
+Security work may update `src/main.tsx`, `src/storage.ts`, `src/model.ts`, `src/workspace.ts`, `src/useWorkspace.ts`, `src/boards.ts`, `src/Backup.tsx`, `src/Tracker.tsx`, `src/Views.tsx`, `src/Dialogs.tsx`, `src/offlineFeed.ts`, `public/sw.js`, `index.html`, `scripts/publish-feed.mjs`, `scripts/standalone.mjs`, `scripts/check-release.mjs`, `package.json`, `package-lock.json`, `docs/index.html`, `SECURITY.md`, `README.md`, `CHANGELOG.md`, `PROGRESS.md`. The public deployment may replace the verified HTML and matching worker. No applications, user records or listing changes.
 
 For 0.3.0 also allow `src/eligibility.ts`, `scripts/au-extra.mjs`, `src/savedSearches.ts`, `src/Watchlist.tsx`, `src/watch.css`, `scripts/site.mjs`, `public/preview.png`, and a reviewed `internships.json`, preview and icons on the Pages branch. Preserve the earlier snapshot until publication gates pass.
 
@@ -134,6 +145,8 @@ Additional release targets: `package-lock.json`, `SECURITY.md`, `CHANGELOG.md`, 
 
 ### Test Files
 
+Security checks cover `tests/storage.test.ts`, `tests/workspace.test.ts`, `tests/architecture.test.ts`, `tests/track.test.tsx`, `tests/security.test.ts`, `tests/feed.test.ts`, `tests/offline-feed.test.ts`, `tests/service-worker.test.mjs`, `tests/release.test.mjs`, `tests/publish-feed.test.mjs`, `tests/browser/{backup,platform,run,security}.mjs`.
+
 - `tests/eligibility.test.ts`, `tests/au-extra.test.mjs`, `tests/savedSearches.test.ts`, `tests/student.test.tsx`, `tests/browser/student.mjs`, `tests/site.test.mjs`
 
 - `tests/browser/{run,discover,planner,platform,fixtures,performance,accessibility,outages,backup}.mjs` and `tests/release.test.mjs`
@@ -168,6 +181,8 @@ Additional release targets: `package-lock.json`, `SECURITY.md`, `CHANGELOG.md`, 
 Accounts, paid API calls, credentials in the app, scraping private content, emailing employers, automatic applications, remote storage of personal data, generating fake jobs or modifying workflow code. The sole visitor-facing documentation change on the default branch is updating the existing `README.md` preview and search instructions. No claim of complete coverage or second-by-second status.
 
 ## Findings
+
+- AC38–41. The backup validator checks HTTPS independently of the job board. The entry point starts the app in frames. The publisher re-reads the candidate and live branch at publication without binding those reads to the preflight review.
 
 - AC28–30. The site already works in a browser. Install app occupies a prominent header slot and the logo goes to Plan. The Australian feed returns zero for “software internship” but eight using the equivalent type tab, and short terms such as AI match inside ordinary words.
 
@@ -271,3 +286,10 @@ Source `1087668` stores v1 roles and evidence. The public list already supplies 
 - Lint, type checks, dependency audit, release validation, 243 unit tests, 107 Node checks and 48 component tests passed. Chromium recorded 181 passing browser checks, 17 accessibility scans and four screens at five widths. Verified performance, offline recovery, stale and invalid data, storage errors, two-tab conflicts and 5,000 listings.
 - Fixed a sort change dropping the new-match restriction and an inaccessible label, then repeated the affected checks and full verification. Repeated the nine student journeys in Chromium, Firefox and WebKit. Ran real-data search, quoting, deadlines, saving, review, reload and backup restore at 320, 390, 1024 and 1440 pixels.
 - Built and validated a separate example HTTPS domain, checked the planner link and share metadata, then rebuilt for the existing Pages address. No custom domain is configured.
+
+### 0.3.1 verification · 27 December 2026
+
+- `npm audit --audit-level=low` reported zero known vulnerabilities. `npm run verify` passed lint, type checking, 255 unit tests, 116 dependency-free Node tests, 54 component tests, the packaged build and the release scan. The browser ledger recorded 184 passes, with 17 accessibility scans, four screens at five widths and desktop and phone timing checks.
+- New regression tests initially failed on the previous implementation. They now cover unavailable posting links, embedded startup, misleading display controls, partial or invalid UTF-8 responses, unexpected release files, offline cache integrity and changes between review and publication. Repeated `node tests/browser/run.mjs security backup` with WebKit and Firefox. All ten checks passed in each engine.
+- Confirmed all 572 currently deployed links match the accepted board and URL rules. An upgrade from the previous Pages release preserved a saved role and a new saved search through an offline reload. Other tabs on the same origin can still access browser storage.
+- The publisher refused a replay of the existing snapshot. A separate `node --use-env-proxy --use-system-ca scripts/refresh.mjs` run checked 72 of 72 boards. `node scripts/publish-feed.mjs` accepted the newer candidate with 572 roles, no additions or removals, and produced a review ID. Publication tests used synthetic inputs. The security deployment preserves the previous listing file byte for byte.

@@ -1,12 +1,23 @@
 import { type Feed, parseFeed } from "./boards";
 
-async function validated(response: Response | undefined): Promise<Feed | undefined> {
-  if (!response?.ok) return;
+const jsonType = /^application\/json(?:\s*;\s*charset\s*=\s*(?:utf-?8|"utf-?8"))?$/i;
+
+async function validated(response: Response | undefined, key: string): Promise<Feed | undefined> {
+  if (!response) return;
   try {
     // The schema caps the job count. Bound bytes before decoding as well,
     // including compressed, chunked and cached responses with no length.
     const limit = 32 * 1024 * 1024;
-    if (!response.body || Number(response.headers.get("content-length")) > limit) {
+    if (
+      response.status !== 200 ||
+      response.redirected ||
+      // Synthetic responses written with Response.json have an empty URL.
+      (response.url && response.url !== key) ||
+      !jsonType.test(response.headers.get("content-type") ?? "") ||
+      response.headers.has("content-range") ||
+      !response.body ||
+      Number(response.headers.get("content-length")) > limit
+    ) {
       void response.body?.cancel().catch(() => {});
       return;
     }
@@ -20,7 +31,8 @@ async function validated(response: Response | undefined): Promise<Feed | undefin
         },
       }),
     );
-    const feed = parseFeed(await new Response(bounded).json());
+    const buffer = await new Response(bounded).arrayBuffer();
+    const feed = parseFeed(JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(buffer)));
     if (Date.parse(feed.checkedAt) <= Date.now() + 3_600_000) return feed;
   } catch {
     // A corrupt cache entry or invalid download must never become a trusted list.
@@ -31,6 +43,7 @@ export async function loadListings(signal: AbortSignal, reload: boolean, offline
   const scope = new URL("./", window.location.href);
   if (scope.protocol === "file:") return { feed: undefined, fallback: true };
   const path = "./internships.json";
+  const key = new URL(path, scope).href;
   let live: Feed | undefined;
   if (!offline) {
     try {
@@ -38,10 +51,12 @@ export async function loadListings(signal: AbortSignal, reload: boolean, offline
         await fetch(path, {
           cache: reload ? "reload" : "no-cache",
           credentials: "omit",
+          mode: "same-origin",
           redirect: "error",
           referrerPolicy: "no-referrer",
           signal,
         }),
+        key,
       );
     } catch {
       // A network error or timeout still permits an offline read.
@@ -49,11 +64,10 @@ export async function loadListings(signal: AbortSignal, reload: boolean, offline
   }
 
   const name = `overlap-feed-v1:${scope.pathname}`;
-  const key = new URL(path, scope).href;
   const storage = new AbortController();
   async function reconcile() {
     const cache = await caches.open(name);
-    const saved = await validated(await cache.match(key));
+    const saved = await validated(await cache.match(key), key);
     if (saved && (!live || saved.checkedAt > live.checkedAt)) {
       return { feed: saved, fallback: true };
     }

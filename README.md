@@ -32,7 +32,7 @@ Open [Australia](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#discover/
 
 ## Back up or move your work
 
-Open **My roles → My search → Backup**. Choose **Download backup** to save your personal records as a plain JSON file. Keep this file private. It includes your saved searches, notes and work links. On a new browser with an empty personal list, open **Backup**, choose your file, review the counts and confirm. Overlap checks the file locally. Restore never merges or replaces an existing list. Backups are limited to 8 MiB.
+Open **My roles → My search → Backup**. Choose **Download backup** to save your personal records as a plain JSON file. Keep this file private. It includes your saved searches, notes and work links. On a new browser with an empty personal list, open **Backup**, choose your file, review the counts and confirm. Overlap checks the file locally. If an old posting link cannot be verified, the restore preview flags it. You can keep the role and notes without activating the link. Verify your own evidence links separately. Restore never merges or replaces an existing list. Backups are limited to 8 MiB.
 
 ## Find more relevant roles
 
@@ -53,6 +53,10 @@ A scheduled Codex agent checks public employer boards, reviews the results and p
 - Missing boards are flagged. After eight days the list shows a warning. At fourteen days it hides the old openings. Changes to the public list never delete saved roles.
 
 **Privacy.** Résumé scanning uses local keyword rules. Overlap clears the pasted text after scanning and stores only the skill names you confirm. Only explicitly saved searches store their filters and previously matched posting IDs in this browser. Saved postings, application history, notes and evidence stay in this browser. Other people using the same profile and other sites on the same GitHub Pages origin can access that storage. Avoid sensitive information. Clearing site data removes saved work. The fictional example resets on reload. For offline planning, choose **Download raw file** on the HTML page and open the downloaded file in a browser that allows it. The separate HTML download is a planner only. Use the installed app to search cached listings.
+
+## Safe browsing
+
+Open Overlap directly in a browser tab. When another page embeds the site, the planner stays closed. Saved records and downloaded backups are unencrypted. Keep backups private and avoid entering identity documents, passwords or payment details. Check that a posting belongs to the employer before sharing information or applying. [Read the security and recovery guidance](SECURITY.md).
 
 ## Optional offline access
 
@@ -86,7 +90,7 @@ npm run verify
 
 Use a full Git clone for the history scan. Verification runs lint, type checks, unit and integration tests, the production build, release scan and isolated browser journeys. The browser tests serve disposable fixtures on loopback, intercept outgoing posting links and never publish. A live refresh is unnecessary for tests. To save per-control results, run `LEDGER=/tmp/controls.json npm run test:browser` after building. With additional Playwright engines installed, use `BROWSER=firefox node tests/browser/run.mjs discover student planner backup platform` or substitute `webkit`. The timing suite needs Chromium. Local timing numbers do not measure real users.
 
-The build packages the installable app in `dist/` and a single-file planner in `docs/index.html`. Use `npm run preview` to check the installable build on localhost. The development server skips service worker registration. The weekly task updates only `internships.json` on `gh-pages`. Source changes and public site releases are separate.
+The build packages the installable app in `dist/` and a single-file planner in `docs/index.html`. Use `npm run preview` to check the installable build on localhost. The development server skips service worker registration. The weekly task updates only `internships.json` on `gh-pages`. The [publication procedure](SECURITY.md#weekly-publication) checks that the file and deployed revision still match the reviewed pair. Source changes and public site releases are separate.
 
 ## Use your own domain
 

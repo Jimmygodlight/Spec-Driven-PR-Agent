@@ -103,3 +103,72 @@ it("keeps example stages separate from a student's work", async () => {
   expect(screen.getByDisplayValue("Saved")).toBeTruthy();
   expect(localStorage.getItem(key)).toBe(saved);
 });
+
+const stripeLink = "https://stripe.com/jobs/search?gh_jid=1";
+
+it("keeps an approved posting link usable in the tracker and editor", async () => {
+  const user = userEvent.setup();
+  start([{ ...role, id: "posting:stripe:1", source: { url: stripeLink, location: "Sydney" } }]);
+  const link = screen.getByRole("link", { name: /Original posting/ });
+  expect(link.getAttribute("href")).toBe(stripeLink);
+  expect(link.getAttribute("rel")).toBe("noopener noreferrer");
+  await user.click(button("Edit"));
+  expect(screen.getByRole("link", { name: /Full posting/ }).getAttribute("href")).toBe(stripeLink);
+});
+
+it.each(["posting:stripe:2", "posting:figma:1", "manual", "posting:stripe:1:other"])(
+  "disables unrelated posting links for %s without changing saved metadata",
+  async (id) => {
+    const user = userEvent.setup();
+    start([{ ...role, id, source: { url: stripeLink, location: "Sydney" } }]);
+    const original = localStorage.getItem(key);
+    expect(screen.getByText("Sydney")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /Original posting/ })).toBeNull();
+    await user.click(button("Edit"));
+    expect(screen.queryByRole("link", { name: /Full posting/ })).toBeNull();
+    expect(screen.getByText(/posting link unavailable/i)).toBeTruthy();
+    expect(localStorage.getItem(key)).toBe(original);
+  },
+);
+
+it("warns before restoring an unverified posting link and keeps notes and personal evidence", async () => {
+  const user = userEvent.setup();
+  render(<App />);
+  await user.click(button("My search"));
+  await user.click(button("Backup"));
+  const data = {
+    version: 2,
+    roles: [
+      {
+        ...role,
+        id: "posting:stripe:2",
+        source: { url: stripeLink, location: "Sydney" },
+        tracking: {
+          stage: "Saved",
+          deadline: "",
+          eligibility: "Consider",
+          notes: "Ask about placement dates",
+          history: [],
+        },
+      },
+    ],
+    profile: [],
+    evidence: [
+      { skill: "SQL", did: "Report", check: "Count", ai: "", url: "https://example.org/work" },
+    ],
+  };
+  const bytes = new TextEncoder().encode(JSON.stringify(data));
+  const file = { name: "backup.json", size: bytes.length, arrayBuffer: async () => bytes.buffer };
+  fireEvent.change(screen.getByLabelText("Backup file"), { target: { files: [file] } });
+  await screen.findByRole("button", { name: "Confirm restore" });
+  expect(screen.getByText(/posting link unavailable/i)).toBeTruthy();
+  expect(localStorage.getItem(key)).toBeNull();
+  await user.click(button("Confirm restore"));
+  await user.click(button("Done"));
+  expect(screen.getByText("Ask about placement dates")).toBeTruthy();
+  expect(screen.queryByRole("link", { name: /Original posting/ })).toBeNull();
+  await user.click(button("Evidence"));
+  const sample = screen.getByRole("link", { name: /Open work sample/ });
+  expect(sample.getAttribute("href")).toBe(data.evidence[0].url);
+  expect(sample.getAttribute("rel")).toBe("noopener noreferrer");
+});

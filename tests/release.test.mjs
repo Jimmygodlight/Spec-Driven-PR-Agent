@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { test } from "node:test";
 import { siteAddress } from "../scripts/site.mjs";
-import { hasSecret, verifyPage, verifyBuild } from "../scripts/check-release.mjs";
+import { hasSecret, verifyPage, verifyBuild, verifyOutputFile } from "../scripts/check-release.mjs";
 
 test("release scanner flags credential shapes without printing matching contents", () => {
   const value = "J".repeat(36);
@@ -38,7 +38,7 @@ function page(hosted, style = "body{color:black}", script = inline) {
   const links = hosted
     ? `<link rel="canonical" href="${siteAddress()}"><link rel="manifest" href="./app.webmanifest"><link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">`
     : "";
-  return `<html><head><meta http-equiv="Content-Security-Policy" content="${directives.join("; ")}">${links}<style>${style}</style></head><body><script type="module">${script}</script></body></html>`;
+  return `<html><head><meta http-equiv="Content-Security-Policy" content="${directives.join("; ")}"><meta name="referrer" content="no-referrer">${links}<style>${style}</style></head><body><script type="module">${script}</script></body></html>`;
 }
 
 test("release policy detects changed bundle bytes, relaxed CSP and unexpected resource loads", () => {
@@ -47,6 +47,9 @@ test("release policy detects changed bundle bytes, relaxed CSP and unexpected re
     verifyPage(html, hosted);
     for (const invalid of [
       html.replace("fixture", "different"),
+      html.replace("no-referrer", "unsafe-url"),
+      html.replace("</head>", '<meta name="referrer" content="origin"></head>'),
+      html.replace("<head>", '<head><link rel="icon" href="data:image/svg+xml,early">'),
       html.replace("script-src ", "script-src 'unsafe-inline' "),
       html.replace("default-src 'none'", "default-src https:"),
       html.replace("connect-src", "connect-src https:; connect-src"),
@@ -79,8 +82,18 @@ function fixture() {
     ["docs/index.html", Buffer.from(page(false))],
   ]);
   const icons = [
-    { src: "./icons/overlap-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
-    { src: "./icons/overlap-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+    {
+      src: "./icons/overlap-192.png",
+      sizes: "192x192",
+      type: "image/png",
+      purpose: "any",
+    },
+    {
+      src: "./icons/overlap-512.png",
+      sizes: "512x512",
+      type: "image/png",
+      purpose: "any",
+    },
     {
       src: "./icons/overlap-maskable.png",
       sizes: "512x512",
@@ -97,7 +110,8 @@ function fixture() {
       url: `./#${route}`,
     })),
   });
-  const source = "const scope = self.registration.scope; const name = '__OVERLAP_BUILD__';";
+  const source =
+    "const scope = self.registration.scope; const name = '__OVERLAP_BUILD__'; const pins = \"__OVERLAP_ASSETS__\";";
   const hash = createHash("sha256").update(html).update(manifest).update(source);
   for (const icon of [...icons, { src: "./icons/apple-touch-icon.png", sizes: "180x180" }]) {
     const png = Buffer.alloc(64);
@@ -111,9 +125,24 @@ function fixture() {
   }
   for (const dir of ["dist", "public"]) files.set(`${dir}/app.webmanifest`, Buffer.from(manifest));
   files.set("public/sw.js", Buffer.from(source));
+  const pinned = {};
+  for (const name of [
+    "index.html",
+    "app.webmanifest",
+    ...icons.map((icon) => icon.src.slice(2)),
+    "icons/apple-touch-icon.png",
+  ]) {
+    pinned[name] = createHash("sha256")
+      .update(files.get(`dist/${name}`))
+      .digest("hex");
+  }
   files.set(
     "dist/sw.js",
-    Buffer.from(source.replace("__OVERLAP_BUILD__", hash.digest("hex").slice(0, 16))),
+    Buffer.from(
+      source
+        .replace("__OVERLAP_BUILD__", hash.digest("hex").slice(0, 16))
+        .replace('"__OVERLAP_ASSETS__"', JSON.stringify(pinned)),
+    ),
   );
   return files;
 }
@@ -152,4 +181,55 @@ test("matching source and dist still require project-relative routes and scoped 
     () => verifyBuild(readWith("sw.js", "self.registration.scope", "self.origin")),
     /worker source/,
   );
+});
+
+test("release only accepts intended public files and a complete collector snapshot", () => {
+  for (const name of [
+    "dist/backup.json",
+    "dist/.env",
+    "dist/assets/index-12345678.js.map",
+    "dist/assets/debug.js",
+    "dist/icons/notes.txt",
+    "dist/internships.json.partial",
+  ]) {
+    assert.throws(() => verifyOutputFile(name, Buffer.from("personal notes")), /Unexpected/);
+  }
+  for (const name of [
+    "dist/index.html",
+    "dist/app.webmanifest",
+    "dist/sw.js",
+    "dist/icons/apple-touch-icon.png",
+    "dist/assets/index-1Aa_2Bb-.css",
+    "dist/assets/dm-sans-latin-ext-wght-normal-12345678.woff2",
+  ]) {
+    verifyOutputFile(name, Buffer.from("fixture"));
+  }
+  const file = "dist/internships.json";
+  const feed = {
+    version: 1,
+    checkedAt: "2026-12-27T08:00:00.000Z",
+    boards: ["stripe"],
+    jobs: [
+      {
+        id: "123",
+        board: "stripe",
+        company: "Stripe",
+        title: "Data Intern",
+        location: "Sydney",
+        url: "https://stripe.com/jobs/search?gh_jid=123",
+        publishedAt: null,
+        deadline: null,
+        excerpt: "Business intelligence team.",
+      },
+    ],
+  };
+  const serialized = Buffer.from(`${JSON.stringify(feed)}\n`);
+  verifyOutputFile(file, serialized);
+  for (const bad of [
+    Buffer.from("not a feed"),
+    Buffer.from(JSON.stringify({ ...feed, notes: "private" })),
+    Buffer.from(serialized.toString().replace('"version":1', '"version":1,"version":1')),
+  ]) {
+    assert.throws(() => verifyOutputFile(file, bad), /Invalid public snapshot/);
+  }
 });
