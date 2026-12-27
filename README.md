@@ -1,0 +1,25 @@
+# Overlap
+
+**[Try Overlap in your browser →](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#discover)** · [Australian roles](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#discover/australia) · [Open the planner](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#plan)
+
+Find IT internships and graduate jobs, track applications and pick a portfolio project based on the skills your favourite roles have in common. Built for uni students and graduates looking in Australia, the U.S. and worldwide.
+
+**No sign-up or installation required.** Select the preview to browse Australian openings.
+
+[![Open Overlap’s Australian job search with skill filters, application links and numbered results](https://raw.githubusercontent.com/Jimmygodlight/Spec-Driven-PR-Agent/7672ff0305937e343173d1c9e2b804ed0e851a9a/docs/discover.png)](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#discover/australia)
+
+## Try it in a minute
+
+1. In **Discover**, select a skill like Python. Open **Quick review** and save a few roles that interest you.
+2. In **Plan**, see which skills those roles share and choose a project to practise one. You can also explore the fictional example before saving anything.
+3. In **My roles**, track deadlines, applications and interviews. Add a project to **Evidence** when you have something to show.
+
+Listings update weekly. Check the employer’s site for current availability and eligibility. Saved work stays in this browser. Use **Backup** to keep a copy before clearing site data.
+
+[Install Overlap](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#install) · [Privacy and backups](https://github.com/Jimmygodlight/Spec-Driven-PR-Agent/blob/feat/overlap-first-project/SECURITY.md)
+
+## Inside the project
+
+[Application source and setup](https://github.com/Jimmygodlight/Spec-Driven-PR-Agent/tree/feat/overlap-first-project) · [Development diary](https://github.com/Jimmygodlight/Spec-Driven-PR-Agent/blob/feat/overlap-first-project/PROGRESS.md) · [Release checks](https://github.com/Jimmygodlight/Spec-Driven-PR-Agent/blob/feat/overlap-first-project/docs/release-audit.md)
+
+This branch contains the [spec-driven development workflow](AGENTS.md) used to build Overlap. The application source includes the React and TypeScript interface, weekly job collector and browser tests. GitHub Pages serves the [published build](https://github.com/Jimmygodlight/Spec-Driven-PR-Agent/tree/gh-pages).
