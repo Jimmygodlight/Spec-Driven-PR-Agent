@@ -275,6 +275,44 @@ describe("local backup and recovery", () => {
     expect(loadPersonal().data).toEqual(personal);
   });
 
+  it("rejects duplicate JSON fields even when escaped or nested, without writing", () => {
+    for (const ambiguous of [
+      raw.replace('"version":1', '"version":99, "version" : 1'),
+      raw.replace('"id":', '"id":"other", "\\u0069d" :'),
+      raw.replace('"url":', '"url":"https://example.org/other", "url":'),
+    ]) {
+      expect(decodeBackup(ambiguous)).toBeNull();
+      expect(restorePersonal(loadPersonal(), ambiguous)).toEqual({ status: "invalid" });
+      expect(records.has(key)).toBe(false);
+    }
+  });
+
+  it("bounds depth and array width before building an oversized object graph", () => {
+    const deep = "[".repeat(10000) + "]".repeat(10000);
+    const wide = JSON.stringify(Array(5001).fill(0));
+    const parse = vi.spyOn(JSON, "parse");
+    const rejected = [decodeBackup(deep), decodeBackup(wide)];
+    expect(parse).not.toHaveBeenCalled();
+    expect(rejected).toEqual([null, null]);
+  });
+
+  it("allows the deepest exported history and treats punctuation in notes as text", () => {
+    const tracking = {
+      stage: "Applied",
+      deadline: "",
+      eligibility: "Consider",
+      notes: `[{ "stage": "a", "stage": "b" }] \\${",".repeat(200)}`,
+      history: [{ stage: "Applied", date: "2028-02-28" }],
+    };
+    const data = {
+      ...personal,
+      version: 2,
+      profile: [],
+      roles: [role, { ...role, company: "Other", id: "two", tracking }],
+    };
+    expect(decodeBackup(JSON.stringify(data, null, 2))).toEqual(data);
+  });
+
   it("leaves both unsupported stored data and any nonempty list alone", () => {
     for (const current of [
       { ...personal, version: 99 },

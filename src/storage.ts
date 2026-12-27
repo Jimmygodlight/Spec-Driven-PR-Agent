@@ -207,9 +207,49 @@ export function hasRecords(data: Workspace) {
   );
 }
 
+// Bound allocations before JSON.parse builds the graph and loses duplicate keys.
+// The deepest v2 path is workspace → roles → role → tracking → history → event.
+// JSON.parse still validates the syntax and isWorkspace checks the actual schema.
+function boundedBackup(raw: string) {
+  const stack: { keys: Set<string> | null; commas: number }[] = [];
+  let containers = 0;
+  for (let i = 0; i < raw.length; i++) {
+    const ch = raw[i];
+    if (ch === "{" || ch === "[") {
+      // Even the smallest exported history event takes more than 32 bytes.
+      if (stack.length >= 6 || ++containers > backupLimit / 32) return false;
+      stack.push({ keys: ch === "{" ? new Set<string>() : null, commas: 0 });
+    } else if (ch === "}" || ch === "]") {
+      if (!stack.pop()) return false;
+    } else if (ch === ",") {
+      const current = stack.at(-1);
+      if (!current || ++current.commas >= 5000) return false;
+    } else if (ch === '"') {
+      const start = i++;
+      while (i < raw.length && raw[i] !== '"') {
+        if (raw[i] === "\\") i++;
+        i++;
+      }
+      const keys = stack.at(-1)?.keys;
+      if (!keys) continue;
+      let next = i + 1;
+      while (next < raw.length && /\s/.test(raw[next])) next++;
+      if (raw[next] !== ":") continue;
+      // Even escaped filter keys fit in 128 characters. There are 14 filters.
+      if (keys.size >= 16 || i - start > 128) return false;
+      const name = raw.slice(start + 1, i);
+      const field: string = name.includes("\\") ? JSON.parse(raw.slice(start, i + 1)) : name;
+      if (keys.has(field)) return false;
+      keys.add(field);
+    }
+  }
+  return stack.length === 0;
+}
+
 export function decodeBackup(raw: string): Workspace | null {
   if (raw.length > backupLimit || new TextEncoder().encode(raw).length > backupLimit) return null;
   try {
+    if (!boundedBackup(raw)) return null;
     const data: unknown = JSON.parse(raw);
     return isWorkspace(data, true) && hasRecords(data) ? data : null;
   } catch {

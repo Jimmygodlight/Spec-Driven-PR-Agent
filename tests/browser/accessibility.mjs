@@ -62,7 +62,15 @@ export default async function accessibility({ page, url }) {
       if (w === 390) await shot(`${name}-mobile`);
     }
   }
+  await page.locator('footer a[href="#privacy"]').click();
+  await page.getByRole("heading", { name: "Privacy policy" }).waitFor();
+  for (const w of [320, 390, 768, 1024, 1440]) {
+    await page.setViewportSize({ width: w, height: 850 });
+    if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth))
+      failures.push({ name: "Privacy policy", w });
+    if (w === 390 || w === 1440) await shot(`Privacy-${w}`);
+  }
   for (const failure of failures) console.log(JSON.stringify(failure));
   assert.equal(failures.length, 0, "Accessibility or overflow failures");
-  console.log("17 WCAG scans and four screens at five widths passed");
+  console.log("19 WCAG scans and five screens at five widths passed");
 }

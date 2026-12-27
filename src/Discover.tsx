@@ -14,6 +14,7 @@ import {
   MapPin,
   RefreshCw,
   Search,
+  ShieldCheck,
   Sparkles,
   X,
 } from "lucide-react";
@@ -558,6 +559,7 @@ export function Discover({
               <Search />
               <input
                 type="search"
+                spellCheck={false}
                 enterKeyHint="search"
                 aria-label="Search roles"
                 maxLength={240}
@@ -571,6 +573,7 @@ export function Discover({
               <MapPin />
               <input
                 type="search"
+                spellCheck={false}
                 enterKeyHint="search"
                 aria-label="City or location"
                 maxLength={160}
@@ -906,24 +909,30 @@ export function Discover({
               <option value="closing">Closing soon</option>
             </select>
           </div>
-          <p className="coverage">
-            {filters.soon &&
-              "Confirmed deadlines within 7 days, earliest first by default. Times are in UTC. "}
-            {filters.rights &&
-              (filters.rights === "unknown"
-                ? "The available text gives no clear work rights information. "
-                : "Expand the work rights label for the original wording. This filter cannot confirm eligibility. ")}
-            {filters.matchesOnly &&
-              !profile.length &&
-              "Choose skills in Match my skills to use this saved search. "}
-            {filters.techOnly &&
-              "Tech roles cover software, data, AI, cybersecurity, IT and cloud by job title. "}
-            {filters.careerType === "oneYear"
-              ? "These roles ask for at least one year of experience. "
-              : ""}
-            Confirm eligibility and availability on the employer’s site. Listings can close between
-            checks.
-          </p>
+          <div className="coverage-line">
+            <p className="coverage">
+              {filters.soon &&
+                "Confirmed deadlines within 7 days, earliest first by default. Times are in UTC. "}
+              {filters.rights &&
+                (filters.rights === "unknown"
+                  ? "The available text gives no clear work rights information. "
+                  : "Expand the work rights label for the original wording. This filter cannot confirm eligibility. ")}
+              {filters.matchesOnly &&
+                !profile.length &&
+                "Choose skills in Match my skills to use this saved search. "}
+              {filters.techOnly &&
+                "Tech roles cover software, data, AI, cybersecurity, IT and cloud by job title. "}
+              {filters.careerType === "oneYear"
+                ? "These roles ask for at least one year of experience. "
+                : ""}
+              Confirm eligibility and availability on the employer’s site. Listings can close
+              between checks.
+            </p>
+            <span className="search-privacy">
+              <ShieldCheck aria-hidden="true" /> Searches stay local. GitHub Pages logs IP
+              addresses. <a href="#privacy">Privacy policy</a>
+            </span>
+          </div>
           {jobs.length ? (
             <div className="results-layout">
               {pages > 1 && <ResultPages page={page} total={pages} goTo={goTo} />}

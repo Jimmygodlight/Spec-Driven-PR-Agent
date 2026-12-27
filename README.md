@@ -1,12 +1,12 @@
 # Overlap
 
-[**Search jobs in your browser**](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#discover) · [Browse Australian roles](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#discover/australia) · [My roles](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#internships) · [Plan a project](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#plan) · [Progress diary](PROGRESS.md) · [Download the offline planner](https://github.com/Jimmygodlight/Spec-Driven-PR-Agent/blob/feat/overlap-first-project/docs/index.html)
+[**Search jobs in your browser**](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#discover) · [Browse Australian roles](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#discover/australia) · [My roles](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#internships) · [Plan a project](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#plan) · [Privacy policy](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#privacy) · [Progress diary](PROGRESS.md) · [Download the offline planner](https://github.com/Jimmygodlight/Spec-Driven-PR-Agent/blob/feat/overlap-first-project/docs/index.html)
 
 For uni students and graduates chasing their first IT role in Australia or the U.S. Find openings that mention your skills, track applications and choose a project that demonstrates what you can do. No account or installation required.
 
 [![Search Australian roles by skill, company, field and career stage](docs/discover.png)](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#discover/australia)
 
-[Release audit](docs/release-audit.md) · [Control checklist](docs/controls.md) · [Privacy and recovery](SECURITY.md) · [Changelog](CHANGELOG.md)
+[Release audit](docs/release-audit.md) · [Control checklist](docs/controls.md) · [Security and recovery](SECURITY.md) · [Changelog](CHANGELOG.md)
 
 ## Try a search
 
@@ -52,7 +52,7 @@ A scheduled Codex agent checks public employer boards, reviews the results and p
 - Each update replaces the previous discovery list. Posted deadlines with exact timestamps are enforced in the browser. My roles copies the local calendar date when available. Check the exact closing time on the original posting. Employers can still close jobs early. Always confirm availability, eligibility and dates on the employer’s site.
 - Missing boards are flagged. After eight days the list shows a warning. At fourteen days it hides the old openings. Changes to the public list never delete saved roles.
 
-**Privacy.** Résumé scanning uses local keyword rules. Overlap clears the pasted text after scanning and stores only the skill names you confirm. Only explicitly saved searches store their filters and previously matched posting IDs in this browser. Saved postings, application history, notes and evidence stay in this browser. Other people using the same profile and other sites on the same GitHub Pages origin can access that storage. Avoid sensitive information. Clearing site data removes saved work. The fictional example resets on reload. For offline planning, choose **Download raw file** on the HTML page and open the downloaded file in a browser that allows it. The separate HTML download is a planner only. Use the installed app to search cached listings.
+**[Privacy policy](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#privacy).** GitHub Pages logs IP addresses for security. Overlap does not use analytics trackers. Résumé scanning uses local keyword rules. Overlap clears the pasted text after scanning and stores only the skill names you confirm. Only explicitly saved searches store their filters and previously matched posting IDs in this browser. Saved postings, application history, notes and evidence stay in this browser. Other people using the same profile and other sites on the same GitHub Pages origin can access that storage. Avoid sensitive information. Clearing site data removes saved work. The fictional example resets on reload. For offline planning, choose **Download raw file** on the HTML page and open the downloaded file in a browser that allows it. The separate HTML download is a planner only. Use the installed app to search cached listings.
 
 ## Safe browsing
 

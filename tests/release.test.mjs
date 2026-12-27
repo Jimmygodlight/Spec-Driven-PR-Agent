@@ -1,8 +1,18 @@
 import assert from "node:assert/strict";
+import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
+import { copyFileSync, mkdirSync, mkdtempDisposableSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { siteAddress } from "../scripts/site.mjs";
-import { hasSecret, verifyPage, verifyBuild, verifyOutputFile } from "../scripts/check-release.mjs";
+import {
+  checkPath,
+  hasSecret,
+  verifyPage,
+  verifyBuild,
+  verifyOutputFile,
+} from "../scripts/check-release.mjs";
 
 test("release scanner flags credential shapes without printing matching contents", () => {
   const value = "J".repeat(36);
@@ -17,6 +27,84 @@ test("release scanner flags credential shapes without printing matching contents
   ])
     assert.equal(hasSecret(example), true);
   assert.equal(hasSecret("No access token is needed. const apiKey = env.API_KEY;"), false);
+});
+
+// Exercise the actual hook in a disposable, offline, unborn repo without dist or node_modules.
+function testRepo(t) {
+  const tmp = mkdtempDisposableSync(join(tmpdir(), "overlap-index-"));
+  t.after(() => tmp.remove());
+  const cwd = tmp.path;
+  const env = { PATH: process.env.PATH, HOME: cwd, GIT_CONFIG_NOSYSTEM: "1" };
+  const git = (...args) => execFileSync("git", args, { cwd, env, stdio: "pipe" });
+  const write = (file, data) => writeFileSync(join(cwd, file), data);
+  const run = (cmd, ...args) => spawnSync(cmd, args, { cwd, env, encoding: "utf8" });
+  git("init", "--quiet");
+  for (const file of [
+    ".gitignore",
+    ".githooks/pre-commit",
+    "scripts/check-release.mjs",
+    "scripts/publish-feed.mjs",
+    "scripts/site.mjs",
+    "src/boards.ts",
+    "src/locations.ts",
+  ]) {
+    mkdirSync(join(cwd, dirname(file)), { recursive: true });
+    copyFileSync(new URL(`../${file}`, import.meta.url), join(cwd, file));
+  }
+  return { git, write, run };
+}
+
+test("hook checks staged blobs only and redacts the matched value", (t) => {
+  const { git, write, run } = testRepo(t);
+  const file = "notes and plans.txt";
+  const secret = ["ghp", "T".repeat(36)].join("_");
+  write(file, secret);
+  git("add", file);
+  write(file, "clean");
+  const blocked = run(".githooks/pre-commit");
+  assert.equal(blocked.status, 1);
+  assert.match(blocked.stderr, /Possible secret in Git index/);
+  assert(!blocked.stderr.includes(secret));
+  assert.equal(blocked.stdout, "");
+  git("add", file);
+  write(file, secret);
+  assert.equal(run(".githooks/pre-commit").status, 0);
+});
+
+test("private filenames are independently guarded even in nested directories", (t) => {
+  const { git } = testRepo(t);
+  for (const file of [
+    ".env",
+    "src/.envrc",
+    "src/.env.production.local",
+    "src/test.env",
+    "src/.npmrc",
+    "src/id_ed25519",
+    "src/credentials.json",
+    "src/key.pem",
+    "src/key.p12",
+    "src/.ENV.Private",
+    "src/overlap-2026-12-27 (1).json",
+  ]) {
+    if (file === file.toLowerCase()) git("check-ignore", file);
+    assert.throws(() => checkPath(file), /Credential file/);
+  }
+  checkPath("src/environment.ts");
+  checkPath("public/icons/overlap-512.png");
+});
+
+test("hook and release reject a forced addition even with unknown contents", (t) => {
+  const { git, write, run } = testRepo(t);
+  write("src/.env.local", "placeholder");
+  git("add", "-f", "src/.env.local");
+  for (const result of [
+    run(".githooks/pre-commit"),
+    run(process.execPath, "scripts/check-release.mjs"),
+  ]) {
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /Credential file/);
+    assert(!result.stderr.includes(".env.local"));
+  }
 });
 
 const inline = 'console.log("fixture")';

@@ -12,6 +12,7 @@ import { useEffect, useRef, useState } from "react";
 import { Logo } from "./Artwork";
 import { Dialogs, type Panel } from "./Dialogs";
 import { InstallApp, portablePlanner } from "./InstallApp";
+import { PrivacyPage } from "./Privacy";
 import { Backup } from "./Backup";
 import { Discover, type SearchMemory } from "./Discover";
 import { useWorkspace } from "./useWorkspace";
@@ -27,19 +28,61 @@ const pages = [
 
 type Route = Page | "DiscoverAustralia";
 
-function currentPage(hasWork: boolean): Route {
-  if (window.location.hash === "#discover/australia") return "DiscoverAustralia";
-  if (window.location.hash === "#install") return "Discover";
-  const requested = pages.find(({ name }) => window.location.hash === `#${name.toLowerCase()}`);
-  return requested?.name ?? (hasWork || portablePlanner ? "Plan" : "Discover");
+// Only named views are addressable. Never use a URL value as a workspace key,
+// record ID or instruction. An unknown link must not load personal records.
+function requestedPage(): Route | undefined {
+  if (location.hash === "#discover/australia") return "DiscoverAustralia";
+  if (location.hash === "#install") return "Discover";
+  return pages.find(({ name }) => location.hash === `#${name.toLowerCase()}`)?.name;
+}
+
+function routeState(opened = false) {
+  const view =
+    !location.hash || requestedPage()
+      ? "app"
+      : location.hash === "#privacy"
+        ? "privacy"
+        : "missing";
+  return { view, opened: opened || view === "app" } as const;
+}
+
+function MissingPage() {
+  return (
+    <main className="wrap">
+      <div className="card empty">
+        <h1>Page not found</h1>
+        <p>This link doesn’t lead to an Overlap page.</p>
+        <a className="btn" href={portablePlanner ? "#plan" : "#discover"}>
+          Open Overlap
+        </a>
+        <p>
+          <a href="#privacy">Privacy policy</a>
+        </p>
+      </div>
+    </main>
+  );
 }
 
 export default function App() {
+  // Keep an existing session in memory while reading the policy, including
+  // when persistent storage is unavailable. Direct links need no session.
+  const [{ view, opened }, setRouteState] = useState(() => routeState());
+  useEffect(() => {
+    const sync = () => setRouteState((previous) => routeState(previous.opened));
+    window.addEventListener("hashchange", sync);
+    return () => window.removeEventListener("hashchange", sync);
+  }, []);
+  if (!opened) return view === "privacy" ? <PrivacyPage /> : <MissingPage />;
+  return <Workspace view={view} />;
+}
+
+function Workspace({ view }: { view: ReturnType<typeof routeState>["view"] }) {
   const workspace = useWorkspace();
   const { data, plan, warning, scope, setScope } = workspace;
   const demo = scope === "sample";
   const hasWork = !demo && !!(data.roles.length || data.evidence.length);
-  const [route, setRoute] = useState<Route>(() => currentPage(hasWork));
+  const homeRoute = hasWork || portablePlanner ? "Plan" : "Discover";
+  const [route, setRoute] = useState<Route>(() => requestedPage() ?? homeRoute);
   const page = route === "DiscoverAustralia" ? "Discover" : route;
   const discovering = page === "Discover";
   const [panel, setPanel] = useState<Panel | null>(null);
@@ -87,13 +130,13 @@ export default function App() {
     const followHash = () => {
       opener.current = null;
       setPanel(null);
-      setRoute(currentPage(hasWork));
+      if (!location.hash || requestedPage()) setRoute(requestedPage() ?? homeRoute);
       setAnnouncement("");
       document.documentElement.scrollTop = 0;
     };
     window.addEventListener("hashchange", followHash);
     return () => window.removeEventListener("hashchange", followHash);
-  }, [hasWork]);
+  }, [homeRoute]);
 
   function navigate(next: Page) {
     const hash = `#${next.toLowerCase()}`;
@@ -130,6 +173,14 @@ export default function App() {
     }
     setAnnouncement(
       cleared ? "Personal data cleared" : "The list could not be cleared. Your work was kept.",
+    );
+  }
+  if (view === "missing") return <MissingPage />;
+  if (view === "privacy") {
+    return (
+      <PrivacyPage
+        returnTo={route === "DiscoverAustralia" ? "#discover/australia" : `#${page.toLowerCase()}`}
+      />
     );
   }
   return (
@@ -254,7 +305,9 @@ export default function App() {
           {!discovering && !demo && <Backup workspace={workspace} />}
           {((!discovering && !demo) ||
             (discovering &&
-              (workspace.personalSkills.length > 0 || workspace.personalSearches.length > 0))) && (
+              (workspace.personalSkills.length > 0 ||
+                workspace.personalSearches.length > 0 ||
+                workspace.personalRoles.length > 0))) && (
             <button type="button" className="tlink danger" onClick={() => open({ type: "clear" })}>
               Clear my data
             </button>
@@ -262,6 +315,9 @@ export default function App() {
           <button type="button" className="tlink" onClick={() => open({ type: "how" })}>
             How it works
           </button>
+          <a className="tlink" href="#privacy">
+            Privacy policy
+          </a>
           <InstallApp />
         </div>
       </footer>

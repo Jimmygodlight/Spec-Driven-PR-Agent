@@ -1,5 +1,6 @@
 import { Bell, Check, Trash2, X } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
+import { PrivacyLink } from "./Privacy";
 import type { Feed, Opening } from "./boards";
 import { type Criteria, type SavedSearch, searchKey, watchLimit } from "./model";
 import { capture, describe } from "./savedSearches";
@@ -58,9 +59,9 @@ export function Watchlist({ feed, items, current, results, select, close, change
         </button>
       </div>
       <div className="inside">
-        <p className="watch-note">
-          Check Discover for new matches when you return. Listings update weekly. Saved searches
-          stay in this browser. No email or push alerts.
+        <p className="watch-note" id="search-privacy">
+          Saving a search keeps your terms, filters and matching job IDs in this browser to show
+          new matches when you return. No email or push alerts. <PrivacyLink />
         </p>
         <div className="watch-current">
           <div>
@@ -70,6 +71,7 @@ export function Watchlist({ feed, items, current, results, select, close, change
           <button
             className="btn"
             type="button"
+            aria-describedby="search-privacy"
             disabled={!feed || exists || watches.length >= watchLimit}
             onClick={() =>
               feed &&

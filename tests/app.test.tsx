@@ -202,7 +202,7 @@ it("validates, edits and persists personal evidence independently from its role"
   expect(screen.getAllByRole("article")).toHaveLength(1);
   expect(screen.getByText("Compared the segments.")).toBeTruthy();
   expect(screen.getByText("Suggested a chart.")).toBeTruthy();
-  expect(screen.getByRole("link").getAttribute("href")).toBe("https://example.org/chart");
+  expect(screen.getByRole("link", { name: "Open work sample" }).getAttribute("href")).toBe("https://example.org/chart");
   expect(screen.getByText("No related roles yet")).toBeTruthy();
 });
 

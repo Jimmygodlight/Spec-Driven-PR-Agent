@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.2 · 27 December 2026
+
+- Read the [privacy policy](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#privacy) online or offline. See how GitHub Pages logs visits, what stays in your browser and how to delete saved records.
+- Check privacy notices before entering personal information. Opening a form’s policy link keeps the draft intact.
+- Keep unknown links out of the workspace and reject ambiguous or excessively nested backups.
+- Restrict client environment access and check for credential files and named personal backups before release. Include an optional pre-commit check.
+
 ## 0.3.1 · 27 December 2026
 
 - Keep the planner closed inside embedded pages. Flag unverified posting links before backup restore and preserve the associated roles and notes.

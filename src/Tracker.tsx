@@ -15,6 +15,7 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { PrivacyLink } from "./Privacy";
 import { CompanyMark } from "./Artwork";
 import { savedPostingUrl } from "./boards";
 import type { Open } from "./Dialogs";
@@ -110,6 +111,7 @@ function ApplicationDetails({
       </div>
       <form
         className="inside"
+        autoComplete="off"
         onSubmit={(event) => {
           event.preventDefault();
           const issue = save(fields);
@@ -155,15 +157,20 @@ function ApplicationDetails({
         <label>
           Application notes
           <textarea
+            aria-describedby="notes-privacy"
             value={fields.notes}
             rows={3}
             autoComplete="off"
             spellCheck={false}
             maxLength={4000}
-            placeholder="Contact, interview prep or next steps"
+            placeholder="Interview prep or next steps"
             onChange={(e) => setFields({ ...fields, notes: e.target.value })}
           />
         </label>
+        <small id="notes-privacy">
+          Anyone using this browser profile can read notes saved in My search. Leave out sensitive
+          details. <PrivacyLink />
+        </small>
         <h3>Stage history</h3>
         {history.length ? (
           <ol className="track-history">
@@ -347,6 +354,7 @@ export function Tracker({ roles, ...props }: TrackerProps) {
           <input
             type="search"
             aria-label="Search my roles"
+            spellCheck={false}
             maxLength={200}
             autoComplete="off"
             placeholder="Search roles, companies or notes"

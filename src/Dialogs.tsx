@@ -1,6 +1,7 @@
 import { savedPostingUrl } from "./boards";
 import { ArrowRight, Download, X } from "lucide-react";
 import { type FormEvent, useEffect, useRef, useState } from "react";
+import { PrivacyLink } from "./Privacy";
 import { CompanyMark } from "./Artwork";
 import { practiceCsv, projects } from "./catalog";
 import {
@@ -165,14 +166,12 @@ function RoleForm({
   }
   return (
     <form onSubmit={submit} autoComplete="off">
-      <p className="muted">
-        {draft
-          ? "Discover searches more skills than the planner. Review SQL, Python, Excel and React for project suggestions, or save the role for later."
-          : !role
-            ? "This posting goes to My search, separate from the example."
-            : demo
-              ? "You’re editing a fictional example for this session."
-              : "Your posting stays in this browser."}
+      <p className="muted" id="role-privacy">
+        {draft && "Review SQL, Python, Excel and React for project suggestions. "}
+        {role && demo
+          ? "You’re editing a fictional example for this session."
+          : "My search saves the posting and your chosen skills in this browser. Leave out personal details."}{" "}
+        <PrivacyLink />
       </p>
       {initial?.source && (
         <p className="note">
@@ -190,6 +189,8 @@ function RoleForm({
       <input
         required
         id="company"
+        aria-describedby="role-privacy"
+        spellCheck={false}
         name="company"
         defaultValue={initial?.company}
         placeholder="Company name"
@@ -198,6 +199,7 @@ function RoleForm({
       <input
         required
         id="title"
+        spellCheck={false}
         name="title"
         defaultValue={initial?.title}
         placeholder="Product Analyst Intern"
@@ -221,6 +223,8 @@ function RoleForm({
       <label htmlFor="text">Posting or requirements</label>
       <textarea
         id="text"
+        aria-describedby="role-privacy"
+        spellCheck={false}
         required
         rows={4}
         value={text}
@@ -297,15 +301,17 @@ function EvidenceForm({
   }
   return (
     <form onSubmit={submit} autoComplete="off">
-      <p className="muted">
+      <p className="muted" id="evidence-privacy">
         {demo
           ? "Practice only. Switch to My search to keep personal work."
-          : "Use your own project or coursework."}{" "}
-        Evidence is self-reported.
+          : "My search saves your answers and work sample link in this browser. Avoid confidential details."}{" "}
+        <PrivacyLink />
       </p>
       <label htmlFor="did">What did you personally do?</label>
       <textarea
         id="did"
+        aria-describedby="evidence-privacy"
+        spellCheck={false}
         name="did"
         rows={3}
         required
@@ -316,6 +322,7 @@ function EvidenceForm({
       <label htmlFor="check">How did you check your work?</label>
       <textarea
         id="check"
+        spellCheck={false}
         name="check"
         rows={2}
         required
@@ -328,6 +335,7 @@ function EvidenceForm({
       </label>
       <textarea
         id="ai"
+        spellCheck={false}
         name="ai"
         rows={2}
         maxLength={1200}
@@ -339,6 +347,8 @@ function EvidenceForm({
       </label>
       <input
         id="url"
+        aria-describedby="evidence-privacy"
+        spellCheck={false}
         name="url"
         type="url"
         maxLength={2000}
@@ -509,8 +519,9 @@ export function Dialogs(props: Props) {
         {panel.type === "clear" && (
           <>
             <p>
-              Your saved roles, application history, notes, skills, saved searches and evidence in this browser will
-              be removed. This cannot be undone.
+              This removes your saved roles, application history, notes, skills, saved searches and
+              evidence from this browser. Downloaded backups stay on your device. This cannot be
+              undone.
             </p>
             <div className="dialogactions">
               <button type="button" className="btn light" onClick={close}>
@@ -554,8 +565,8 @@ export function Dialogs(props: Props) {
               </li>
             </ol>
             <p className="note">
-              Your entries stay in this browser profile. Anyone using this profile may see them. Use
-              Backup in My search to save a private copy before clearing site data.
+              Anyone using this browser profile can see saved entries. GitHub Pages logs IP
+              addresses when you visit the website. <PrivacyLink />
             </p>
           </>
         )}

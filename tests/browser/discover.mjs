@@ -694,7 +694,7 @@ export default async function discover({ page, url, feed, check, requests }) {
       "Discover save draft",
       "Full posting",
       "Keep access to the exact imported source",
-      () => openLink(page, form.locator("a"), jobs[0]),
+      () => openLink(page, form.getByRole("link", { name: /Full posting/ }), jobs[0]),
     );
     await check(
       "Discover save draft",

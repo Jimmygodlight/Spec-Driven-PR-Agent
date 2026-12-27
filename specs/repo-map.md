@@ -8,6 +8,12 @@ Overlap helps a student choose one project for several internships. The current 
 
 The branch `feat/overlap-first-project` is based on [364f191](https://github.com/Jimmygodlight/Spec-Driven-PR-Agent/commit/364f19149729126501108b3fe905834987f9bf0d) in [Jimmygodlight/Spec-Driven-PR-Agent](https://github.com/Jimmygodlight/Spec-Driven-PR-Agent). That revision on `chore/workflow-setup` contains the workflow files. The feature branch contains the first application and a static copy for GitHub Pages. [The active spec](active-pr.md) defines the allowed files and records verification. [The roadmap](roadmap.md) distinguishes later milestones from current behavior.
 
+## Privacy and data access
+
+The [visitor policy](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#privacy) is rendered from [Privacy.tsx](../src/Privacy.tsx) in both builds. Direct policy visits and invalid fragment routes bypass the workspace controller. Normal views link to the policy in the footer. Dialog notices open a separate tab to preserve drafts. Revisit the disclosure whenever storage, analytics, hosting, automation or third-party access changes.
+
+The [Vite configuration](../vite.config.mjs) disables environment files and client variable prefixes. [Architecture tests](../tests/architecture.test.ts) constrain browser capabilities and access to the feed. The [security checklist](../SECURITY.md#security-checklist-for-the-current-site) describes the current boundaries and prerequisites for future features.
+
 ## Weekly discovery
 
 [Australian results](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#discover/australia) open directly from the hash route. Only the chosen country is preset. Discover splits the filtered and sorted results into pages of 12 in memory. Page changes require no requests. New filters reset paging and a shorter update moves the current page back into range. No private search terms are sent. The v1 feed accepts an optional `careerType` of `graduate`, `entry` or `oneYear`. An absent value means internship. The role tabs count jobs after applying all other filters. For one unambiguous typed stage, the website highlights the corresponding tab and preserves the text while editing. Switching tabs keeps the remaining keywords. Keyword searches default to title matches first unless a skill profile or another sort takes priority. The optional Tech roles shortcut groups four estimated fields. A result can show a literal passage from the employer excerpt to explain a match. Press Enter in either search box or use the phone result count to focus the list. The `#internships` bookmark opens **My roles**.
@@ -123,6 +129,7 @@ Run from the repository root. On a machine with a read-only home, set `npm_confi
 | Combined tests | `npm test` | Both suites |
 | Browser setup | `npx --no-install playwright install --with-deps chromium` | One-time setup after installing dev dependencies |
 | Browser journeys | `npm run test:browser` | Playwright 1.66.1 with local disposable jobs, axe-core 4.14.1 and Chromium timings. Build first |
+| Check staged files | `node scripts/check-release.mjs --staged` | Local index check, also available through the optional pre-commit hook |
 | Artifact verification | `npm run check:release` | Full Git history and built assets, including the portable planner |
 | Dependency audit | `npm audit --audit-level=high` | Registry advisories in the current lockfile |
 | Local release gate | `npm run verify` | Lint, types, automated tests, build, artifact scan, browser and performance tests |
@@ -139,16 +146,17 @@ Run from the repository root. On a machine with a read-only home, set `npm_confi
 ├── AGENTS.md
 ├── README.md, PROGRESS.md, .gitattributes
 ├── .agent/skills/              Five workflow runbooks
+├── .githooks/pre-commit        Optional staged-file guard
 ├── docs/                       Portable planner, .nojekyll and screenshots
 ├── public/                     app.webmanifest, sw.js and icons/
 ├── public/internships.json     Ignored local copy of public data
-├── scripts/                    refresh.mjs, publish-feed.mjs, standalone.mjs, icons.mjs, sources.mjs, amazon.mjs, workday.mjs, wtw.mjs, workable.mjs, tiktok.mjs, australia.mjs, au-extra.mjs, site.mjs
+├── scripts/                    check-release.mjs, refresh.mjs, publish-feed.mjs, standalone.mjs, icons.mjs, sources.mjs, amazon.mjs, workday.mjs, wtw.mjs, workable.mjs, tiktok.mjs, australia.mjs, au-extra.mjs, site.mjs
 ├── specs/                      Active PR, repository map and roadmap
 ├── src/
 │   ├── main.tsx                Browser entry
 │   ├── App.tsx, Views.tsx, Dialogs.tsx, Artwork.tsx, styles.css
 │   ├── InstallApp.tsx, install.css, offlineFeed.ts, Recovery.tsx
-│   ├── Backup.tsx, backup.css
+│   ├── Backup.tsx, backup.css, Privacy.tsx, privacy.css
 │   ├── Discover.tsx, discover.css, feed.ts, boards.ts, locations.ts, searchSkills.ts
 │   ├── Watchlist.tsx, watch.css, savedSearches.ts, eligibility.ts
 │   ├── SearchTools.tsx, explore.ts, explore.css
@@ -157,7 +165,7 @@ Run from the repository root. On a machine with a read-only home, set `npm_confi
 │   ├── model.ts, workspace.ts, ranking.ts
 │   └── sample.ts, catalog.ts, storage.ts
 ├── tests/                      Vitest, Node, and browser/ Playwright, accessibility and timing tests
-├── index.html, tsconfig.json, .nvmrc, .gitignore
+├── index.html, vite.config.mjs, tsconfig.json, .nvmrc, .gitignore
 └── package.json, package-lock.json
 ```
 

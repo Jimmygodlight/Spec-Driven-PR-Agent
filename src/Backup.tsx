@@ -1,5 +1,6 @@
 import { Download, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { PrivacyLink } from "./Privacy";
 import { savedPostingUrl } from "./boards";
 import type { Workspace } from "./model";
 import type { useWorkspace } from "./useWorkspace";
@@ -124,15 +125,20 @@ function BackupDialog({ workspace, dismiss }: Props & { dismiss: () => void }) {
         </button>
       </div>
       <div className="inside">
-        <p>
-          <strong>Keep this file private.</strong> The JSON file is unencrypted. It includes your
-          roles, notes, application history, skills, saved searches, evidence and links. Overlap
-          never uploads it.
+        <p id="backup-privacy">
+          <strong>Keep this file private.</strong> The unencrypted JSON includes roles, notes,
+          application history, skills, saved searches, evidence and links. Overlap reads and writes
+          backups on your device without uploading them. <PrivacyLink />
         </p>
         {hasData && (
           <>
             <p className="backup-count">{summary(data)}</p>
-            <button className="btn" type="button" onClick={download}>
+            <button
+              className="btn"
+              type="button"
+              aria-describedby="backup-privacy"
+              onClick={download}
+            >
               <Download /> Download backup
             </button>
           </>
@@ -146,6 +152,7 @@ function BackupDialog({ workspace, dismiss }: Props & { dismiss: () => void }) {
             <label htmlFor="backup-file">Backup file</label>
             <input
               id="backup-file"
+              aria-describedby="backup-privacy"
               type="file"
               accept=".json,application/json"
               disabled={reading}

@@ -5,6 +5,27 @@ coverage/
 .cache/
 .env
 .env.*
+.envrc
+.env-*
+.env_*
+*.env
+.npmrc
+.netrc
+.git-credentials
+credentials
+credentials.json
+secrets.json
+*service-account*.json
+id_rsa
+id_dsa
+id_ecdsa
+id_ed25519
+*.pem
+*.key
+*.p12
+*.pfx
+# Personal workspaces exported from Backup.
+overlap-????-??-??*.json
 *.log
 *.tsbuildinfo
 .DS_Store

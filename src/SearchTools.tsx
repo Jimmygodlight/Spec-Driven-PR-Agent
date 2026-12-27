@@ -16,6 +16,7 @@ import {
   X,
 } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
+import { PrivacyLink } from "./Privacy";
 import type { Opening } from "./boards";
 import { rightsFor } from "./savedSearches";
 import { rightsLabels } from "./model";
@@ -82,8 +83,8 @@ function SkillProfile({
   return (
     <>
       <p className="muted">
-        Choose your skills to see jobs that mention them first. You can also find skills in your
-        résumé.
+        Choose skills to rank matching jobs first. Only the skill names you confirm are saved in
+        this browser.
       </p>
       <div className="resume-box">
         <label htmlFor="resume">
@@ -92,6 +93,7 @@ function SkillProfile({
         <textarea
           ref={resume}
           id="resume"
+          aria-describedby="resume-privacy"
           rows={3}
           placeholder="Paste your skills or experience here…"
           autoComplete="off"
@@ -99,7 +101,10 @@ function SkillProfile({
           maxLength={60000}
         />
         <div>
-          <small>Checked on this device. The text is never uploaded or saved.</small>
+          <small id="resume-privacy">
+            Overlap scans your résumé on this device, then clears the text. It never uploads your
+            résumé. <PrivacyLink />
+          </small>
           <button type="button" className="btn light" onClick={detect}>
             <ScanText /> Find skills
           </button>
@@ -139,8 +144,7 @@ function SkillProfile({
         ))}
       </div>
       <p className="profile-note">
-        Only selected skills are saved. A match is a keyword in the posting excerpt. Check the full
-        requirements before applying.
+        A match is a keyword in the posting excerpt. Check the full requirements before applying.
       </p>
       {error && (
         <p role="alert" className="err">
@@ -214,6 +218,7 @@ function Directory({
         <input
           type="search"
           aria-label="Search directory"
+          spellCheck={false}
           maxLength={140}
           autoComplete="off"
           value={query}

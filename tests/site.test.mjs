@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { siteAddress } from "../scripts/site.mjs";
+import config from "../vite.config.mjs";
+
+test("does not load env files or expose prefixed environment variables to the browser", () => {
+  assert.equal(config.envDir, false);
+  assert.deepEqual(config.envPrefix, []);
+});
 
 test("can build for the existing project site or a chosen HTTPS root", () => {
   assert.equal(

@@ -6,7 +6,9 @@
 
 Help students find actual internships on public employer boards and use the existing private planner. A scheduled Codex agent runs the collector, audits the public results, and publishes only the validated data file on the existing Pages branch. The planner stays deterministic. No student records are needed to discover openings.
 
-The current release 0.3.1 focuses on defensive checks for untrusted content, local recovery, browser isolation and publication. Preserve current users, the published job data and the weekly timetable. No changes to accounts or DNS.
+Release 0.3.1 focused on defensive checks for untrusted content, local recovery, browser isolation and publication. Preserve current users, the published job data and the weekly timetable. No changes to accounts or DNS.
+
+The 0.3.2 privacy release gives students a public, readable account of data collection and control before they save anything. Preserve ordinary searches, offline access, existing data and release security controls.
 
 ## Acceptance Criteria
 
@@ -79,11 +81,27 @@ The current release 0.3.1 focuses on defensive checks for untrusted content, loc
 - [x] AC40. Make the scheduled publisher require the exact reviewed snapshot. Enforce publication limits and strict input, block changed data or baseline, and keep dry runs read-only. Keep the weekly task pinned to the reviewed source with the same schedule and limited authority.
 - [x] AC41. Check dependencies, leaked secrets, release artifacts, offline and browser flows. Document remaining limits and publish only reviewed changes to existing source and Pages branches.
 
+### Privacy policy and data disclosure · 0.3.2
+
+- [x] AC42. Provide a dated, linkable `#privacy` policy in the website and offline planner. Include processing purposes, résumé text, search terms, local records, backups, IP and hosting logs, off-site destinations, sharing and retention, controls and a safe way to ask questions. No collection or tracking changes.
+- [x] AC43. Link from the footer on all main views. Give clear notices before entering information or saving filters, roles, notes, evidence or skills. Keep drafts intact when following a notice and preserve keyboard access.
+- [x] AC44. Verify with synthetic inputs and network checks, desktop and phone layouts, offline and direct loads, restore and deletion. Document, release and verify on the existing branches. Never publish user records or contact details without approval.
+
+### Defensive checks for the static site · 0.3.2
+
+- [x] AC45. Reject credential filenames even with unrecognised values in the index and release. Allow a no-network staged check before commit, keep diagnostics redacted and prevent accidental environment credentials in client builds.
+- [x] AC46. Enforce the existing read-only public network boundary and inert display text. Add tests for browser capabilities, unsupported routes, local import validation, isolation of user data and text handling. Keep existing URLs, forms, offline access and controls working.
+- [x] AC47. Explain which of the 14 requested safeguards apply today, which services are absent and the controls needed before expanding. Verify against the local build, review the publication and preserve the job data.
+
 ## Target Files
 
 The architect maintains the three current specs plus `specs/planner.md`. Original workflow files and skills stay unchanged.
 
 ### Production Files
+
+For AC45–47 allow `vite.config.mjs`, `.githooks/pre-commit`, `.gitignore`, `scripts/check-release.mjs`, `scripts/standalone.mjs`, `src/main.tsx`, `src/App.tsx`, `src/model.ts`, `src/storage.ts`, `src/Backup.tsx`, `src/offlineFeed.ts`, `src/Privacy.tsx`, `src/discover.css`, `src/Discover.tsx`, `public/sw.js`, `index.html`, `SECURITY.md`, `README.md` and the privacy release targets below.
+
+Privacy release targets `src/Privacy.tsx`, `src/privacy.css`, `src/main.tsx`, `src/App.tsx`, `src/Dialogs.tsx`, `src/Discover.tsx`, `src/SearchTools.tsx`, `src/Tracker.tsx`, `src/Watchlist.tsx`, `src/Backup.tsx`, `src/styles.css`, `src/explore.css`, `src/discover.css`, `src/Recovery.tsx`, `package.json`, `package-lock.json`, `docs/index.html`, `SECURITY.md`, `README.md`, `CHANGELOG.md`, `PROGRESS.md`. Default branch may link the policy in `README.md`. Publish only built `index.html` and `sw.js` on Pages. No custom domain, analytics, ads, new storage or feed updates.
 
 Security work may update `src/main.tsx`, `src/storage.ts`, `src/model.ts`, `src/workspace.ts`, `src/useWorkspace.ts`, `src/boards.ts`, `src/Backup.tsx`, `src/Tracker.tsx`, `src/Views.tsx`, `src/Dialogs.tsx`, `src/offlineFeed.ts`, `public/sw.js`, `index.html`, `scripts/publish-feed.mjs`, `scripts/standalone.mjs`, `scripts/check-release.mjs`, `package.json`, `package-lock.json`, `docs/index.html`, `SECURITY.md`, `README.md`, `CHANGELOG.md`, `PROGRESS.md`. The public deployment may replace the verified HTML and matching worker. No applications, user records or listing changes.
 
@@ -145,6 +163,10 @@ Additional release targets: `package-lock.json`, `SECURITY.md`, `CHANGELOG.md`, 
 
 ### Test Files
 
+For AC45–47 allow `tests/site.test.mjs`, `tests/release.test.mjs`, `tests/architecture.test.ts`, `tests/security.test.ts`, `tests/storage.test.ts`, `tests/browser/security.mjs`, `tests/browser/privacy.mjs`, `tests/browser/backup.mjs` and the existing security tests listed below.
+
+Privacy checks cover `tests/browser/discover.mjs`, `tests/browser/run.mjs`, `tests/browser/privacy.mjs`, `tests/browser/platform.mjs`, `tests/browser/accessibility.mjs`, `tests/browser/security.mjs`, `tests/app.test.tsx`, `tests/explore-ui.test.tsx`, `tests/track.test.tsx`.
+
 Security checks cover `tests/storage.test.ts`, `tests/workspace.test.ts`, `tests/architecture.test.ts`, `tests/track.test.tsx`, `tests/security.test.ts`, `tests/feed.test.ts`, `tests/offline-feed.test.ts`, `tests/service-worker.test.mjs`, `tests/release.test.mjs`, `tests/publish-feed.test.mjs`, `tests/browser/{backup,platform,run,security}.mjs`.
 
 - `tests/eligibility.test.ts`, `tests/au-extra.test.mjs`, `tests/savedSearches.test.ts`, `tests/student.test.tsx`, `tests/browser/student.mjs`, `tests/site.test.mjs`
@@ -178,9 +200,13 @@ Security checks cover `tests/storage.test.ts`, `tests/workspace.test.ts`, `tests
 
 ## Out of Scope
 
-Accounts, paid API calls, credentials in the app, scraping private content, emailing employers, automatic applications, remote storage of personal data, generating fake jobs or modifying workflow code. The sole visitor-facing documentation change on the default branch is updating the existing `README.md` preview and search instructions. No claim of complete coverage or second-by-second status.
+Accounts, paid API calls, credentials in the app, scraping private content, emailing employers, automatic applications, remote storage of personal data, generating fake jobs or modifying workflow code. The only default branch change in 0.3.2 is the privacy link and disclosure in the existing `README.md`. No claim of complete coverage or second-by-second status.
 
 ## Findings
+
+- AC45–47. The site has no accounts, administrator interface, cart, payment processing, login codes, model endpoints, photo uploads or database. Untrusted content enters the UI via job listings, form text, local storage and backup JSON. Existing release scans recognise common credentials by value, but should also reject credential files by name and run before a commit.
+
+- AC42–44. Existing notices address some local storage and résumé behaviour but omit a standalone privacy policy. The only website requests are site assets, the job snapshot and checks for updates. Local data is stored in `overlap:v1`. Personal backups are unencrypted. GitHub Pages hosts the public site and external employers handle their own applications.
 
 - AC38–41. The backup validator checks HTTPS independently of the job board. The entry point starts the app in frames. The publisher re-reads the candidate and live branch at publication without binding those reads to the preflight review.
 
@@ -293,3 +319,10 @@ Source `1087668` stores v1 roles and evidence. The public list already supplies 
 - New regression tests initially failed on the previous implementation. They now cover unavailable posting links, embedded startup, misleading display controls, partial or invalid UTF-8 responses, unexpected release files, offline cache integrity and changes between review and publication. Repeated `node tests/browser/run.mjs security backup` with WebKit and Firefox. All ten checks passed in each engine.
 - Confirmed all 572 currently deployed links match the accepted board and URL rules. An upgrade from the previous Pages release preserved a saved role and a new saved search through an offline reload. Other tabs on the same origin can still access browser storage.
 - The publisher refused a replay of the existing snapshot. A separate `node --use-env-proxy --use-system-ca scripts/refresh.mjs` run checked 72 of 72 boards. `node scripts/publish-feed.mjs` accepted the newer candidate with 572 roles, no additions or removals, and produced a review ID. Publication tests used synthetic inputs. The security deployment preserves the previous listing file byte for byte.
+
+### 0.3.2 verification · 27 December 2026
+
+- AC42–44. The direct website and portable policy opened without reading or writing the personal storage key or requesting listings. The form link opened with no opener, preserved a synthetic résumé draft and cleared the input after matching. The website disclosure covers GitHub Pages IP logs. No new collection, credentials or analytics.
+- AC45–46. The missing-page test initially failed on a made-up route. Unknown fragments now show a fixed page. Form text resembling markup survived a save and reload as literal text. Restoring a backup rejects duplicate fields and excessive nesting. Disposable repositories verified forced credential additions, staged content and redacted diagnostics. A synthetic prefixed environment value was absent from Vite’s resolved client variables for development and production.
+- `npm audit --audit-level=low` reported zero known vulnerabilities. `npm run verify` passed lint, type checks, 259 unit, 120 Node and 54 integration tests, both builds, the release scan, 190 Chromium checks and 19 automated accessibility scans. Five screens were checked at five widths. The privacy test now waits for the first list to finish loading before leaving the page. `BROWSER=webkit node tests/browser/run.mjs security privacy backup` and the Firefox equivalent each passed 16 checks.
+- AC47. Repeated policy, search, save, reset, restore and offline reload against the current job file at 320, 390, 1024 and 1440 pixels on loopback. Verified the proposed Pages changes are limited to matching HTML and worker files. The current feed, icons and manifest are byte-identical. See [the security checklist](../SECURITY.md#security-checklist-for-the-current-site). The pre-commit hook is opt-in. GitHub’s separate repository push protection setting could not be confirmed with the available integration.

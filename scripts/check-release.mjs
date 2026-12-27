@@ -172,12 +172,67 @@ export function verifyBuild(read) {
 function git(args, input) {
   return execFileSync("git", args, {
     input,
+    // A local check must never fetch missing objects from a partial clone.
+    env: {
+      ...process.env,
+      GIT_ALLOW_PROTOCOL: "",
+      GIT_NO_LAZY_FETCH: "1",
+      GIT_NO_REPLACE_OBJECTS: "1",
+    },
     stdio: "pipe",
     maxBuffer: 128 * 1024 * 1024,
   });
 }
 
+// A forced add bypasses .gitignore. Reject private filenames independently of
+// the contents, including unknown token formats and case variants.
+const privateNames = [
+  /\.env(?:rc$|[._-]|$)/i,
+  /\.(?:pem|key|p12|pfx)$/i,
+  /^(?:\.npmrc|\.netrc|\.git-credentials|credentials(?:\.json)?|secrets\.json)$/i,
+  /^id_(?:rsa|dsa|ecdsa|ed25519)$/i,
+  /service-account.*\.json$/i,
+  /^overlap-\d{4}-\d{2}-\d{2}.*\.json$/i,
+];
+
+export function checkPath(path) {
+  for (const part of path.split("/")) {
+    requireCheck(
+      !privateNames.some((pattern) => pattern.test(part)),
+      "Credential file or private backup in Git. Remove it and review privately.",
+    );
+  }
+}
+
+function indexObjects() {
+  const ids = [];
+  for (const item of git(["ls-files", "--stage", "-z"]).toString().split("\0")) {
+    if (!item) continue;
+    const header = /^100(?:644|755) ([a-f0-9]{40}(?:[a-f0-9]{24})?) 0\t/.exec(item);
+    requireCheck(header, "Expected resolved regular files in Git index.");
+    checkPath(item.slice(header[0].length));
+    ids.push(header[1]);
+  }
+  return ids;
+}
+
+function scanObjects(ids, origin) {
+  if (!ids.size) return;
+  const input = `${[...ids].join("\n")}\n`;
+  // cat-file --batch otherwise reports missing objects on stdout and exits 0.
+  const types = git(["cat-file", "--batch-check=%(objecttype)"], input)
+    .toString()
+    .trim()
+    .split("\n");
+  requireCheck(
+    types.length === ids.size && types.every((t) => ["commit", "tree", "blob"].includes(t)),
+    "Could not read complete Git objects.",
+  );
+  scan(git(["cat-file", "--batch"], input), origin);
+}
+
 function scanGit() {
+  const staged = indexObjects();
   requireCheck(
     git(["rev-parse", "--is-shallow-repository"]).toString().trim() === "false",
     "Fetch complete history for the release scan.",
@@ -189,15 +244,25 @@ function scanGit() {
     .split("\n");
   // Include even empty or merge commits pruned by the path-limited history walk.
   const commits = git(["rev-list", "--all"]).toString().trim().split("\n");
-  const ids = new Set([...objects, ...commits]);
-  const staged = git(["ls-files", "--stage", "-z", ...scope])
+  const ids = new Set([...objects, ...commits, ...staged]);
+  // Include private files removed in subsequent commits and renames.
+  const added = git([
+    "log",
+    "--all",
+    "-m",
+    "--root",
+    "--name-only",
+    "--no-renames",
+    "--format=",
+    "-z",
+    "--diff-filter=A",
+  ])
     .toString()
-    .split("\0")
-    .filter(Boolean);
-  for (const item of staged) ids.add(item.split(" ", 2)[1]);
+    .split("\0");
+  for (const path of added) checkPath(path);
   // Batch plumbing includes prior file versions and staged blobs even if the
   // working copy has since changed. Oversized histories fail instead of skipping.
-  scan(git(["cat-file", "--batch"], `${[...ids].join("\n")}\n`), "Git history or index");
+  scanObjects(ids, "Git history or index");
   const files = git(["ls-files", "--cached", "--others", "--exclude-standard", "-z", ...scope])
     .toString()
     .split("\0")
@@ -262,6 +327,33 @@ function scanOutput(dir) {
   return count;
 }
 
+function verifyRelease() {
+  const coverage = scanGit();
+  const preview = readFileSync("dist/preview.png");
+  requireCheck(
+    preview.equals(readFileSync("public/preview.png")) &&
+      preview.subarray(0, 16).toString("hex") === "89504e470d0a1a0a0000000d49484452" &&
+      preview.readUInt32BE(16) === 1200 &&
+      preview.readUInt32BE(20) === 630,
+    "Unexpected website preview image.",
+  );
+  for (const file of ["dist/index.html", "docs/index.html"]) {
+    const page = readFileSync(file, "utf8");
+    requireCheck(
+      page.includes(`property="og:url" content="${canonical}"`) &&
+        page.includes(`property="og:image" content="${canonical}preview.png"`),
+      "Unexpected link preview metadata.",
+    );
+  }
+  const artifacts = scanOutput("dist");
+  scan(regularFile("docs/index.html"), "portable output");
+  verifyBuild(regularFile);
+  console.log("Release checks passed", {
+    ...coverage,
+    artifacts: artifacts + 1,
+  });
+}
+
 if (import.meta.main) {
   try {
     requireCheck(
@@ -269,30 +361,12 @@ if (import.meta.main) {
         !git(["rev-parse", "--show-prefix"]).toString().trim(),
       "Run from the application repository root.",
     );
-    const coverage = scanGit();
-    const preview = readFileSync("dist/preview.png");
-    requireCheck(
-      preview.equals(readFileSync("public/preview.png")) &&
-        preview.subarray(0, 16).toString("hex") === "89504e470d0a1a0a0000000d49484452" &&
-        preview.readUInt32BE(16) === 1200 &&
-        preview.readUInt32BE(20) === 630,
-      "Unexpected website preview image.",
-    );
-    for (const file of ["dist/index.html", "docs/index.html"]) {
-      const page = readFileSync(file, "utf8");
-      requireCheck(
-        page.includes(`property="og:url" content="${canonical}"`) &&
-          page.includes(`property="og:image" content="${canonical}preview.png"`),
-        "Unexpected link preview metadata.",
-      );
+    if (process.argv.length === 3 && process.argv[2] === "--staged") {
+      scanObjects(new Set(indexObjects()), "Git index");
+    } else {
+      requireCheck(process.argv.length === 2, "Expected no argument or --staged.");
+      verifyRelease();
     }
-    const artifacts = scanOutput("dist");
-    scan(regularFile("docs/index.html"), "portable output");
-    verifyBuild(regularFile);
-    console.log("Release checks passed", {
-      ...coverage,
-      artifacts: artifacts + 1,
-    });
   } catch (error) {
     console.error(
       error instanceof ReleaseError ? error.message : "Could not validate release inputs.",

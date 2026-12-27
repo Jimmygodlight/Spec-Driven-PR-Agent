@@ -171,8 +171,30 @@
   color: var(--forest);
   padding-right: 0;
 }
-.coverage {
+.coverage-line {
   margin: 1px 0 14px;
+  display: flex;
+  justify-content: space-between;
+  gap: 5px 20px;
+  flex-wrap: wrap;
+}
+.coverage-line .coverage {
+  flex: 1 1 420px;
+}
+.search-privacy {
+  color: var(--sub);
+  font-size: 13px;
+}
+.search-privacy .lucide {
+  width: 15px;
+  height: 15px;
+  margin-right: 3px;
+  vertical-align: -3px;
+}
+.search-privacy a {
+  text-underline-offset: 3px;
+  font-weight: 650;
+  white-space: nowrap;
 }
 .opening {
   padding: 24px 26px;

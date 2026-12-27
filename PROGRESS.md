@@ -165,6 +165,12 @@ We tested recovery with a saved job whose link no longer matched its board. Over
 
 A damaged offline copy should never replace the last working build. We now verify each cached asset against the released bytes. We also tested changing a weekly job file after review. The publisher stops when the candidate or the deployed revision changes. The scheduled task has to review the new pair before trying again.
 
+## 27 December 2026 · Privacy before the first save
+
+A visitor can open the [privacy policy](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#privacy) without loading a personal workspace or requesting job listings. We added short notices where people paste a résumé, save searches, edit applications or export a backup. The policy explains GitHub Pages logging, who can see records in a shared browser, and how to delete local data and downloaded copies.
+
+An unsupported link now stops at a missing-page message. We tested that a saved role containing markup still reads as text after a reload. Backup import rejects duplicate fields and excessive nesting. Build and Git checks guard against publishing credentials or a personal backup. The [security checklist](SECURITY.md#security-checklist-for-the-current-site) records what must change if Overlap adds accounts, payments or a backend.
+
 ## What to check next
 
 - Check the first unattended refresh against the public snapshot and record missing sources.
