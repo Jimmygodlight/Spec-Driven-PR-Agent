@@ -23,3 +23,13 @@ Listings update weekly. Check the employer’s site for current availability and
 [Application source and setup](https://github.com/Jimmygodlight/Spec-Driven-PR-Agent/tree/feat/overlap-first-project) · [Development diary](https://github.com/Jimmygodlight/Spec-Driven-PR-Agent/blob/feat/overlap-first-project/PROGRESS.md) · [0.2.0 release audit](https://github.com/Jimmygodlight/Spec-Driven-PR-Agent/blob/feat/overlap-first-project/docs/release-audit.md)
 
 This branch contains the [spec-driven development workflow](AGENTS.md) used to build Overlap. The application source includes the React and TypeScript interface, weekly job collector and browser tests. GitHub Pages serves the [published build](https://github.com/Jimmygodlight/Spec-Driven-PR-Agent/tree/gh-pages).
+
+## Hosting and moving the site
+
+[Download the website](https://github.com/Jimmygodlight/Spec-Driven-PR-Agent/archive/refs/heads/gh-pages.zip) · [Download the source](https://github.com/Jimmygodlight/Spec-Driven-PR-Agent/archive/refs/heads/feat/overlap-first-project.zip)
+
+GitHub Pages serves the root of `gh-pages` over HTTPS. To host a copy elsewhere, unzip the website and upload the contents of the folder containing `index.html` to an HTTPS static host. Preserve the original folder structure. Visitors need no account or API key.
+
+**Job updates.** A separate scheduled Codex task refreshes the GitHub Pages feed. A downloaded copy has a fixed snapshot. To refresh it independently, run `npm run refresh` from the [source](https://github.com/Jimmygodlight/Spec-Driven-PR-Agent/tree/feat/overlap-first-project) with Node 24 and npm 11, review `public/internships.json` and replace only the hosted `internships.json`. Check weekly. Discover hides snapshots after 14 days.
+
+**Changing domains.** Saved roles belong to each browser and website address. Before switching, ask users to open **Plan → My search → Backup → Download backup** and keep the JSON file private. They can restore it to an empty workspace at the new address. For GitHub Pages, [verify the domain](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/verifying-your-custom-domain-for-github-pages), then [connect it and enable HTTPS](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site). Update the canonical and sharing links and check the weekly refresh at the new address.
