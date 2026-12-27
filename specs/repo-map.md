@@ -73,7 +73,7 @@ For example, SQL appears in three of four fictional roles. Adding one SQL exampl
 
 ## Data contract and recovery
 
-The browser key `overlap:v1` stores one JSON object per origin and browser profile. The app never writes on startup. Existing v1 roles default to Saved and Consider with no deadline, notes or invented history. Adding a role, saving a profile or changing tracking fields upgrades the workspace to v2. Existing IDs, sources and evidence remain intact.
+The browser key `overlap:v1` stores one JSON object per origin and browser profile. The app never writes on startup. The personal footer exposes a [local backup dialog](../src/Backup.tsx). Restore accepts a reviewed UTF-8 JSON file up to 8 MiB only into an empty writable personal workspace. The storage adapter checks the current bytes again at confirmation. Existing v1 roles default to Saved and Consider with no deadline, notes or invented history. Adding a role, saving a profile or changing tracking fields upgrades the workspace to v2. Existing IDs, sources and evidence remain intact.
 
 | Record | Fields | Invariant |
 | --- | --- | --- |
@@ -86,7 +86,7 @@ The browser key `overlap:v1` stores one JSON object per origin and browser profi
 - **Unknown version or malformed JSON** — Preserve the original. Offer an explicit reset only if the same record is still present.
 - **Concurrent edit** — Compare the exact stored string to the last successful read or write before saving or clearing. On a mismatch, preserve the stored record, warn the user and keep this tab’s edits available to copy. This check cannot make simultaneous browser writes atomic.
 - **Write failure** — Retain the draft and show a session-only warning. A later save can retry against the last successful baseline.
-- **Privacy** — A person sharing the browser profile may see stored notes. Clearing site data removes them. Different preview URLs and downloaded files may have separate storage. No account, backup or cross-device sync is active.
+- **Privacy** — A person sharing the browser profile may see stored notes. Clearing site data removes them. Different preview URLs and downloaded files may have separate storage. Backup is a manual, unencrypted download. There is no account, cloud backup or cross-device sync.
 
 ## Extension points
 
@@ -119,6 +119,11 @@ Run from the repository root. On a machine with a read-only home, set `npm_confi
 | Unit tests | `npm run test:unit` | Domain, feed, storage, architecture, ingestion and publishing checks |
 | Integration tests | `npm run test:integration` | Rendered app in jsdom |
 | Combined tests | `npm test` | Both suites |
+| Browser setup | `npx --no-install playwright install --with-deps chromium` | One-time setup after installing dev dependencies |
+| Browser journeys | `npm run test:browser` | Playwright 1.66.1 with local disposable jobs, axe-core 4.14.1 and Chromium timings. Build first |
+| Artifact verification | `npm run check:release` | Full Git history and built assets, including the portable planner |
+| Dependency audit | `npm audit --audit-level=high` | Registry advisories in the current lockfile |
+| Local release gate | `npm run verify` | Lint, types, automated tests, build, artifact scan, browser and performance tests |
 | Regenerate app artwork | `npm run icons` | Write four home-screen PNGs using Node built-ins |
 | Build | `npm run build` | Package the installable site in dist |
 | Package for GitHub Pages and offline use | `npm run build:standalone` | Build dist and regenerate docs/index.html with inline assets. Run after app changes and include the updated file in the same commit. |
@@ -140,16 +145,19 @@ Run from the repository root. On a machine with a read-only home, set `npm_confi
 ├── src/
 │   ├── main.tsx                Browser entry
 │   ├── App.tsx, Views.tsx, Dialogs.tsx, Artwork.tsx, styles.css
-│   ├── InstallApp.tsx, install.css, offlineFeed.ts
+│   ├── InstallApp.tsx, install.css, offlineFeed.ts, Recovery.tsx
+│   ├── Backup.tsx, backup.css
 │   ├── Discover.tsx, discover.css, feed.ts, boards.ts, locations.ts, searchSkills.ts
 │   ├── SearchTools.tsx, explore.ts, explore.css
 │   ├── Tracker.tsx, tracker.css
 │   ├── useWorkspace.ts         State and coordination
 │   ├── model.ts, workspace.ts, ranking.ts
 │   └── sample.ts, catalog.ts, storage.ts
-├── tests/                      Vitest domain and UI tests plus Node ingestion and publication tests
+├── tests/                      Vitest, Node, and browser/ Playwright, accessibility and timing tests
 ├── index.html, tsconfig.json, .nvmrc, .gitignore
 └── package.json, package-lock.json
 ```
+
+The [release report](../docs/release-audit.md) and [action ledger](../docs/controls.md) describe browser coverage. The [security policy](../SECURITY.md) documents data loss risks, deployment boundaries and recovery. The [release script](../scripts/check-release.mjs) checks Git, the manifest, worker, CSP and published files before release.
 
 The Spec Architect keeps this map aligned with stack, command and boundary changes. The [workflow contract](../AGENTS.md) defines file ownership and approval requirements.

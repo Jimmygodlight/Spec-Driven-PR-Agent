@@ -108,13 +108,34 @@ export function matchesCountry(location: string, country: string): boolean {
 }
 
 export function countryOptions(jobs: Opening[], selected: string): string[] {
+  // Many positions share an office. Normalize each distinct location only once per country.
+  const locations = Array.from(new Set(jobs.map((job) => job.location)));
   return Object.keys(markets).filter(
     (country) =>
       country === selected ||
       country === "United States" ||
       country === "Australia" ||
-      jobs.some((j) => matchesCountry(j.location, country)),
+      locations.some((location) => matchesCountry(location, country)),
   );
+}
+
+// Openings are immutable for the lifetime of one validated snapshot.
+const searchable = new WeakMap<Opening, string>();
+function searchableText(job: Opening) {
+  const cached = searchable.get(job);
+  if (cached !== undefined) return cached;
+  const text = [
+    job.company,
+    job.title,
+    job.location,
+    ...metroAreas(job.location),
+    job.excerpt,
+    ...openingSkills(job),
+  ]
+    .join(" ")
+    .toLowerCase();
+  searchable.set(job, text);
+  return text;
 }
 
 export function visibleOpenings(feed: Feed, filters: Filters, now: number) {
@@ -131,16 +152,7 @@ export function visibleOpenings(feed: Feed, filters: Filters, now: number) {
     if (!locationMatches(job.location, location)) return false;
     if (filters.skill && !openingSkills(job).includes(filters.skill)) return false;
     if (!filters.query.trim()) return true;
-    const haystack = [
-      job.company,
-      job.title,
-      job.location,
-      ...metroAreas(job.location),
-      job.excerpt,
-      ...openingSkills(job),
-    ]
-      .join(" ")
-      .toLowerCase();
+    const haystack = searchableText(job);
     return terms.every((term) => haystack.includes(term));
   });
 

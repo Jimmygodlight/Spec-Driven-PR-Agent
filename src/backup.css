@@ -1,0 +1,18 @@
+dialog.backup-dialog {
+  color: var(--ink);
+  width: min(94%, 510px);
+}
+.backup-dialog input[type="file"] {
+  min-width: 0;
+  font-size: 14px;
+  max-width: 100%;
+}
+.backup-dialog .backup-count,
+.backup-dialog [role="status"]:not(:empty) {
+  color: var(--accent);
+  font-weight: 650;
+  margin: 12px 0;
+}
+.backup-dialog [role="status"]:empty {
+  margin: 0;
+}

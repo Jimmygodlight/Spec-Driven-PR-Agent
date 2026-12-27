@@ -1,0 +1,154 @@
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { test } from "node:test";
+import { hasSecret, verifyPage, verifyBuild } from "../scripts/check-release.mjs";
+
+test("release scanner flags credential shapes without printing matching contents", () => {
+  const value = "J".repeat(36);
+  for (const example of [
+    ["ghp", value].join("_"),
+    ["sk", "proj", value].join("-"),
+    ["AKIA", value.slice(0, 16)].join(""),
+    ["-----BEGIN", "RSA PRIVATE KEY-----"].join(" "),
+    ["CLIENT_SECRET", value].join("="),
+    ["Authorization: Bearer", value].join(" "),
+    `https://user:${value}@example.invalid/`,
+  ])
+    assert.equal(hasSecret(example), true);
+  assert.equal(hasSecret("No access token is needed. const apiKey = env.API_KEY;"), false);
+});
+
+const inline = 'console.log("fixture")';
+function page(hosted, style = "body{color:black}", script = inline) {
+  const css = createHash("sha256").update(style).digest("base64");
+  const digest = createHash("sha256").update(script).digest("base64");
+  const directives = [
+    "default-src 'none'",
+    "object-src 'none'",
+    "base-uri 'none'",
+    "form-action 'none'",
+    `style-src 'sha256-${css}'`,
+    "font-src data:",
+    `script-src 'sha256-${digest}'`,
+    ...(hosted
+      ? ["img-src 'self' data:", "connect-src 'self'", "worker-src 'self'", "manifest-src 'self'"]
+      : ["img-src data:", "connect-src 'none'"]),
+  ];
+  const links = hosted
+    ? '<link rel="canonical" href="https://jimmygodlight.github.io/Spec-Driven-PR-Agent/"><link rel="manifest" href="./app.webmanifest"><link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">'
+    : "";
+  return `<html><head><meta http-equiv="Content-Security-Policy" content="${directives.join("; ")}">${links}<style>${style}</style></head><body><script type="module">${script}</script></body></html>`;
+}
+
+test("release policy detects changed bundle bytes, relaxed CSP and unexpected resource loads", () => {
+  for (const hosted of [true, false]) {
+    const html = page(hosted);
+    verifyPage(html, hosted);
+    for (const invalid of [
+      html.replace("fixture", "different"),
+      html.replace("script-src ", "script-src 'unsafe-inline' "),
+      html.replace("default-src 'none'", "default-src https:"),
+      html.replace("connect-src", "connect-src https:; connect-src"),
+      html.replace('type="module"', 'src="https://example.invalid/x.js"'),
+      html.replace(
+        "</head>",
+        '<link rel="stylesheet" href="https://example.invalid/x.css"></head>',
+      ),
+      html.replace("</body>", '<script src="./other.js"></script></body>'),
+      html.replace("</body>", '<img src="https://example.invalid/img.png"></body>'),
+      html.replace("color:black", "color:blue"),
+      page(hosted, "body{background:url(//example.invalid/img.png)}"),
+      page(hosted, "body{color:black}", 'import "https://example.invalid/m.js";'),
+    ])
+      assert.throws(() => verifyPage(invalid, hosted));
+  }
+  assert.throws(() =>
+    verifyPage(page(false).replace("connect-src 'none'", "connect-src 'self'"), false),
+  );
+  assert.throws(() =>
+    verifyPage(page(true).replace('href="./app.webmanifest"', 'href="/app.webmanifest"'), true),
+  );
+});
+
+// Tiny stand-ins exercise the release wiring without a dist directory or a browser.
+function fixture() {
+  const html = page(true);
+  const files = new Map([
+    ["dist/index.html", Buffer.from(html)],
+    ["docs/index.html", Buffer.from(page(false))],
+  ]);
+  const icons = [
+    { src: "./icons/overlap-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+    { src: "./icons/overlap-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+    {
+      src: "./icons/overlap-maskable.png",
+      sizes: "512x512",
+      type: "image/png",
+      purpose: "maskable",
+    },
+  ];
+  const manifest = JSON.stringify({
+    scope: "./",
+    start_url: "./#discover",
+    display: "standalone",
+    icons,
+    shortcuts: ["discover/australia", "internships", "plan"].map((route) => ({
+      url: `./#${route}`,
+    })),
+  });
+  const source = "const scope = self.registration.scope; const name = '__OVERLAP_BUILD__';";
+  const hash = createHash("sha256").update(html).update(manifest).update(source);
+  for (const icon of [...icons, { src: "./icons/apple-touch-icon.png", sizes: "180x180" }]) {
+    const png = Buffer.alloc(64);
+    Buffer.from("89504e470d0a1a0a0000000d49484452", "hex").copy(png);
+    const size = Number.parseInt(icon.sizes, 10);
+    png.writeUInt32BE(size, 16);
+    png.writeUInt32BE(size, 20);
+    Buffer.from("0000000049454e44ae426082", "hex").copy(png, png.length - 12);
+    hash.update(png);
+    for (const dir of ["dist", "public"]) files.set(`${dir}/${icon.src.slice(2)}`, png);
+  }
+  for (const dir of ["dist", "public"]) files.set(`${dir}/app.webmanifest`, Buffer.from(manifest));
+  files.set("public/sw.js", Buffer.from(source));
+  files.set(
+    "dist/sw.js",
+    Buffer.from(source.replace("__OVERLAP_BUILD__", hash.digest("hex").slice(0, 16))),
+  );
+  return files;
+}
+
+test("build checks bind the scoped worker to the tested page, manifest and all four icons", () => {
+  const files = fixture();
+  verifyBuild((file) => files.get(file));
+  for (const [file, from, to] of [
+    ["dist/index.html", "<body>", "<body lang='en'>"],
+    ["dist/sw.js", "const", "let"],
+    ["dist/app.webmanifest", '"scope":"./"', '"scope":"/"'],
+    ["dist/app.webmanifest", "./#plan", "https://example.invalid/"],
+    ["dist/icons/overlap-maskable.png", "IHDR", "XXXX"],
+    ["dist/icons/apple-touch-icon.png", "IHDR", "XXXX"],
+  ]) {
+    const changed = Buffer.from(files.get(file).toString("latin1").replace(from, to), "latin1");
+    assert.throws(() => verifyBuild((name) => (name === file ? changed : files.get(name))));
+  }
+});
+
+test("matching source and dist still require project-relative routes and scoped worker caches", () => {
+  const files = fixture();
+  const readWith = (suffix, from, to) => (name) =>
+    name.endsWith(suffix)
+      ? Buffer.from(files.get(name).toString().replace(from, to))
+      : files.get(name);
+  assert.throws(
+    () => verifyBuild(readWith("app.webmanifest", '"scope":"./"', '"scope":"/"')),
+    /scope/,
+  );
+  assert.throws(
+    () => verifyBuild(readWith("app.webmanifest", "./#plan", "https://example.invalid/")),
+    /scope/,
+  );
+  assert.throws(
+    () => verifyBuild(readWith("sw.js", "self.registration.scope", "self.origin")),
+    /worker source/,
+  );
+});

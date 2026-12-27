@@ -24,8 +24,7 @@ function Byline({ role }: { role: Role }) {
     <>
       <CompanyMark role={role} />
       <span className="rolestr">
-        {role.company}
-        <small>{role.title}</small>
+        {role.company} <small>{role.title}</small>
         {role.source && <small>{role.source.location}</small>}
       </span>
     </>
@@ -87,7 +86,7 @@ function RoleSkills({
                   type="button"
                   className="role"
                   onClick={() => open({ type: "role", role })}
-                  aria-label={`Edit ${role.company} ${role.title}`}
+                  aria-label={`Edit ${role.company} ${role.title}${role.source ? ` ${role.source.location}` : ""}`}
                 >
                   <Byline role={role} />
                 </button>

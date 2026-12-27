@@ -1,4 +1,5 @@
 import { setTimeout as delay } from "node:timers/promises";
+import { sourceTimestamp } from "./sources.mjs";
 
 const base = "https://careers.wtwco.com";
 const internship = /\bintern(?:ships?|s)?\b/i;
@@ -14,14 +15,9 @@ async function read(fetcher, url) {
 }
 
 function date(value) {
-  if (value == null) return null;
-  if (
-    typeof value !== "string" ||
-    !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)$/.test(value) ||
-    !Number.isFinite(Date.parse(value))
-  )
-    throw new Error("Invalid WTW timestamp");
-  return new Date(value).toISOString();
+  const timestamp = sourceTimestamp(value);
+  if (timestamp === undefined) throw new Error("Invalid WTW timestamp");
+  return timestamp;
 }
 
 function listing(html, url) {

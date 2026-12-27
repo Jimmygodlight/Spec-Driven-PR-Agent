@@ -2,7 +2,16 @@ import { useEffect, useState } from "react";
 import { localDate } from "./model";
 import { planFor } from "./ranking";
 import { sampleWorkspace } from "./sample";
-import { clearPersonal, loadPersonal, savePersonal, type WriteResult } from "./storage";
+import {
+  backupLimit,
+  decodeBackup,
+  hasRecords,
+  restorePersonal,
+  clearPersonal,
+  loadPersonal,
+  savePersonal,
+  type WriteResult,
+} from "./storage";
 import { applyChange, type Change } from "./workspace";
 
 const warnings = {
@@ -77,7 +86,27 @@ export function useWorkspace() {
     return true;
   }
 
+  const canRestore = scope === "personal" && status === "ok" && !hasRecords(personal);
+  function restore(raw: string) {
+    if (!canRestore) return "Restore requires an empty, writable personal workspace.";
+    const result = restorePersonal(saved, raw);
+    if (result.status === "invalid") return "This file is not a supported Overlap backup.";
+    if (result.status !== "ok") {
+      if (result.status === "conflict") setStatus("conflict");
+      return result.status === "conflict"
+        ? "Another tab changed your list. Reload before restoring. No records were replaced."
+        : "Could not save this backup. Check available browser storage and try again.";
+    }
+    setSaved(result.snapshot);
+    setPersonal(result.snapshot.data);
+    return "";
+  }
+
   return {
+    backupLimit,
+    decodeBackup,
+    canRestore,
+    restore,
     data,
     personalRoles: personal.roles,
     personalSkills: personal.profile ?? [],

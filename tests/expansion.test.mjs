@@ -171,3 +171,13 @@ test("General office experience, verbs and partial names do not imply additional
   assert.deepEqual(skillNames(text), ["JavaScript"]);
   assert.deepEqual(skillNames(excerpt(text)), ["JavaScript"]);
 });
+
+test("ignores hidden scripts, comments and styles when building skill evidence", () => {
+  const text = [
+    "&lt;script&gt;const stack = 'Python';&lt;/script&gt;",
+    "<!-- SQL is not on the page -->",
+    "<style>.react { display: none; }</style>",
+    "<p>Develop software using Java.</p>",
+  ].join("\n");
+  assert.equal(excerpt(text), "Develop software using Java.");
+});

@@ -212,6 +212,8 @@ function Directory({
         <input
           type="search"
           aria-label="Search directory"
+          maxLength={140}
+          autoComplete="off"
           value={query}
           placeholder={`Search ${categories[category].label.toLowerCase()}`}
           onChange={(e) => setQuery(e.target.value)}

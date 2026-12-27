@@ -3,7 +3,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { employers, matchesPosting, parseFeed } from "../src/boards.ts";
 
 import { findSkills } from "../src/searchSkills.ts";
-import { leverJobs } from "./sources.mjs";
+import { leverJobs, readWithinLimit, sourceTimestamp } from "./sources.mjs";
 import { amazonJobs, amazonEarlyJobs } from "./amazon.mjs";
 import { workdayJobs } from "./workday.mjs";
 import { tiktokJobs } from "./tiktok.mjs";
@@ -41,6 +41,7 @@ function plain(value) {
   if (typeof value !== "string") return "";
   return decode(
     decode(value)
+      .replace(/<!--[\s\S]*?-->|<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, "\n")
       .replace(/<\/?(p|li|div|br|h[1-6])\b[^>]*>/gi, "\n")
       .replace(/<[^>]*>/g, ""),
   ).trim();
@@ -139,18 +140,6 @@ export function excerpt(value, title = "") {
   return fallback.length > 650 ? `${fallback.slice(0, 649)}…` : fallback;
 }
 
-function timestamp(value) {
-  if (value == null) return null;
-  if (
-    typeof value !== "string" ||
-    !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)$/.test(value) ||
-    !Number.isFinite(Date.parse(value))
-  ) {
-    return undefined;
-  }
-  return new Date(value).toISOString();
-}
-
 function supportedTitle(title, classified = false) {
   const intern =
     /\b(interns?|internships?|co[ -]?op|vacationer|vacation (?:program|student)|industrial placement)\b/i.test(
@@ -200,8 +189,8 @@ function posting(board, job, now) {
   if (typeof job.id !== "string" && !Number.isSafeInteger(job.id)) return null;
   const id = String(job.id);
   const location = ashby ? label(job.location) : locationFor(job);
-  const publishedAt = timestamp(ashby ? job.publishedAt : job.first_published);
-  const deadline = timestamp(ashby ? job.applicationDeadline : job.application_deadline);
+  const publishedAt = sourceTimestamp(ashby ? job.publishedAt : job.first_published);
+  const deadline = sourceTimestamp(ashby ? job.applicationDeadline : job.application_deadline);
   if (
     !location ||
     location.length > 240 ||
@@ -230,11 +219,13 @@ function posting(board, job, now) {
   };
 }
 
-async function requestJson(fetcher, url) {
+async function requestJson(fetcher, url, boardSignal) {
   const request = () =>
     fetcher(url, {
       headers: { Accept: "application/json", "User-Agent": "Overlap/1.0 internship directory" },
-      signal: AbortSignal.timeout(25000),
+      signal: boardSignal
+        ? AbortSignal.any([boardSignal, AbortSignal.timeout(25_000)])
+        : AbortSignal.timeout(25_000),
       redirect: "error",
     });
   let res = await request().catch(() => null);
@@ -261,21 +252,31 @@ function pastClosingDate(content, now) {
 async function australianJobs(fetcher, slug, now) {
   const endpoint = `https://api.smartrecruiters.com/v1/companies/${slug}/postings`;
   const jobs = [];
+  const boardSignal = AbortSignal.timeout(120_000);
+  const ids = new Set();
+  let total;
   let offset = 0;
   while (true) {
     const { content, totalFound } = await requestJson(
       fetcher,
       `${endpoint}?country=au&limit=100&offset=${offset}`,
+      boardSignal,
     );
+    total ??= totalFound;
     if (
       !Array.isArray(content) ||
       !Number.isInteger(totalFound) ||
       totalFound < 0 ||
       totalFound > 500 ||
+      totalFound !== total ||
+      content.length > Math.min(100, total - offset) ||
       (!content.length && totalFound > offset)
     )
       throw new Error("Incomplete AU board");
     for (const summary of content) {
+      if (!summary?.id || ids.has(summary.id))
+        throw new Error("Missing or repeated SmartRecruiters ID");
+      ids.add(summary.id);
       const graduate =
         /\bgraduate\b/i.test(label(summary?.name)) &&
         /\b(?:mechatronics|robotics|software|cybersecurity|data|IT|technology|digital)\b/i.test(
@@ -291,7 +292,7 @@ async function australianJobs(fetcher, slug, now) {
       const { id } = summary;
       if (typeof id !== "string" || !/^[1-9]\d{0,15}$/.test(id)) continue;
       // Build detail requests ourselves. Never follow a URL supplied by a record.
-      const detail = await requestJson(fetcher, `${endpoint}/${id}`);
+      const detail = await requestJson(fetcher, `${endpoint}/${id}`, boardSignal);
       if (detail.id !== id || detail.company?.identifier !== slug)
         throw new Error("Unexpected AU posting");
       if (
@@ -385,13 +386,14 @@ async function readBoard(fetcher, board, now, wait) {
 }
 
 export async function collect(fetcher = fetch, now = new Date(), wait = delay) {
+  const read = async (url, init) => readWithinLimit(await fetcher(url, init));
   const boards = Object.keys(employers);
   const remaining = boards.values();
   const results = new Map();
   async function worker() {
     for (const board of remaining) {
       try {
-        results.set(board, await readBoard(fetcher, board, now, wait));
+        results.set(board, await readBoard(read, board, now, wait));
       } catch {
         // Never include response bodies or untrusted job content in logs.
         if (import.meta.main) console.warn(`Unavailable board: ${board}`);

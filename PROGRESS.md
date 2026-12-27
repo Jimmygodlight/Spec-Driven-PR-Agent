@@ -133,6 +133,14 @@ We tested desktop and phone layouts down to 320 pixels. The browser sent no requ
 
 All 207 automated checks passed. [GitHub Pages deployment 52070896882](https://github.com/Jimmygodlight/Spec-Driven-PR-Agent/actions/runs/52070896882) published [the app](https://github.com/Jimmygodlight/Spec-Driven-PR-Agent/commit/4d18f71f7c540c120cbdc991b04e379941da3f4e) from [source 56bce5e](https://github.com/Jimmygodlight/Spec-Driven-PR-Agent/commit/56bce5e4369d734a837e15bd5d1ac0a71336d582). We repeated the search, review, tracking, offline and upgrade checks against the live site in Chromium at desktop and two emulated phone widths. The weekly feed was unchanged.
 
+## 27 December 2026 · Prepare for public use
+
+We reproduced a bug where choosing **Remove → Keep** saved the draft. Choosing Keep now leaves the draft open and the original record intact. Browser Back dismisses old confirmations and restores Discover filters and the current page. Search terms stay out of the address bar.
+
+**Backup** in the personal footer downloads a private JSON file. We tested restoring work in a new profile, rejecting invalid files, and protecting a list that changed in another tab. Keep this unencrypted file somewhere private.
+
+The [release audit](docs/release-audit.md) links to the [per-control results](docs/controls.md). The automated checks now exercise browser journeys, failures, responsive layouts, accessibility and packaging. The collector rejects incomplete pagination and impossible dates, caps response sizes and ignores hidden markup in excerpts.
+
 ## What to check next
 
 - Check the first unattended refresh against the public snapshot and record missing sources.

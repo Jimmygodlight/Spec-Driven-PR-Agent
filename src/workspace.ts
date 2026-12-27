@@ -119,6 +119,13 @@ export function applyChange(data: Workspace, change: Change): ChangeResult {
       if (!entry.did || !entry.check) {
         return { ok: false, error: "Include your contribution and how you checked it." };
       }
+      if (
+        entry.did.length > 1800 ||
+        entry.check.length > 1600 ||
+        entry.ai.length > 1200 ||
+        entry.url.length > 2000
+      )
+        return { ok: false, error: "Shorten your example to fit the field limits." };
       if (entry.url && !validUrl(entry.url)) {
         return { ok: false, error: "Use a valid HTTPS link without login details." };
       }

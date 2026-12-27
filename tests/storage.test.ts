@@ -1,6 +1,13 @@
 import { afterEach, assert, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Evidence, Role, Workspace } from "../src/model";
-import { clearPersonal, loadPersonal, savePersonal } from "../src/storage";
+import {
+  backupLimit,
+  clearPersonal,
+  decodeBackup,
+  loadPersonal,
+  restorePersonal,
+  savePersonal,
+} from "../src/storage";
 
 const key = "overlap:v1";
 const empty: Workspace = { version: 1, roles: [], evidence: [] };
@@ -250,6 +257,100 @@ describe("profile and application records", () => {
       records.set(key, raw);
       expect(loadPersonal()).toMatchObject({ status: "invalid", raw });
       expect(records.get(key)).toBe(raw);
+    }
+  });
+});
+
+describe("local backup and recovery", () => {
+  const raw = JSON.stringify(personal);
+  it("previews supported versions without writes, and restores to a previously empty list", () => {
+    const v2 = { ...personal, version: 2, profile: ["SQL"] };
+    expect(decodeBackup(raw)).toEqual(personal);
+    expect(decodeBackup(JSON.stringify(v2))).toEqual(v2);
+    expect(records.has(key)).toBe(false);
+    records.set(key, JSON.stringify(empty));
+    const result = restorePersonal(loadPersonal(), raw);
+    assert(result.status === "ok");
+    expect(loadPersonal()).toEqual(result.snapshot);
+    expect(loadPersonal().data).toEqual(personal);
+  });
+
+  it("leaves both unsupported stored data and any nonempty list alone", () => {
+    for (const current of [
+      { ...personal, version: 99 },
+      { ...personal, roles: [] },
+      { ...personal, evidence: [] },
+      { ...empty, version: 2, profile: ["Git"] },
+    ]) {
+      const previous = JSON.stringify(current);
+      records.set(key, previous);
+      expect(restorePersonal(loadPersonal(), raw).status).not.toBe("ok");
+      expect(records.get(key)).toBe(previous);
+    }
+  });
+
+  it("refuses a conflicting second tab and a failed write without overwriting data", () => {
+    const emptySnapshot = loadPersonal();
+    vi.spyOn(localStorage, "setItem").mockImplementationOnce(() => {
+      throw new Error("Quota");
+    });
+    expect(restorePersonal(emptySnapshot, raw)).toEqual({ status: "unavailable" });
+    expect(records.has(key)).toBe(false);
+    records.set(key, "newer");
+    expect(restorePersonal(emptySnapshot, raw)).toEqual({ status: "conflict" });
+    expect(records.get(key)).toBe("newer");
+  });
+
+  it("rejects unsupported, invalid, empty, and oversized files and fields on preview and restore", () => {
+    const bigList = Array.from({ length: 5001 }, (_, i) => ({
+      ...role,
+      id: String(i),
+      company: `Co ${i}`,
+    }));
+    const longHistory = {
+      stage: "Saved",
+      eligibility: "Consider",
+      notes: "",
+      deadline: "",
+      history: Array.from({ length: 1001 }, () => ({ stage: "Saved", date: "2028-02-28" })),
+    };
+    const unusual = [
+      JSON.stringify({ ...personal, roles: bigList }),
+      JSON.stringify({
+        ...personal,
+        roles: [{ ...role, tracking: longHistory }],
+        version: 2,
+        profile: [],
+      }),
+      "{",
+      JSON.stringify(empty),
+      JSON.stringify({ ...personal, version: 99 }),
+      JSON.stringify({ ...personal, roles: [role, role] }),
+      JSON.stringify({ ...personal, roles: [{ ...role, id: "a".repeat(129) }] }),
+      JSON.stringify({ ...personal, roles: [{ ...role, text: `SQL${" ".repeat(12000)}` }] }),
+      JSON.stringify({ ...personal, evidence: [{ ...example, url: "http://example.org/" }] }),
+      JSON.stringify({ ...personal, evidence: [{ ...example, ai: "a".repeat(1201) }] }),
+      JSON.stringify({ ...personal, evidence: [{ ...example, did: "a".repeat(1801) }] }),
+      JSON.stringify({ ...personal, evidence: [{ ...example, check: "a".repeat(1601) }] }),
+      JSON.stringify({
+        ...personal,
+        evidence: [{ ...example, url: `https://example.org/${"a".repeat(2000)}` }],
+      }),
+      JSON.stringify({
+        ...personal,
+        roles: [{ ...role, source: { url: "https://example.org/", location: "a".repeat(241) } }],
+      }),
+      JSON.stringify({
+        ...personal,
+        roles: [{ ...role, source: { url: "javascript:alert(1)", location: "WA" } }],
+      }),
+      JSON.stringify({ ...personal, extra: "unexpected" }),
+      raw + " ".repeat(backupLimit),
+    ];
+    for (const file of unusual) {
+      expect(decodeBackup(file)).toBeNull();
+      expect(restorePersonal(loadPersonal(), file)).toEqual({ status: "invalid" });
+      expect(records.has(key)).toBe(false);
     }
   });
 });

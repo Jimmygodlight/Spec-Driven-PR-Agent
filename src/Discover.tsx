@@ -14,7 +14,7 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { type RefObject, useEffect, useMemo, useRef, useState } from "react";
 import { employers, type Feed, type Opening } from "./boards";
 import {
   alternatives,
@@ -41,6 +41,10 @@ const localFile =
   (import.meta.env.PROD && !document.querySelector('link[rel="manifest"]'));
 const pageSize = 12;
 const searchDefaults = { ...defaults, company: "", field: "", matchesOnly: false };
+type SearchRoute = "world" | "australia";
+export type SearchMemory = Partial<
+  Record<SearchRoute, { filters: typeof searchDefaults; page: number }>
+>;
 const types = {
   "": "All roles",
   internship: "Internships",
@@ -182,7 +186,7 @@ function Listing({
   profile,
 }: Actions & { job: Opening; saved?: Role; profile: string[] }) {
   const matches = matchedSkills(job, profile);
-  const draft = draftFor(job);
+
   const color = job.company.charCodeAt(0) % 5;
   const metros = metroAreas(job.location);
   return (
@@ -245,7 +249,7 @@ function Listing({
         <button
           type="button"
           className={saved ? "btn light saved" : "btn light"}
-          onClick={saved ? showSaved : () => review(draft)}
+          onClick={saved ? showSaved : () => review(draftFor(job))}
         >
           {saved ? (
             <>
@@ -319,23 +323,33 @@ function ResultPages({
 }
 
 export function Discover({
+  memory,
+  route,
   roles,
   review,
   showSaved,
   profile,
   saveSkills,
 }: Actions & {
+  memory: RefObject<SearchMemory>;
+  route: SearchRoute;
   roles: Role[];
   profile: string[];
   saveSkills: (skills: string[]) => string;
 }) {
   const { feed, loading, failed, offline, now, reload } = useListings();
-  const [filters, setFilters] = useState(() => ({
-    ...searchDefaults,
-    country: window.location.hash === "#discover/australia" ? "Australia" : "",
-    order: profile.length ? "match" : "latest",
-  }));
-  const [requestedPage, setPage] = useState(1);
+  const reset = { ...searchDefaults, order: profile.length ? "match" : "latest" };
+  const [filters, setFilters] = useState(() => {
+    const last = memory.current[route]?.filters;
+    if (!last) return { ...reset, country: route === "australia" ? "Australia" : "" };
+    if (!profile.length)
+      return { ...last, matchesOnly: false, order: last.order === "match" ? "latest" : last.order };
+    return last;
+  });
+  const [requestedPage, setPage] = useState(() => memory.current[route]?.page ?? 1);
+  useEffect(() => {
+    memory.current[route] = { filters, page: requestedPage };
+  }, [filters, requestedPage, memory, route]);
   const results = useRef<HTMLDivElement>(null);
   const update = (changes: Partial<typeof searchDefaults>) => {
     setFilters((current) => ({ ...current, ...changes }));
@@ -345,6 +359,14 @@ export function Discover({
   const missing = feed && totalBoards - feed.boards.length;
   const all = useMemo(() => (feed ? visibleOpenings(feed, defaults, now) : []), [feed, now]);
   const countries = useMemo(() => countryOptions(all, filters.country), [all, filters.country]);
+  const focusCounts = useMemo(
+    () =>
+      ["United States", "Australia"].map((country) => ({
+        country,
+        count: all.filter((job) => matchesCountry(job.location, country)).length,
+      })),
+    [all],
+  );
   const narrowed = feed && {
     ...feed,
     jobs: feed.jobs.filter(
@@ -364,8 +386,8 @@ export function Discover({
   const offset = (page - 1) * pageSize;
   // A refresh or deadline can remove the page the student was reading.
   useEffect(() => {
-    if (page !== requestedPage) setPage(page);
-  }, [page, requestedPage]);
+    if (feed && page !== requestedPage) setPage(page);
+  }, [feed, page, requestedPage]);
 
   function goTo(next: number) {
     setPage(next);
@@ -374,10 +396,10 @@ export function Discover({
 
   const saved = new Map(roles.map((r) => [r.id, r]));
   const changed = (Object.keys(filters) as (keyof typeof searchDefaults)[]).some(
-    (key) => filters[key] !== searchDefaults[key],
+    (key) => filters[key] !== reset[key],
   );
   const clear = (
-    <button type="button" className="tlink" onClick={() => update(searchDefaults)}>
+    <button type="button" className="tlink" onClick={() => update(reset)}>
       Clear filters
     </button>
   );
@@ -397,51 +419,57 @@ export function Discover({
           </div>
           <Illustration />
         </div>
-        <search className="search-tools">
-          <label>
-            <Search />
-            <input
-              type="search"
-              aria-label="Search roles"
-              placeholder="Role, company or keyword"
-              value={filters.query}
-              onChange={(e) => update({ query: e.target.value })}
-            />
-          </label>
-          <label>
-            <MapPin />
-            <input
-              type="search"
-              aria-label="City or location"
-              placeholder="City or location"
-              value={filters.location}
-              onChange={(e) => update({ location: e.target.value })}
-            />
-          </label>
-          <select
-            aria-label="Country"
-            value={filters.country}
-            onChange={(e) => update({ country: e.target.value })}
-          >
-            <option value="">Worldwide</option>
-            <option value="focus">U.S. + Australia</option>
-            {countries.map((country) => (
-              <option key={country} value={country}>
-                {country}
-              </option>
-            ))}
-          </select>
-          <select
-            aria-label="Skill"
-            value={filters.skill}
-            onChange={(e) => update({ skill: e.target.value })}
-          >
-            <option value="">All skills</option>
-            {searchSkills.map((s) => (
-              <option key={s}>{s}</option>
-            ))}
-          </select>
-        </search>
+        {!localFile && (
+          <search className="search-tools">
+            <label>
+              <Search />
+              <input
+                type="search"
+                aria-label="Search roles"
+                maxLength={240}
+                autoComplete="off"
+                placeholder="Role, company or keyword"
+                value={filters.query}
+                onChange={(e) => update({ query: e.target.value })}
+              />
+            </label>
+            <label>
+              <MapPin />
+              <input
+                type="search"
+                aria-label="City or location"
+                maxLength={160}
+                autoComplete="off"
+                placeholder="City or location"
+                value={filters.location}
+                onChange={(e) => update({ location: e.target.value })}
+              />
+            </label>
+            <select
+              aria-label="Country"
+              value={filters.country}
+              onChange={(e) => update({ country: e.target.value })}
+            >
+              <option value="">Worldwide</option>
+              <option value="focus">U.S. + Australia</option>
+              {countries.map((country) => (
+                <option key={country} value={country}>
+                  {country}
+                </option>
+              ))}
+            </select>
+            <select
+              aria-label="Skill"
+              value={filters.skill}
+              onChange={(e) => update({ skill: e.target.value })}
+            >
+              <option value="">All skills</option>
+              {searchSkills.map((s) => (
+                <option key={s}>{s}</option>
+              ))}
+            </select>
+          </search>
+        )}
         {!localFile && (
           <Explore
             jobs={jobs}
@@ -458,82 +486,88 @@ export function Discover({
           />
         )}
       </section>
-      <div className="feed-tools">
-        <div className="quick-filters">
-          {all.length > 0 &&
-            ["United States", "Australia"].map((country) => (
-              <button
-                type="button"
-                key={country}
-                aria-pressed={filters.country === country}
-                onClick={() => update({ country: filters.country === country ? "" : country })}
-              >
-                {country === "United States" ? "U.S." : country}{" "}
-                <span>{all.filter((job) => matchesCountry(job.location, country)).length}</span>
-              </button>
-            ))}
-          <button
-            type="button"
-            aria-pressed={filters.recent}
-            onClick={() => update({ recent: !filters.recent })}
-          >
-            {filters.recent && <Check />}Past 7 days
-          </button>
-          <button
-            type="button"
-            aria-pressed={filters.remote}
-            onClick={() => update({ remote: !filters.remote })}
-          >
-            {filters.remote && <Check />}Remote
-          </button>
-          {profile.length > 0 && (
-            <button
-              type="button"
-              aria-pressed={filters.matchesOnly}
-              onClick={() => update({ matchesOnly: !filters.matchesOnly })}
-            >
-              <Sparkles /> My matches
-            </button>
-          )}
-          {(["field", "company"] as const).map(
-            (key) =>
-              filters[key] && (
+      {!localFile && (
+        <div className="feed-tools">
+          <div className="quick-filters">
+            {all.length > 0 &&
+              focusCounts.map(({ country, count }) => (
                 <button
                   type="button"
-                  key={key}
-                  className="remove-filter"
-                  aria-label={`Remove ${filters[key]}`}
-                  onClick={() => update({ [key]: "" })}
+                  key={country}
+                  aria-pressed={filters.country === country}
+                  onClick={() => update({ country: filters.country === country ? "" : country })}
                 >
-                  {filters[key]}
-                  <X />
+                  {country === "United States" ? "U.S." : country} <span>{count}</span>
                 </button>
-              ),
-          )}
-          {changed && clear}
-        </div>
-        <div className="freshness">
-          {feed && (
-            <span>
-              Checked {headerDate.format(Date.parse(feed.checkedAt))} UTC · {feed.boards.length}{" "}
-              boards
-            </span>
-          )}
-          {!localFile && (
+              ))}
             <button
-              className="tlink"
               type="button"
-              onClick={reload}
-              disabled={loading || offline}
-              aria-label="Reload listings"
-              title="Reload the latest weekly list"
+              aria-pressed={filters.recent}
+              onClick={() => update({ recent: !filters.recent })}
             >
-              <RefreshCw />
-              {loading ? "Loading" : "Reload"}
+              {filters.recent && <Check />}Past 7 days
             </button>
-          )}
+            <button
+              type="button"
+              aria-pressed={filters.remote}
+              onClick={() => update({ remote: !filters.remote })}
+            >
+              {filters.remote && <Check />}Remote
+            </button>
+            {profile.length > 0 && (
+              <button
+                type="button"
+                aria-pressed={filters.matchesOnly}
+                onClick={() => update({ matchesOnly: !filters.matchesOnly })}
+              >
+                <Sparkles /> My matches
+              </button>
+            )}
+            {(["field", "company"] as const).map(
+              (key) =>
+                filters[key] && (
+                  <button
+                    type="button"
+                    key={key}
+                    className="remove-filter"
+                    aria-label={`Remove ${filters[key]}`}
+                    onClick={() => update({ [key]: "" })}
+                  >
+                    {filters[key]}
+                    <X />
+                  </button>
+                ),
+            )}
+            {changed && clear}
+          </div>
+          <div className="freshness">
+            {feed && (
+              <span>
+                Checked {headerDate.format(Date.parse(feed.checkedAt))} UTC · {feed.boards.length}{" "}
+                boards
+              </span>
+            )}
+            {!localFile && (
+              <button
+                className="tlink"
+                type="button"
+                onClick={reload}
+                disabled={loading || offline}
+                aria-label="Reload listings"
+                title="Reload the latest weekly list"
+              >
+                <RefreshCw />
+                {loading ? "Loading" : "Reload"}
+              </button>
+            )}
+          </div>
         </div>
-      </div>
+      )}
+      {!feed && loading && (
+        <div className="loading-results" role="status">
+          Checking the latest weekly listings…
+        </div>
+      )}
       {localFile && (
         <p className="feed-note">
           The offline planner has no job feed.{" "}
@@ -588,11 +622,11 @@ export function Discover({
                   type="button"
                   key={value}
                   className="type-button"
-                  aria-label={name}
+                  aria-description={count === 1 ? "1 role" : `${count} roles`}
                   aria-pressed={filters.careerType === value}
                   onClick={() => update({ careerType: value })}
                 >
-                  {name} <span>{count}</span>
+                  {name} <span aria-hidden="true">{count}</span>
                 </button>
               );
             })}
@@ -671,7 +705,7 @@ export function Discover({
                     </button>
                   ))}
                   {all.length > 0 && (
-                    <button type="button" className="tlink" onClick={() => update(searchDefaults)}>
+                    <button type="button" className="tlink" onClick={() => update(reset)}>
                       Show all {all.length} roles
                     </button>
                   )}

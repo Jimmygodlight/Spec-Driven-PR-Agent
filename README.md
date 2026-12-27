@@ -6,6 +6,8 @@ For uni students and graduates chasing their first IT role in Australia or the U
 
 ![Australian search with skill matching, employer and field filters, quick review and numbered pages](docs/discover.png)
 
+[Release audit](docs/release-audit.md) · [Control checklist](docs/controls.md) · [Privacy and recovery](SECURITY.md) · [Changes in 0.2.0](CHANGELOG.md)
+
 ## Get the app
 
 [Open the installation guide](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#install) in your regular browser. You can also choose **Install app** at the top of Overlap.
@@ -26,9 +28,13 @@ Open **Discover** in the installed app while online once. On supported devices, 
 
 ![Example project recommendation and the three postings that support it](docs/preview.png)
 
+## Back up or move your work
+
+Open **My roles → My search → Backup**. Choose **Download backup** to save your personal records as a plain JSON file. Keep this file private. It includes your notes and work links. On a new browser with an empty personal list, open **Backup**, choose your file, review the counts and confirm. Overlap checks the file locally. Restore never merges or replaces an existing list. Backups are limited to 8 MiB.
+
 ## Find more relevant roles
 
-Discover shows 12 roles per page. Choose a numbered button beside the listings, or above them on a phone. Use the **Page** menu next to the result count to jump directly to any page. Changing filters or the sort order takes you back to the first page.
+Discover shows 12 roles per page. Choose a numbered button beside the listings, or above them on a phone. Use the **Page** menu next to the result count to jump directly to any page. Changing filters or the sort order takes you back to the first page. Back and Forward remember your search while the app is open. Reload resets search fields, while saved roles and chosen skills persist.
 
 - Open [Australia](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#discover/australia) for internships, graduate jobs and other paths into IT. **Entry level** includes cadets, trainees and junior hires. **1+ year** separates postings with a stated one-year experience minimum. Check each full posting for eligibility, required skills and work rights.
 - Use **Internships** to keep only placements and internships. Role counts update as you change city, skill and other filters. Country shortcuts show totals for the entire feed.
@@ -61,11 +67,12 @@ npm run dev
 Visit [localhost on port 5173](http://127.0.0.1:5173/). Refresh writes an ignored local snapshot used by Vite. Run the following checks after source changes.
 
 ```sh
-npm run lint
-npm run typecheck
-npm test
-npm run build:standalone
+npx --no-install playwright install --with-deps chromium
+npm audit --audit-level=high
+npm run verify
 ```
+
+Use a full Git clone for the history scan. Verification runs lint, type checks, unit and integration tests, the production build, release scan and isolated browser journeys. The browser tests serve disposable fixtures on loopback, intercept outgoing posting links and never publish. A live refresh is unnecessary for tests. To save per-control results, run `LEDGER=/tmp/controls.json npm run test:browser` after building. With additional Playwright engines installed, use `BROWSER=firefox node tests/browser/run.mjs discover planner backup platform` or substitute `webkit`. The timing suite needs Chromium. Local timing numbers do not measure real users.
 
 The build packages the installable app in `dist/` and a single-file planner in `docs/index.html`. Use `npm run preview` to check the installable build on localhost. The development server skips service worker registration. The weekly task updates only `internships.json` on `gh-pages`. Source changes and public site releases are separate.
 

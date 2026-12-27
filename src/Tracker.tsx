@@ -157,6 +157,8 @@ function ApplicationDetails({
           <textarea
             value={fields.notes}
             rows={3}
+            autoComplete="off"
+            spellCheck={false}
             maxLength={4000}
             placeholder="Contact, interview prep or next steps"
             onChange={(e) => setFields({ ...fields, notes: e.target.value })}
@@ -284,6 +286,8 @@ export function Tracker({ roles, ...props }: TrackerProps) {
   const [filter, setFilter] = useState<Filter>("All roles");
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState("recent");
+  const filters = useRef<HTMLDivElement>(null);
+  const edited = useRef<string | null>(null);
   const terms = query.toLowerCase().trim().split(/\s+/);
   const matching = roles.filter((role) => {
     const text = [
@@ -305,6 +309,12 @@ export function Tracker({ roles, ...props }: TrackerProps) {
     });
   }
   const visible = byFilter(filter).slice().reverse();
+  useEffect(() => {
+    if (edited.current && !visible.some((role) => role.id === edited.current)) {
+      filters.current?.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus();
+    }
+    edited.current = null;
+  }, [visible]);
   if (sort === "deadline") {
     visible.sort((left, right) => {
       const a = trackingFor(left).deadline || "9999-12-31";
@@ -313,7 +323,7 @@ export function Tracker({ roles, ...props }: TrackerProps) {
     });
   }
   return (
-    <div className="tracker">
+    <div className="tracker" ref={filters}>
       <fieldset className="track-filters" aria-label="Filter by application stage">
         {(["All roles", ...stages] as const).map((name) => {
           const Icon = icons[name];
@@ -336,6 +346,8 @@ export function Tracker({ roles, ...props }: TrackerProps) {
           <input
             type="search"
             aria-label="Search my roles"
+            maxLength={200}
+            autoComplete="off"
             placeholder="Search roles, companies or notes"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -356,7 +368,15 @@ export function Tracker({ roles, ...props }: TrackerProps) {
       {visible.length ? (
         <div className="card">
           {visible.map((role) => (
-            <Application key={role.id} role={role} {...props} />
+            <Application
+              key={role.id}
+              role={role}
+              {...props}
+              update={(change) => {
+                edited.current = role.id;
+                return props.update(change);
+              }}
+            />
           ))}
         </div>
       ) : (

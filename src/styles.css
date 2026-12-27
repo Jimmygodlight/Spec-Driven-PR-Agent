@@ -27,6 +27,11 @@ textarea {
   font: inherit;
   color: inherit;
 }
+.tlink,
+.source,
+summary {
+  min-height: 24px;
+}
 button,
 a {
   touch-action: manipulation;
@@ -1103,7 +1108,42 @@ dialog .hd {
   }
 }
 @media (max-width: 455px) {
-  .navbtn svg { display: none; }
-  .navbtn { font-size: clamp(11.5px, 3.4vw, 13px); padding-inline: 0; }
-  nav { gap: 6px; }
+  .navbtn svg {
+    display: none;
+  }
+  .navbtn {
+    font-size: clamp(11.5px, 3.4vw, 13px);
+    padding-inline: 0;
+  }
+  nav {
+    gap: 6px;
+  }
+}
+
+.startup {
+  padding: 2rem;
+  color: var(--sub);
+}
+@media (prefers-reduced-motion: reduce) {
+  button,
+  a {
+    transition: none;
+  }
+  button:active {
+    transform: none;
+  }
+}
+
+.skip-link {
+  position: fixed;
+  z-index: 900;
+  top: 10px;
+  left: 10px;
+}
+.skip-link:not(:focus) {
+  clip-path: inset(50%);
+  pointer-events: none;
+}
+main:focus {
+  outline: none;
 }

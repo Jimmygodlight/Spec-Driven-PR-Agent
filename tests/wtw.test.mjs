@@ -76,6 +76,7 @@ test("untrusted or incomplete WTW responses cannot count as a healthy board", as
     { hiringOrganization: { name: "Other" } },
     { jobLocation: { address: { addressCountry: "US", addressLocality: "Sydney" } } },
     { validThrough: "2027-03-24T12:29:00" },
+    { validThrough: "2027-02-29T12:29:00Z" },
     { "@type": "WebPage" },
     { title: "Internal Auditor" },
   ]) {

@@ -154,9 +154,10 @@ export type Feed = { version: 1; checkedAt: string; boards: string[]; jobs: Open
 
 export function matchesPosting(url: string, board: string, id: string): boolean {
   if (!Object.hasOwn(employers, board)) return false;
+  if (typeof url !== "string" || url.length > 2048 || typeof id !== "string" || id.length > 36)
+    return false;
   const { provider, host, path } = employers[board];
   const base = `https://${host}${path.replace(":id", id)}`;
-  if (typeof url !== "string" || typeof id !== "string") return false;
   if (provider === "tiktok") return /^[1-9]\d{18}$/.test(id) && url === base;
   if (provider === "workable") return /^[A-F0-9]{10}$/.test(id) && url === base;
   if (provider === "prosple") return /^[1-9]\d{0,12}$/.test(id) && isProspleUrl(url);
@@ -204,7 +205,7 @@ export function isProspleUrl(url: string) {
 }
 
 export function isJobUrl(url: string): boolean {
-  if (typeof url !== "string") return false;
+  if (typeof url !== "string" || url.length > 2048) return false;
   if (isAustralianWtwLink(url) || isProspleUrl(url)) return true;
   const id =
     /\/en\/jobs\/(\d+)\/[a-z0-9-]+$/.exec(url)?.[1] ??
@@ -222,6 +223,7 @@ function text(value: unknown, max: number): value is string {
 function date(value: unknown): value is string {
   return (
     typeof value === "string" &&
+    value.length === 24 &&
     Number.isFinite(Date.parse(value)) &&
     new Date(value).toISOString() === value
   );

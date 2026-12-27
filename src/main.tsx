@@ -3,12 +3,15 @@ import { createRoot } from "react-dom/client";
 import "@fontsource-variable/dm-sans/index.css";
 import "./styles.css";
 import App from "./App";
+import { Recovery } from "./Recovery";
 
 const root = document.getElementById("root");
 if (root)
   createRoot(root).render(
     <StrictMode>
-      <App />
+      <Recovery>
+        <App />
+      </Recovery>
     </StrictMode>,
   );
 

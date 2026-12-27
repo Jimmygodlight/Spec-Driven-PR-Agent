@@ -12,7 +12,8 @@ import { useEffect, useRef, useState } from "react";
 import { Logo } from "./Artwork";
 import { Dialogs, type Panel } from "./Dialogs";
 import { InstallApp } from "./InstallApp";
-import { Discover } from "./Discover";
+import { Backup } from "./Backup";
+import { Discover, type SearchMemory } from "./Discover";
 import { useWorkspace } from "./useWorkspace";
 import { Contents, type Page } from "./Views";
 import type { Change } from "./workspace";
@@ -42,6 +43,8 @@ export default function App() {
   const page = route === "DiscoverAustralia" ? "Discover" : route;
   const discovering = page === "Discover";
   const [panel, setPanel] = useState<Panel | null>(null);
+  // Keep each discovery route's search for Back/Forward in memory only.
+  const searches = useRef<SearchMemory>({});
   const opener = useRef<HTMLElement | null>(null);
   const [announcement, setAnnouncement] = useState("");
   const count = plan.roles.length;
@@ -82,6 +85,8 @@ export default function App() {
   }
   useEffect(() => {
     const followHash = () => {
+      opener.current = null;
+      setPanel(null);
       setRoute(currentPage(hasWork));
       setAnnouncement("");
       document.documentElement.scrollTop = 0;
@@ -92,6 +97,9 @@ export default function App() {
 
   function navigate(next: Page) {
     const hash = `#${next.toLowerCase()}`;
+    if (!window.location.hash) {
+      window.history.replaceState(null, "", `#${page.toLowerCase()}`);
+    }
     if (window.location.hash !== hash) window.history.pushState(null, "", hash);
     setRoute(next);
     setAnnouncement("");
@@ -110,13 +118,23 @@ export default function App() {
   function clear() {
     const cleared = workspace.clear();
     setPanel(null);
-    if (cleared) navigate("Plan");
+    if (cleared) {
+      searches.current = {};
+      navigate("Plan");
+    }
     setAnnouncement(
       cleared ? "Personal data cleared" : "The list could not be cleared. Your work was kept.",
     );
   }
   return (
     <>
+      <button
+        type="button"
+        className="skip-link btn"
+        onClick={() => document.querySelector("main")?.focus()}
+      >
+        Skip to content
+      </button>
       <header>
         <div className="wrap bar">
           <button
@@ -161,10 +179,12 @@ export default function App() {
           )}
         </div>
       )}
-      <main className="wrap">
+      <main className="wrap" tabIndex={-1}>
         {discovering ? (
           <Discover
             key={route}
+            memory={searches}
+            route={route === "DiscoverAustralia" ? "australia" : "world"}
             roles={workspace.personalRoles}
             profile={workspace.personalSkills}
             saveSkills={(skills) => update({ type: "saveProfile", skills })}
@@ -231,6 +251,7 @@ export default function App() {
                 : "Saved in this browser. Clearing browser data removes your work."}
         </div>
         <div className="row">
+          {!discovering && !demo && <Backup workspace={workspace} />}
           {((!discovering && !demo) || (discovering && workspace.personalSkills.length > 0)) && (
             <button type="button" className="tlink danger" onClick={() => open({ type: "clear" })}>
               Clear my data

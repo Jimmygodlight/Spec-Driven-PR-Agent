@@ -2,6 +2,7 @@
 // request fixed Prosple categories and canonical public posting pages. Never
 // follow an application URL, and never evaluate page scripts.
 import { setTimeout as delay } from "node:timers/promises";
+import { sourceTimestamp } from "./sources.mjs";
 import { isProspleUrl } from "../src/boards.ts";
 
 const base = "https://au.prosple.com";
@@ -69,6 +70,8 @@ function posting(html, id, url, now) {
   const employer = job.parentEmployer?.detailPageURL;
   if (!employer || (employer !== companyPath && `${employer}-australia` !== companyPath))
     return null;
+  const open = sourceTimestamp(job.applicationsOpenDate);
+  const close = sourceTimestamp(job.applicationsCloseDate);
   const onsite = job.applicationProcess?.processType === "Direct" && !job.applyByUrl;
   if (
     job.applicationsOpen !== true ||
@@ -83,8 +86,10 @@ function posting(html, id, url, now) {
     !Number.isSafeInteger(Number(job.created)) ||
     Number(job.created) * 1000 > now ||
     (!job.applicationsCloseDate && now - Number(job.created) * 1000 > 90 * 86_400_000) ||
-    (job.applicationsOpenDate && !(Date.parse(job.applicationsOpenDate) <= now)) ||
-    (job.applicationsCloseDate && !(Date.parse(job.applicationsCloseDate) > now)) ||
+    open === undefined ||
+    close === undefined ||
+    (open && Date.parse(open) > now) ||
+    (close && Date.parse(close) <= now) ||
     job.applicationsCloseDateExpired ||
     /expressions? of interest|talent (?:pool|community)|pre-?register|unpaid placement fee/i.test(
       job.title,

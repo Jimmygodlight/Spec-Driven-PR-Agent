@@ -71,6 +71,16 @@ function SubmitRow({
   label: string;
 }) {
   const [confirm, setConfirm] = useState(false);
+  const keepButton = useRef<HTMLButtonElement>(null);
+  const removeButton = useRef<HTMLButtonElement>(null);
+  const changed = useRef(false);
+  useEffect(() => {
+    if (changed.current) (confirm ? keepButton : removeButton).current?.focus();
+  }, [confirm]);
+  function toggle() {
+    changed.current = true;
+    setConfirm((value) => !value);
+  }
   return (
     <>
       {error && (
@@ -80,14 +90,20 @@ function SubmitRow({
       )}
       <div className="dialogactions">
         {remove && !confirm && (
-          <button type="button" className="tlink danger" onClick={() => setConfirm(true)}>
+          <button type="button" className="tlink danger" ref={removeButton} onClick={toggle}>
             Remove
           </button>
         )}
         {confirm ? (
           <>
             <span role="alert">Remove this item?</span>
-            <button type="button" className="btn light" onClick={() => setConfirm(false)}>
+            <button
+              key="keep"
+              ref={keepButton}
+              type="button"
+              className="btn light"
+              onClick={toggle}
+            >
               Keep
             </button>
             <button type="button" className="btn destructive" onClick={remove}>
@@ -120,7 +136,8 @@ function RoleForm({
   const [text, setText] = useState(initial?.text ?? "");
   const [chosen, setChosen] = useState(initial?.skills ?? []);
   const [error, setError] = useState("");
-  const detected = mentions(text);
+  const overLimit = text.trim().length > 12000;
+  const detected = overLimit ? {} : mentions(text);
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
@@ -146,7 +163,7 @@ function RoleForm({
     if (error) setError(error);
   }
   return (
-    <form onSubmit={submit}>
+    <form onSubmit={submit} autoComplete="off">
       <p className="muted">
         {draft
           ? "Discover searches more skills than the planner. Review SQL, Python, Excel and React for project suggestions, or save the role for later."
@@ -205,12 +222,15 @@ function RoleForm({
         placeholder="Paste the public description. Skip personal information."
         onChange={(e) => {
           const value = e.target.value,
-            found = mentions(value);
+            found = value.trim().length > 12000 ? {} : mentions(value);
           setText(value);
           setChosen(skills.filter((s) => found[s]));
           setError("");
         }}
       />
+      {overLimit && (
+        <p className="err">Shorten the posting to 12,000 characters to check its skills.</p>
+      )}
       <h3>Review skill mentions</h3>
       <p className="fine">
         Uncheck anything irrelevant or negated. Changing the text resets these matches.
@@ -271,7 +291,7 @@ function EvidenceForm({
     if (error) setError(error);
   }
   return (
-    <form onSubmit={submit}>
+    <form onSubmit={submit} autoComplete="off">
       <p className="muted">
         {demo
           ? "Practice only. Switch to My search to keep personal work."
@@ -506,8 +526,8 @@ export function Dialogs(props: Props) {
             <ol>
               <li>
                 <b>Find a match.</b> Select skills in Discover or paste résumé text for a local
-                keyword check. Only chosen skills are saved. Match counts show words in the excerpt,
-                not eligibility.
+                keyword check. Only chosen skills are saved. Each match is a word in the excerpt.
+                Check eligibility on the full posting.
               </li>
               <li>
                 <b>Save relevant roles.</b> Browse Discover or paste a public job description.
@@ -529,8 +549,8 @@ export function Dialogs(props: Props) {
               </li>
             </ol>
             <p className="note">
-              Your entries stay in this browser profile. Anyone who uses the same profile may be
-              able to view them. Keep separate copies of important work.
+              Your entries stay in this browser profile. Anyone using this profile may see them. Use
+              Backup in My search to save a private copy before clearing site data.
             </p>
           </>
         )}

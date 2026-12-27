@@ -1,0 +1,67 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+
+const axe = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
+export default async function accessibility({ page, url }) {
+  const failures = [];
+  const button = (name) => page.getByRole("button", { name, exact: true }).first();
+  const shot = async (name) => {
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForTimeout(180);
+    const issues = await page.evaluate(async () => {
+      const report = await window.axe.run(document, {
+        runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] },
+      });
+      return report.violations.map((v) => ({
+        id: v.id,
+        count: v.nodes.length,
+        example: v.nodes[0].target,
+        why: v.nodes[0].failureSummary,
+      }));
+    });
+    if (issues.length) failures.push({ name, issues });
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${name}.png` });
+  };
+  await page.addInitScript({ content: axe });
+  await page.goto(`${url}#discover`);
+  await page.locator(".opening").first().waitFor();
+  await shot("Discover");
+  for (const name of [
+    "Match my skills",
+    "Companies",
+    "Quick review",
+    "Add role",
+    "Install app",
+    "How it works",
+  ]) {
+    await button(name).click();
+    await shot(name);
+    await page.keyboard.press("Escape");
+  }
+  await button("Plan").click();
+  await shot("Plan");
+  await button("View project").click();
+  await shot("Project");
+  await page.keyboard.press("Escape");
+  await button("My roles").click();
+  await shot("Tracker");
+  await button("Details & notes").click();
+  await shot("Details");
+  await page.keyboard.press("Escape");
+  await button("Evidence").click();
+  await shot("Evidence");
+  for (const w of [320, 390, 768, 1024, 1440]) {
+    await page.setViewportSize({ width: w, height: 850 });
+    for (const name of ["Discover", "Plan", "My roles", "Evidence"]) {
+      await button(name).click();
+      if (name === "Discover") await page.locator(".opening").first().waitFor();
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+      if (overflow > 0) failures.push({ name, w, overflow });
+      if (w === 390) await shot(`${name}-mobile`);
+    }
+  }
+  for (const failure of failures) console.log(JSON.stringify(failure));
+  assert.equal(failures.length, 0, "Accessibility or overflow failures");
+  console.log("16 WCAG scans and four screens at five widths passed");
+}

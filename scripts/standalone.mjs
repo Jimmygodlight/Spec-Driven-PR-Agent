@@ -42,11 +42,12 @@ if (document.querySelector('[src], [href]:not([href^="data:"])')) {
 }
 
 const hash = createHash("sha256").update(script.textContent).digest("base64");
+const styleHash = createHash("sha256").update(style.textContent).digest("base64");
 const policy = document.createElement("meta");
 policy.httpEquiv = "Content-Security-Policy";
 policy.content =
-  "default-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline'; " +
-  `script-src 'sha256-${hash}'; connect-src 'self'; base-uri 'none'; form-action 'none'`;
+  `default-src 'none'; object-src 'none'; img-src data:; font-src data:; style-src 'sha256-${styleHash}'; ` +
+  `script-src 'sha256-${hash}'; connect-src 'none'; base-uri 'none'; form-action 'none'`;
 single("meta[charset]").after(policy);
 
 if (process.argv.includes("--portable")) writeFileSync("docs/index.html", `${dom.serialize()}\n`);
@@ -56,8 +57,14 @@ for (const link of links) {
   document.head.append(link);
 }
 policy.content =
-  policy.content.replace("img-src data:", "img-src 'self' data:") +
+  policy.content
+    .replace("img-src data:", "img-src 'self' data:")
+    .replace("connect-src 'none'", "connect-src 'self'") +
   "; manifest-src 'self'; worker-src 'self'";
+const canonical = document.createElement("link");
+canonical.rel = "canonical";
+canonical.href = single('meta[property="og:url"]').content;
+document.head.append(canonical);
 const html = `${dom.serialize()}\n`;
 writeFileSync("dist/index.html", html);
 

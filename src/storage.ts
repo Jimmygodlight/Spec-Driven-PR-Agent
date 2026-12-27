@@ -34,11 +34,12 @@ function isSkill(value: unknown): value is Skill {
   return skills.some((skill) => skill === value);
 }
 
-function isTracking(value: unknown) {
+function isTracking(value: unknown, importing: boolean) {
   if (
     !hasFields(value, ["stage", "deadline", "eligibility", "notes", "history"]) ||
     trackingError(value) ||
-    !Array.isArray(value.history)
+    !Array.isArray(value.history) ||
+    (importing && value.history.length > 1000)
   )
     return false;
   return (
@@ -51,10 +52,10 @@ function isTracking(value: unknown) {
   );
 }
 
-function isRole(value: unknown): value is Role {
+function isRole(value: unknown, importing: boolean): value is Role {
   const fields = ["id", "company", "title", "text", "skills"];
   if (typeof value === "object" && value && "tracking" in value) {
-    if (!isTracking(value.tracking)) return false;
+    if (!isTracking(value.tracking, importing)) return false;
     fields.push("tracking");
   }
   if (hasFields(value, [...fields, "source"])) {
@@ -62,19 +63,26 @@ function isRole(value: unknown): value is Role {
     if (
       !hasFields(source, ["url", "location"]) ||
       typeof source.url !== "string" ||
-      !validUrl(source.url) ||
       typeof source.location !== "string" ||
+      (importing && (source.url.length > 2048 || source.location.length > 240)) ||
+      !validUrl(source.url) ||
       !source.location.trim()
     )
       return false;
   } else if (!hasFields(value, fields)) return false;
   if (
     typeof value.id !== "string" ||
-    !value.id.trim() ||
     typeof value.company !== "string" ||
     typeof value.title !== "string" ||
     typeof value.text !== "string" ||
     !Array.isArray(value.skills) ||
+    (importing &&
+      (value.id.length > 128 ||
+        value.company.length > 100 ||
+        value.title.length > 100 ||
+        value.text.length > 12000)) ||
+    !value.id.trim() ||
+    value.skills.length > skills.length ||
     !value.skills.every(isSkill) ||
     new Set(value.skills).size !== value.skills.length
   ) {
@@ -84,31 +92,38 @@ function isRole(value: unknown): value is Role {
   return value.skills.every((skill) => Object.hasOwn(found, skill));
 }
 
-function isEvidence(value: unknown): value is Evidence {
+function isEvidence(value: unknown, importing: boolean): value is Evidence {
   return (
     hasFields(value, ["skill", "did", "check", "ai", "url"]) &&
     isSkill(value.skill) &&
     typeof value.did === "string" &&
-    !!value.did.trim() &&
     typeof value.check === "string" &&
-    !!value.check.trim() &&
     typeof value.ai === "string" &&
     typeof value.url === "string" &&
+    (!importing ||
+      (value.did.length <= 1800 &&
+        value.check.length <= 1600 &&
+        value.ai.length <= 1200 &&
+        value.url.length <= 2000)) &&
+    !!value.did.trim() &&
+    !!value.check.trim() &&
     (value.url === "" || validUrl(value.url))
   );
 }
 
-function isWorkspace(value: unknown): value is Workspace {
+function isWorkspace(value: unknown, importing = false): value is Workspace {
   const fields = ["version", "roles", "evidence"];
   if (hasFields(value, [...fields, "profile"])) {
     if (value.version !== 2 || !isProfile(value.profile)) return false;
   } else if (!hasFields(value, fields) || value.version !== 1) return false;
   if (
     !Array.isArray(value.roles) ||
-    !value.roles.every(isRole) ||
-    (value.version === 1 && value.roles.some((role) => role.tracking)) ||
     !Array.isArray(value.evidence) ||
-    !value.evidence.every(isEvidence)
+    (importing && value.roles.length > 5000) ||
+    value.evidence.length > skills.length ||
+    !value.roles.every((role) => isRole(role, importing)) ||
+    (value.version === 1 && value.roles.some((role) => role.tracking)) ||
+    !value.evidence.every((entry) => isEvidence(entry, importing))
   )
     return false;
   const { roles, evidence } = value;
@@ -174,4 +189,29 @@ export function savePersonal(snapshot: Snapshot, data: Workspace): WriteResult {
 
 export function clearPersonal(snapshot: Snapshot): WriteResult {
   return write(snapshot, null);
+}
+
+// Apply import bounds separately so a release never locks users out of an older local record.
+export const backupLimit = 8 * 1024 * 1024;
+
+export function hasRecords(data: Workspace) {
+  return !!(data.roles.length || data.evidence.length || data.profile?.length);
+}
+
+export function decodeBackup(raw: string): Workspace | null {
+  if (raw.length > backupLimit || new TextEncoder().encode(raw).length > backupLimit) return null;
+  try {
+    const data: unknown = JSON.parse(raw);
+    return isWorkspace(data, true) && hasRecords(data) ? data : null;
+  } catch {
+    return null;
+  }
+}
+
+export function restorePersonal(snapshot: Snapshot, raw: string): WriteResult {
+  if (snapshot.status !== "ok") return { status: snapshot.status };
+  if (hasRecords(snapshot.data)) return { status: "conflict" };
+  const next = decodeBackup(raw);
+  // Recheck the actual storage bytes after the user has reviewed the preview.
+  return next ? write(snapshot, next) : { status: "invalid" };
 }

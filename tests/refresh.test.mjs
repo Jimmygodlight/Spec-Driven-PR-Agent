@@ -323,3 +323,55 @@ test("a failed AU board does not silently count as checked", async () => {
   assert(!feed.boards.includes("boschgroup"));
   assert(feed.boards.includes("canva"));
 });
+
+test("rejects impossible source dates before offset conversion instead of rolling over", async () => {
+  const feed = await refresh({
+    stripe: [
+      stripe(1, { application_deadline: "2027-02-29T14:00:00+11:00" }),
+      stripe(2, { first_published: "2026-11-31T15:00:00-05:00" }),
+      stripe(3, { application_deadline: "2026-12-31T24:00:00Z" }),
+      stripe(4, { application_deadline: "2028-02-29T00:15:00+11:00" }),
+    ],
+  });
+  assert.deepEqual(
+    feed.jobs.map((job) => job.id),
+    ["4"],
+  );
+  assert.equal(feed.jobs[0].deadline, "2028-02-28T13:15:00.000Z");
+});
+
+test("drops inconsistent SmartRecruiters pagination from successful board coverage", async () => {
+  for (const pages of [
+    [{ totalFound: 0, content: [bosch("1")] }],
+    [{ totalFound: 2, content: [bosch("1"), bosch("1")] }],
+    [
+      { totalFound: 2, content: [bosch("1")] },
+      { totalFound: 1, content: [bosch("2")] },
+    ],
+    [{ totalFound: 101, content: Array.from({ length: 101 }, (_, i) => bosch(String(i + 1))) }],
+  ]) {
+    const feed = await collect(
+      async (url) => {
+        const endpoint = new URL(url);
+        if (endpoint.pathname.includes("/stripe/")) return Response.json({ jobs: [stripe(10)] });
+        if (!endpoint.pathname.includes("/BoschGroup/")) return emptyBoard(endpoint);
+        if (endpoint.pathname.endsWith("/postings")) return Response.json(pages.shift());
+        return Response.json(bosch(endpoint.pathname.split("/").at(-1)));
+      },
+      now,
+      async () => {},
+    );
+    assert(!feed.boards.includes("boschgroup"));
+    assert.deepEqual(
+      feed.jobs.map((job) => job.id),
+      ["10"],
+    );
+  }
+});
+
+test("the shared reader rejects unbounded URLs and extended years that break date ordering", async () => {
+  const feed = await refresh({ stripe: [stripe(1)] });
+  const long = `https://www.amazon.jobs/en/jobs/345/${"slug-".repeat(500)}`;
+  assert.equal(isJobUrl(long), false);
+  assert.throws(() => parseFeed({ ...feed, checkedAt: "+010000-01-01T00:00:00.000Z" }));
+});

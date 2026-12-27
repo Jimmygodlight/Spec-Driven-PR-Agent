@@ -47,11 +47,20 @@ Help students find actual internships on public employer boards and use the exis
 - [x] AC22. Turn My roles into a searchable, filterable tracker with Saved, Applied, Interview, Offer and Closed stages, counts, date sorting, deadline labels, notes, stage history and a manual Consider, Unsure or Exclude decision. Import known closing dates on save. Only Saved roles still open and set to Consider drive Plan. Preserve all evidence, links and editable postings.
 - [x] AC23. Keep existing v1 data and sample isolation. Validate tracker data and selected skills, migrate only on an intentional edit, retain conflict handling and reset controls. Test on desktop and mobile widths including offline. Publish and verify the update without changing the weekly data, sending applications or transmitting private text.
 
+### Launch readiness review · v0.2.0
+
+- [x] AC24. Inventory all routes, controls, dependencies and scheduled processes. Reproduce defects with isolated data. Record each control, expected and observed outcome, coverage and retest.
+- [x] AC25. Improve failure recovery, privacy, reliability, performance, keyboard access, responsive layouts and the clarity of saved or temporary state. Protect existing data and preserve the brand.
+- [x] AC26. Run a technical pass, rendered control and accessibility pass, then repeat from clean sources and data. Record comparable load and interaction measurements. Add repeatable pre-release checks and read-only CI.
+- [ ] AC27. Document security, changelog, limitations, rollback and audit evidence. Deploy only a verified build to the previously approved GitHub Pages site, preserve the feed and verify production.
+
 ## Target Files
 
 The architect maintains the three current specs plus `specs/planner.md`. Original workflow files and skills stay unchanged.
 
 ### Production Files
+
+Additional release targets: `package-lock.json`, `SECURITY.md`, `CHANGELOG.md`, `docs/release-audit.md`, `docs/controls.md`, `.github/workflows/verify.yml`, `src/main.tsx`, `src/Artwork.tsx`, `src/catalog.ts`, `src/sample.ts`, `scripts/check-release.mjs`, `src/Recovery.tsx`, `src/Backup.tsx`, `src/backup.css`, `.gitignore`. The existing UI, storage, discovery, ingestion and release files listed below remain in scope.
 
 - `.gitignore`
 - `README.md`
@@ -106,6 +115,9 @@ The architect maintains the three current specs plus `specs/planner.md`. Origina
 - Pages branch only: `index.html`, `app.webmanifest`, `sw.js`, `icons/*.png` for the installable release. Keep `internships.json`, `.nojekyll` and `preview.png` intact.
 
 ### Test Files
+
+- `tests/browser/{run,discover,planner,platform,fixtures,performance,accessibility,outages,backup}.mjs` and `tests/release.test.mjs`
+- `tests/recovery.test.tsx`, `tests/sources.test.mjs`, `tests/security.test.ts`
 
 - `tests/ranking.test.ts`
 - `tests/track.test.tsx`
@@ -214,3 +226,12 @@ Source `1087668` stores v1 roles and evidence. The public list already supplies 
 - AC23 local verification. Tested the installable build under the Pages subpath. Chromium reported no manifest errors. Verified offline load and reopen, reconnection, mobile standalone navigation and the separate single-file planner at 1280 and 390 pixels. The portable planner test selects a role by name because the tracker now shows newest saves first. Mobile testing used browser emulation.
 - Automated verification. `npm run lint`, `npm run typecheck`, `npm run build:standalone` and `npm test` passed with 102 unit, 63 Node and 42 integration checks. The staged paths passed whitespace and secret checks. The release feed matched the previous Pages snapshot byte for byte.
 - AC23 production verification. [GitHub Pages run 52070896882](https://github.com/Jimmygodlight/Spec-Driven-PR-Agent/actions/runs/52070896882) succeeded for Pages `4d18f71` from source `56bce5e`. Compared the public root, HTML, worker, manifest, four icons and job feed byte for byte with the tested build. Repeated the directory, keyword profile, review, stage, notes, privacy, offline and v1 compatibility checks against the public address in isolated Chromium contexts at 1440, 390 and 320 pixels. No employer site was contacted and no application was submitted. The public job feed and weekly schedule were left intact.
+
+### 0.2.0 release review · 27 December 2026
+
+- AC24. Baseline `cca4222` had four main screens. The [ledger](../docs/controls.md) groups equivalent control instances into 26 areas and records the device install gate separately. The [release report](../docs/release-audit.md) documents component boundaries, integration and runtime observations.
+- AC25. Reproduced unintended writes on Keep in both forms, a stale confirmation after Back, focus loss on filter changes and a dropped search. Added browser regression checks for each. Confirmed lock stall, large-response and evidence limit regressions with three failing tests before the changes. Verified provider contract failures with controlled responses. Existing roles and evidence remain readable.
+- AC26 technical pass. Lint, typecheck, 109 unit, 74 Node and 42 integration tests passed. Registry audit reported zero known vulnerabilities. The release checker scanned 23 reachable commits and built resources before staging the release. The downloadable, hosted and worker hashes are checked independently.
+- AC26 rendered pass. Chromium ran all 168 actions. A dropped connection served the cached page, then reconnection fetched the current fixture. Tested 5,000 entries, 417 pages, exact expiry, outdated feeds, quota failures, two tabs and a real 15-second held request. Axe ran 16 scans. Phone and tablet sizes are browser emulations. See the report for controlled faults and manual limitations.
+
+- AC26 clean pass. A timing race in the reload test was fixed by waiting for both loading and completion. Three dedicated reruns passed. A second fresh clone and install from the lockfile passed `npm run verify` with all 225 tests, 168 browser actions, 16 accessibility scans, layout checks and performance probes. All three release files were byte-identical across builds. A separate controlled Sydney midnight check verified the calendar transition in both tracker and planner.

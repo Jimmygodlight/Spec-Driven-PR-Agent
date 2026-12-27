@@ -645,3 +645,10 @@
     white-space: nowrap;
   }
 }
+
+/* Reserve the results area before the feed arrives so the footer stays put. */
+.loading-results {
+  color: var(--sub);
+  min-height: 68vh;
+  font-size: 14px;
+}

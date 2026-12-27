@@ -123,6 +123,8 @@ test("rechecks the location, experience, application status, date boundaries and
     { applicationsCloseDate: "2026-12-25T11:00:00+11:00" },
     { applicationsCloseDate: "invalid" },
     { applicationsOpenDate: "2026-12-25T00:00:01Z" },
+    { applicationsOpenDate: "2026-11-31T00:00:00+10:00" },
+    { applicationsCloseDate: "2027-02-29T00:00:00+11:00" },
     { created: String(now.getTime() / 1000 + 1) },
     { created: "123xyz" },
     { created: null },
