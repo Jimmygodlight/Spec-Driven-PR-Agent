@@ -1,0 +1,175 @@
+.role-nav,
+.watch-dialog .hd h2,
+.watch-dialog .watch-current,
+.watch-dialog .watch-actions,
+.watch-trigger,
+.new-summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.role-nav {
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+  margin: -8px 0 21px;
+}
+.role-nav .role-types {
+  margin: 0;
+  border-bottom: 0;
+}
+.watch-trigger {
+  border-radius: 9px;
+  min-height: 36px;
+  padding: 7px 12px;
+  margin: 0 0 6px;
+  gap: 6px;
+  background: #e2f1ea;
+  color: #11594b;
+  font-size: 14px;
+}
+.watch-trigger:hover {
+  background: #cfe9df;
+}
+.watch-trigger svg {
+  width: 17px;
+  height: 17px;
+}
+.new-flag {
+  color: var(--deep);
+  background: var(--bright);
+  border-radius: 6px;
+  padding: 2px 7px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.new-summary {
+  flex-wrap: wrap;
+  padding: 10px 16px;
+  background: #e6f4dc;
+  margin-bottom: 12px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--deep);
+}
+.quick-filters select.rights-filter {
+  font:
+    640 13px / 1.32 "DM Sans Variable",
+    system-ui,
+    sans-serif;
+  border: 1px solid #cddad4;
+  color: var(--ink);
+  border-radius: 22px;
+  width: 124px;
+  max-width: 100%;
+  padding: 8px 9px;
+  background-color: #fff;
+  cursor: pointer;
+}
+.quick-filters select.rights-filter:has(option:not(:first-child):checked) {
+  width: auto;
+  background-color: #ddf3d6;
+  border-color: #83b991;
+}
+.opening .closing.imminent {
+  background: #fff2d7;
+  color: #7c4310;
+  border-radius: 7px;
+  padding: 3px 7px;
+}
+.opening .rights-quote summary {
+  color: var(--forest);
+  font-weight: 700;
+}
+.watch-dialog {
+  width: min(580px, 95vw);
+}
+.watch-dialog .watch-current {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding: 16px;
+  margin: 16px 0 8px;
+  background: #edf5ef;
+  border-radius: 14px;
+}
+.watch-current > div {
+  flex: 1 1 170px;
+  min-width: 0;
+}
+.watch-current small {
+  display: block;
+  margin-bottom: 4px;
+}
+.watch-dialog strong {
+  overflow-wrap: anywhere;
+}
+.watch-note {
+  color: var(--sub);
+  font-size: 14px;
+}
+.watch-dialog .btn {
+  padding: 9px 14px;
+  font-size: 14px;
+  min-height: 40px;
+}
+.watch-dialog .btn:disabled {
+  cursor: default;
+  background: #d9e7dd;
+  color: #335e50;
+}
+.watch-status:not(:empty) {
+  margin: 14px 0;
+  font-weight: 650;
+  color: var(--accent);
+}
+.watch-item {
+  border-top: 1px solid var(--line);
+  padding-block: 14px;
+}
+.watch-dialog .watch-actions {
+  margin-top: 9px;
+  flex-wrap: wrap;
+}
+.watch-item .iconbtn {
+  margin-left: auto;
+  color: var(--sub);
+}
+@media (max-width: 1030px) {
+  .role-nav {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    gap: 0;
+  }
+  .watch-trigger {
+    align-self: flex-start;
+  }
+  .role-nav .role-types {
+    justify-content: space-between;
+  }
+}
+@media (max-width: 660px) {
+  .quick-filters select.rights-filter {
+    font-size: 12px;
+    padding: 7px;
+    width: 112px;
+  }
+  .watch-dialog .watch-actions {
+    gap: 6px;
+  }
+  .watch-dialog .watch-actions .btn {
+    padding: 8px 10px;
+  }
+}
+@media (min-width: 1024px) {
+  .quick-filters {
+    gap: 7px;
+  }
+}
+@media (max-width: 660px) {
+  .quick-filters .tlink {
+    min-height: 32px;
+  }
+  .feed-tools {
+    gap: 9px;
+  }
+}

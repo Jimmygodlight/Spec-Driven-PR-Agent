@@ -136,7 +136,7 @@
   border: 1px solid #cddad4;
   font-size: 13px;
   border-radius: 22px;
-  padding: 9px 14px;
+  padding: 9px 11px;
 }
 .quick-filters button[aria-pressed="true"] {
   color: var(--forest);

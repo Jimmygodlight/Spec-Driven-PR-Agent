@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
+import { siteAddress } from "./site.mjs";
 import { JSDOM } from "jsdom";
 
 const read = (path) => readFileSync(path, "utf8");
@@ -12,6 +13,10 @@ function single(selector) {
   if (matches.length !== 1) throw new Error(`Expected one ${selector}`);
   return matches[0];
 }
+
+const site = siteAddress();
+single('meta[property="og:url"]').content = site;
+single('meta[property="og:image"]').content = new URL("preview.png", site).href;
 
 const sheet = single('link[rel="stylesheet"]');
 const style = document.createElement("style");

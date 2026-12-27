@@ -352,3 +352,88 @@ it("puts title hits ahead of excerpt hits while respecting explicit date sorting
   expect(orderBy("latest")).toEqual(["1", "2", "3"]);
   expect(jobs[0].id).toBe("1");
 });
+
+it("matches software job titles across aliases and keeps stage, location and skill constraints", () => {
+  const city = "Alexandria, NSW, Australia";
+  const jobs = [
+    job("1", city, { title: "Software Engineer Intern", excerpt: "Use Java." }),
+    job("2", city, { title: "Software Development Engineer Intern" }),
+    job("3", city, {
+      title: "Unreal Engine Programmer Intern",
+      excerpt: "Use C++.",
+    }),
+    job("4", city, { title: "SWE Intern" }),
+    job("5", city, { title: "Front-End Engineer Internship" }),
+    job("6", city, { title: "Junior Developer", careerType: "entry" }),
+    job("7", "Perth, WA, Australia", {
+      title: "Graduate Software Developer",
+      careerType: "graduate",
+    }),
+    job("8", "Chicago, IL", { title: "SDE Intern" }),
+    job("9", city, {
+      title: "Software Engineering Intern",
+      deadline: checkedAt,
+    }),
+  ];
+  const ids = (query: string, extra: Partial<Filters> = {}) =>
+    visibleOpenings({ ...feed, jobs }, { ...defaults, query, ...extra }, now).map((j) => j.id);
+  for (const term of [
+    "SWE",
+    "sde",
+    "developer",
+    "PROGRAMMER",
+    "software",
+    "software engineer",
+    "software engineering",
+    "software developers",
+    "software-development engineer",
+  ]) {
+    const expected = ["1", "2", "3", "4", "5"];
+    expect(ids(`${term} internships in Sydney`)).toEqual(expected);
+    expect(ids(term, { careerType: "internship", location: "Sydney" })).toEqual(expected);
+    expect(ids(`entry-level ${term}`)).toEqual(["6"]);
+    expect(ids(`new grad ${term} in Perth`)).toEqual(["7"]);
+    expect(ids(term, { country: "United States" })).toEqual(["8"]);
+    expect(ids(`${term} internships`, { skill: "Java" })).toEqual(["1"]);
+    expect(ids(`${term} C++ internship`)).toEqual(["3"]);
+  }
+  expect(excerptMatch(jobs[2], "SWE Sydney")).toBeUndefined();
+  expect(excerptMatch(jobs[1], "SWE reports")?.match).toBe("reports");
+});
+
+it("keeps engineering, sales and incidental mentions out of software title aliases", () => {
+  const sydney = "Sydney, Australia";
+  const jobs = [
+    job("1", sydney, {
+      title: "Control Systems Engineer Intern",
+      excerpt: "Degree in Software Engineering.",
+    }),
+    job("2", sydney, {
+      title: "Business Developer Intern",
+      excerpt: "Sell to programmers.",
+    }),
+    job("3", sydney, {
+      title: "Product Designer",
+      excerpt: "Work with software developers.",
+    }),
+    job("4", sydney, {
+      title: "Software Sales Intern",
+      excerpt: "Showcase developer tools.",
+    }),
+    job("5", sydney, { title: "Developer Relations Intern" }),
+    job("6", "Sweden", { title: "Electrical Engineer", company: "SWE" }),
+    job("7", sydney, { title: "Unreal Engine Programmer Intern" }),
+    job("8", sydney, { title: "Backend Software Engineer Intern" }),
+  ];
+  const ids = (query: string, order = "title") =>
+    visibleOpenings({ ...feed, jobs }, { ...defaults, query, order }, now).map((j) => j.id);
+  for (const term of ["SWE", "developer", "SDE", "programmer"])
+    expect(ids(term)).toEqual(["7", "8"]);
+  expect(ids("software engineer")).toEqual(["8", "7"]);
+  expect(ids("engineer", "latest")).toEqual(["1", "6", "8"]);
+  expect(ids("business developer")).toEqual(["2"]);
+  expect(ids("developer relations")).toEqual(["5"]);
+  expect(ids("software", "latest")).toEqual(["1", "3", "4", "7", "8"]);
+  expect(ids("software")).toEqual(["4", "8", "7", "1", "3"]);
+  expect(excerptMatch(jobs[0], "software")?.match).toBe("Software");
+});

@@ -1,5 +1,7 @@
 import {
   ArrowDown,
+  Bell,
+  Clock3,
   ArrowUpRight,
   Bookmark,
   BookmarkCheck,
@@ -27,38 +29,43 @@ import {
   openingSkills,
   hideAfter,
   postingId,
-  roleSearch,
   staleAfter,
   visibleOpenings,
 } from "./feed";
-import { trackingFor, type Role } from "./model";
+import {
+  searchSchema,
+  rightsLabels,
+  searchKey,
+  type SavedSearch,
+  trackingFor,
+  type Role,
+} from "./model";
 import { Explore, RoleTag } from "./SearchTools";
-import { byMatch, isTechRole, jobField, matchedSkills } from "./explore";
+import { byMatch, isTechRole, matchedSkills } from "./explore";
 import { loadListings } from "./offlineFeed";
 import { searchSkills } from "./searchSkills";
 import { metroAreas } from "./locations";
 import { portablePlanner as localFile } from "./InstallApp";
+import { Watchlist } from "./Watchlist";
+import {
+  closesSoon,
+  deadlineLabel,
+  effective,
+  inScope,
+  matchesFor,
+  rightsFor,
+  types,
+  unread,
+} from "./savedSearches";
 import "./discover.css";
+import "./watch.css";
 
 const pageSize = 12;
-const searchDefaults = {
-  ...defaults,
-  company: "",
-  field: "",
-  matchesOnly: false,
-  techOnly: false,
-};
+const searchDefaults = searchSchema;
 type SearchRoute = "world" | "australia";
 export type SearchMemory = Partial<
   Record<SearchRoute, { filters: typeof searchDefaults; page: number }>
 >;
-const types = {
-  "": "All roles",
-  internship: "Internships",
-  graduate: "Graduate",
-  entry: "Entry level",
-  oneYear: "1+ year",
-};
 const headerDate = new Intl.DateTimeFormat("en-US", {
   dateStyle: "medium",
   timeZone: "UTC",
@@ -142,6 +149,23 @@ function useListings() {
       controller.abort();
     };
   }, [generation, offline]);
+  // Also wake on exact boundaries between the regular minute ticks.
+  useEffect(() => {
+    if (!feed) return;
+    let next = Date.parse(feed.checkedAt) + hideAfter;
+    if (next <= now) return;
+    for (const job of feed.jobs) {
+      if (!job.deadline) continue;
+      const end = Date.parse(job.deadline);
+      const start = end - 7 * 86400000;
+      if (start > now) next = Math.min(next, start);
+      else if (end > now) next = Math.min(next, end);
+    }
+    const ms = next - Date.now();
+    if (ms > 60000) return;
+    const timer = window.setTimeout(() => setNow(Date.now()), Math.max(1, ms));
+    return () => clearTimeout(timer);
+  }, [feed, now]);
   return { feed, loading, failed, offline, now, reload };
 }
 
@@ -194,10 +218,20 @@ function Listing({
   review,
   showSaved,
   saved,
+  now,
+  isNew,
   profile,
-}: Actions & { job: Opening; query: string; saved?: Role; profile: string[] }) {
+}: Actions & {
+  job: Opening;
+  now: number;
+  isNew: boolean;
+  query: string;
+  saved?: Role;
+  profile: string[];
+}) {
   const matches = matchedSkills(job, profile);
   const snippet = excerptMatch(job, query);
+  const rights = rightsFor(job);
 
   const color = job.company.charCodeAt(0) % 5;
   const metros = metroAreas(job.location);
@@ -208,8 +242,10 @@ function Listing({
       </span>
       <div className="position">
         <div className="company-line">
+          {isNew && <span className="new-flag">New match</span>}
           <b>{job.company}</b>
           <RoleTag job={job} />
+          {job.board === "employmenthero" && <span className="via">via Employment Hero</span>}
           {job.board === "prosple" && <span className="via">via Prosple</span>}
           {matches.length > 0 && (
             <span className="match-count">
@@ -242,14 +278,28 @@ function Listing({
             </span>
           ))}
           {job.deadline && (
-            <time className="closing" dateTime={job.deadline}>
+            <time
+              className={closesSoon(job, now) ? "closing imminent" : "closing"}
+              dateTime={job.deadline}
+            >
+              {closesSoon(job, now) && <b>{deadlineLabel(job.deadline, now)} · </b>}
               Closes {cutoff.format(Date.parse(job.deadline))} UTC
             </time>
           )}
         </div>
+        {rights.quote && (
+          <details className="rights-quote">
+            <summary>
+              {rightsLabels[rights.kind]} <ChevronDown />
+            </summary>
+            <p>“{rights.quote}”</p>
+          </details>
+        )}
         {snippet && (
           <p className="match-excerpt">
-            {snippet.before}<mark>{snippet.match}</mark>{snippet.after}
+            {snippet.before}
+            <mark>{snippet.match}</mark>
+            {snippet.after}
           </p>
         )}
         <details>
@@ -346,11 +396,15 @@ export function Discover({
   review,
   showSaved,
   profile,
+  watches,
+  updateWatches,
   saveSkills,
 }: Actions & {
   memory: RefObject<SearchMemory>;
   route: SearchRoute;
   roles: Role[];
+  watches: SavedSearch[];
+  updateWatches: (watches: SavedSearch[]) => string;
   profile: string[];
   saveSkills: (skills: string[]) => string;
 }) {
@@ -365,7 +419,6 @@ export function Discover({
     if (!profile.length)
       return {
         ...last,
-        matchesOnly: false,
         order: last.order === "match" ? "auto" : last.order,
       };
     return last;
@@ -374,15 +427,26 @@ export function Discover({
   useEffect(() => {
     memory.current[route] = { filters: input, page: requestedPage };
   }, [input, requestedPage, memory, route]);
-  const search = roleSearch(input);
-  const hasKeywords = !!search.query.trim();
-  const filters = {
-    ...input,
-    ...search,
-    order: input.order === "auto" ? (hasKeywords ? "title" : "latest") : input.order,
-  };
+  const [watchOpen, setWatchOpen] = useState(false);
+  const [onlyNew, setOnlyNew] = useState(false);
+  const filters = effective(input, profile);
+  const hasKeywords = !!filters.query.trim();
+  const currentFeed = feed && now - Date.parse(feed.checkedAt) < hideAfter ? feed : undefined;
+  const alerts = useMemo(
+    () =>
+      watches.map((search) => {
+        const jobs = currentFeed ? matchesFor(currentFeed, search.filters, profile, now) : [];
+        const fresh = currentFeed ? unread(search, currentFeed, jobs) : new Set<string>();
+        return { search, jobs, fresh };
+      }),
+    [currentFeed, watches, profile, now],
+  );
+  const active = alerts.find((item) => searchKey(item.search.filters) === searchKey(input));
+  const newCount = new Set(alerts.flatMap((item) => [...item.fresh])).size;
+  const showNew = onlyNew && !!active && active.fresh.size > 0;
   const results = useRef<HTMLDivElement>(null);
   const update = (changes: Partial<typeof searchDefaults>) => {
+    setOnlyNew(false);
     setFilters((current) => ({ ...current, ...changes }));
     setPage(1);
   };
@@ -405,22 +469,17 @@ export function Discover({
       })),
     [all],
   );
-  const scoped = feed && {
-    ...feed,
-    jobs: feed.jobs.filter(
-      (job) =>
-        (!filters.company || job.company === filters.company) &&
-        (!filters.field || jobField(job) === filters.field) &&
-        (!filters.matchesOnly || !profile.length || matchedSkills(job, profile).length > 0),
-    ),
-  };
+  const scoped = feed && inScope(feed, { ...filters, techOnly: false }, profile, now);
   const narrowed =
     filters.techOnly && scoped ? { ...scoped, jobs: scoped.jobs.filter(isTechRole) } : scoped;
   const matching = narrowed ? visibleOpenings(narrowed, { ...filters, careerType: "" }, now) : [];
   const byType = (type: string) =>
     type ? matching.filter((job) => (job.careerType ?? "internship") === type) : matching;
   const filtered = byType(filters.careerType);
-  const jobs = filters.order === "match" && profile.length ? byMatch(filtered, profile) : filtered;
+  const sorted =
+    filters.order === "match" && profile.length ? byMatch(filtered, profile) : filtered;
+  const jobs = showNew ? sorted.filter((job) => active.fresh.has(postingId(job))) : sorted;
+  const closingCount = sorted.filter((job) => closesSoon(job, now)).length;
   const otherFields =
     !jobs.length && filters.techOnly && scoped ? visibleOpenings(scoped, filters, now).length : 0;
   const pages = Math.ceil(jobs.length / pageSize);
@@ -441,6 +500,12 @@ export function Discover({
     results.current?.scrollIntoView?.({ block: "start" });
   }
 
+  function selectWatch(search: SavedSearch, fresh: boolean) {
+    update(search.filters);
+    setOnlyNew(fresh);
+    setWatchOpen(false);
+    requestAnimationFrame(jumpToResults);
+  }
   const saved = new Map(roles.map((r) => [r.id, r]));
   const changed = (Object.keys(filters) as (keyof typeof searchDefaults)[]).some(
     (key) => input[key] !== reset[key],
@@ -460,7 +525,9 @@ export function Discover({
               <CalendarDays /> Updated weekly
               {feed && age < hideAfter && (
                 <button type="button" className="jump-results" onClick={jumpToResults}>
-                  {jobs.length ? `View ${jobs.length} ${jobs.length === 1 ? "role" : "roles"}` : "See options"}
+                  {jobs.length
+                    ? `View ${jobs.length} ${jobs.length === 1 ? "role" : "roles"}`
+                    : "See options"}
                   <ArrowDown />
                 </button>
               )}
@@ -598,7 +665,35 @@ export function Discover({
             >
               {filters.remote && <Check />}Remote
             </button>
-            {profile.length > 0 && (
+            <button
+              type="button"
+              className="deadline-filter"
+              aria-pressed={filters.soon}
+              aria-description="Confirmed closing times within seven days"
+              title="Roles with a confirmed closing time in the next seven days"
+              onClick={() =>
+                update({
+                  soon: !filters.soon,
+                  order: !filters.soon || !profile.length ? "auto" : "match",
+                })
+              }
+            >
+              <Clock3 /> Closing soon <span>{closingCount}</span>
+            </button>
+            <select
+              aria-label="Work rights"
+              className="rights-filter"
+              value={filters.rights}
+              onChange={(event) => update({ rights: event.target.value })}
+            >
+              <option value="">Work rights</option>
+              {Object.entries(rightsLabels).map(([type, name]) => (
+                <option key={type} value={type}>
+                  {name}
+                </option>
+              ))}
+            </select>
+            {(profile.length > 0 || filters.matchesOnly) && (
               <button
                 type="button"
                 aria-pressed={filters.matchesOnly}
@@ -647,6 +742,30 @@ export function Discover({
           </div>
         </div>
       )}
+      {!localFile && watchOpen && (
+        <Watchlist
+          feed={currentFeed}
+          items={alerts}
+          current={input}
+          results={sorted}
+          select={selectWatch}
+          close={() => setWatchOpen(false)}
+          change={updateWatches}
+        />
+      )}
+      {!localFile && !currentFeed && watches.length > 0 && (
+        <button
+          type="button"
+          className="tlink"
+          onClick={(event) => {
+            event.currentTarget.focus();
+            setWatchOpen(true);
+          }}
+        >
+          <Bell />
+          Saved searches
+        </button>
+      )}
       {!feed && loading && (
         <div className="loading-results" role="status">
           Checking the latest weekly listings…
@@ -656,7 +775,7 @@ export function Discover({
         <p className="feed-note">
           The offline planner has no job feed.{" "}
           <a
-            href="https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#discover"
+            href={`${document.querySelector<HTMLMetaElement>('meta[property="og:url"]')?.content ?? "https://jimmygodlight.github.io/Spec-Driven-PR-Agent/"}#discover`}
             rel="noreferrer"
             target="_blank"
           >
@@ -698,23 +817,56 @@ export function Discover({
               openings are omitted.
             </p>
           )}
-          <fieldset className="role-types" aria-label="Role type">
-            {Object.entries(types).map(([value, name]) => {
-              const count = byType(value).length;
-              return (
-                <button
-                  type="button"
-                  key={value}
-                  className="type-button"
-                  aria-description={count === 1 ? "1 role" : `${count} roles`}
-                  aria-pressed={filters.careerType === value}
-                  onClick={() => adjustResults({ careerType: value })}
-                >
-                  {name} <span aria-hidden="true">{count}</span>
-                </button>
-              );
-            })}
-          </fieldset>
+          <div className="role-nav">
+            <fieldset className="role-types" aria-label="Role type">
+              {Object.entries(types).map(([value, name]) => {
+                const count = byType(value).length;
+                return (
+                  <button
+                    type="button"
+                    key={value}
+                    className="type-button"
+                    aria-description={count === 1 ? "1 role" : `${count} roles`}
+                    aria-pressed={filters.careerType === value}
+                    onClick={() => adjustResults({ careerType: value })}
+                  >
+                    {name} <span aria-hidden="true">{count}</span>
+                  </button>
+                );
+              })}
+            </fieldset>
+            <button
+              type="button"
+              className="watch-trigger"
+              onClick={(event) => {
+                event.currentTarget.focus();
+                setWatchOpen(true);
+              }}
+              aria-haspopup="dialog"
+            >
+              <Bell />
+              {watches.length ? "Saved searches" : "Save search"}
+              {newCount > 0 && <span className="new-flag">{newCount} new</span>}
+            </button>
+          </div>
+          {active && active.fresh.size > 0 && (
+            <div className="new-summary" role="status">
+              <span>
+                {active.fresh.size} new {active.fresh.size === 1 ? "match" : "matches"} for this
+                search
+              </span>
+              <button
+                type="button"
+                className="tlink"
+                onClick={() => {
+                  setOnlyNew(!showNew);
+                  setPage(1);
+                }}
+              >
+                {showNew ? "View all matches" : "View new only"}
+              </button>
+            </div>
+          )}
           <div className="results-bar" ref={results}>
             <h2 aria-live="polite" tabIndex={-1}>
               {jobs.length} {jobs.length === 1 ? "role" : "roles"}
@@ -741,7 +893,11 @@ export function Discover({
               value={filters.order}
               onChange={(e) => {
                 const order = e.target.value;
-                update({ order: order === "title" ? "auto" : order });
+                setFilters((previous) => ({
+                  ...previous,
+                  order: order === "title" && !previous.soon ? "auto" : order,
+                }));
+                setPage(1);
               }}
             >
               {hasKeywords && <option value="title">Title first</option>}
@@ -751,6 +907,15 @@ export function Discover({
             </select>
           </div>
           <p className="coverage">
+            {filters.soon &&
+              "Confirmed deadlines within 7 days, earliest first by default. Times are in UTC. "}
+            {filters.rights &&
+              (filters.rights === "unknown"
+                ? "The available text gives no clear work rights information. "
+                : "Expand the work rights label for the original wording. This filter cannot confirm eligibility. ")}
+            {filters.matchesOnly &&
+              !profile.length &&
+              "Choose skills in Match my skills to use this saved search. "}
             {filters.techOnly &&
               "Tech roles cover software, data, AI, cybersecurity, IT and cloud by job title. "}
             {filters.careerType === "oneYear"
@@ -769,6 +934,8 @@ export function Discover({
                     <Listing
                       key={id}
                       job={job}
+                      now={now}
+                      isNew={!!active?.fresh.has(id)}
                       query={filters.query}
                       saved={saved.get(id)}
                       profile={profile}
@@ -785,6 +952,24 @@ export function Discover({
               {changed && <p>Try a broader search. We’ll keep your other filters.</p>}
               {changed && (
                 <div className="alternatives">
+                  {filters.soon && (
+                    <button
+                      className="btn light"
+                      type="button"
+                      onClick={() => update({ soon: false, order: "auto" })}
+                    >
+                      Any closing date
+                    </button>
+                  )}
+                  {filters.rights && (
+                    <button
+                      className="btn light"
+                      type="button"
+                      onClick={() => update({ rights: "" })}
+                    >
+                      All work rights
+                    </button>
+                  )}
                   {otherFields > 0 && (
                     <button
                       type="button"

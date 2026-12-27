@@ -10,6 +10,7 @@ import { makeFeed } from "./fixtures.mjs";
 const root = process.env.BUILD_DIR || "dist";
 const suites = [
   "discover",
+  "student",
   "planner",
   "backup",
   "outages",

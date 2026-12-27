@@ -28,6 +28,7 @@ export default async function accessibility({ page, url }) {
   await page.locator(".opening").first().waitFor();
   await shot("Discover");
   for (const name of [
+    "Save search",
     "Match my skills",
     "Companies",
     "Quick review",
@@ -63,5 +64,5 @@ export default async function accessibility({ page, url }) {
   }
   for (const failure of failures) console.log(JSON.stringify(failure));
   assert.equal(failures.length, 0, "Accessibility or overflow failures");
-  console.log("16 WCAG scans and four screens at five widths passed");
+  console.log("17 WCAG scans and four screens at five widths passed");
 }

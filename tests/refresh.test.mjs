@@ -45,6 +45,13 @@ function emptyBoard({ hostname, pathname }) {
       `<script id="__NEXT_DATA__" type="application/json">${JSON.stringify({ props: { pageProps: { dehydratedState: { queries } } } })}</script>`,
     );
   }
+  if (hostname === "employmenthero.com") {
+    return new Response(
+      pathname === "/wp-sitemap.xml"
+        ? "<sitemapindex><sitemap><loc>https://employmenthero.com/wp-sitemap-positions-1.xml</loc></sitemap></sitemapindex>"
+        : "<urlset></urlset>",
+    );
+  }
   if (hostname === "apply.workable.com")
     return Response.json({ name: employers[pathname.split("/").at(-1)]?.company, jobs: [] });
   if (hostname === "careers.wtwco.com") return new Response("<urlset></urlset>");
@@ -374,4 +381,36 @@ test("the shared reader rejects unbounded URLs and extended years that break dat
   const long = `https://www.amazon.jobs/en/jobs/345/${"slug-".repeat(500)}`;
   assert.equal(isJobUrl(long), false);
   assert.throws(() => parseFeed({ ...feed, checkedAt: "+010000-01-01T00:00:00.000Z" }));
+});
+
+test("preserves work rights and skill evidence even at opposite ends of a long posting", async () => {
+  const rights = "Visa sponsorship is not available for this position.";
+  const filler = "Contribute as part of our team, working in a modern project environment ".repeat(
+    35,
+  );
+  const content = `<p>${filler}Python and SQL ${filler}</p><p>React and Azure</p><p>C++</p><p>${rights}</p>`;
+  const feed = await refresh({ stripe: [stripe(1, { content })] });
+  const excerpt = feed.jobs[0].excerpt;
+  assert(excerpt.length <= 650);
+  assert(excerpt.includes(rights));
+  for (const term of ["Python", "SQL", "React", "Azure", "C++"]) assert(excerpt.includes(term));
+});
+
+test("does not surface an isolated promise of visa support contradicted by the full description", async () => {
+  const content = [
+    "<p>We provide visa sponsorship.</p>",
+    "<p>Use Python.</p><p>Work with SQL.</p><p>Use AWS.</p>",
+    "<p>However, this internship is excluded.</p>",
+  ].join("");
+  const feed = await refresh({ stripe: [stripe(1, { content })] });
+  assert.doesNotMatch(feed.jobs[0].excerpt, /We provide visa sponsorship/);
+  assert.match(feed.jobs[0].excerpt, /Python/);
+});
+
+test("keeps the complete structured student visa list rather than an isolated citizenship label", async () => {
+  const rights =
+    "Listed work rights — Australian Citizen, Australian Permanent Resident, Australia International Student/Graduate Visa.";
+  const content = `<p>${rights}</p><p>Python</p><p>SQL</p><p>React</p><p>Excel</p>`;
+  const feed = await refresh({ stripe: [stripe(1, { content })] });
+  assert(feed.jobs[0].excerpt.includes(rights));
 });

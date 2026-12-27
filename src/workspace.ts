@@ -1,6 +1,8 @@
 import {
   type Evidence,
   isProfile,
+  isSavedSearches,
+  type SavedSearch,
   localDate,
   mentions,
   type Role,
@@ -19,6 +21,7 @@ export type Posting = Pick<Role, "company" | "title" | "text" | "skills">;
 export type Change =
   | { type: "addRole"; id: string; fields: Posting; source?: Role["source"]; deadline?: string }
   | { type: "trackRole"; id: string; fields: Omit<Tracking, "history"> }
+  | { type: "updateSearches"; searches: SavedSearch[] }
   | { type: "saveProfile"; skills: string[] }
   | { type: "editRole"; id: string; fields: Posting }
   | { type: "removeRole"; id: string }
@@ -35,6 +38,15 @@ function withTracking(data: Workspace, roles: Role[]): Workspace {
 
 export function applyChange(data: Workspace, change: Change): ChangeResult {
   switch (change.type) {
+    case "updateSearches": {
+      if (!isSavedSearches(change.searches))
+        return { ok: false, error: "Unable to save these filters. Try a shorter search." };
+      return {
+        ok: true,
+        data: { ...data, version: 2, profile: data.profile ?? [], searches: change.searches },
+        message: "Saved searches updated",
+      };
+    }
     case "saveProfile": {
       if (!isProfile(change.skills)) return { ok: false, error: "Choose skills from the list." };
       return {

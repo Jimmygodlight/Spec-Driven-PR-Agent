@@ -153,18 +153,53 @@ const technicalTerms = new Map([
   ),
 ]);
 
-function keywords(query: string) {
-  return query
-    .trim()
-    .toLowerCase()
-    .replace(/\bcyber[ -]+security\b/g, "cybersecurity")
-    .replace(/\bengineering\b/g, "engineer")
-    .split(/\s+/)
-    .filter(Boolean);
+// Software titles can be phrased very differently. Never infer a software role
+// from the company, a degree requirement, or a list of teams someone works with.
+const otherDeveloper =
+  /\b(?:(?:business|property|land|real[ -]estate|curriculum)[ -]+developers?|developer[ -]+(?:relations|advoca\w*|evangeli\w*|marketing))\b/i;
+function softwareTitle(title: string) {
+  return (
+    /\b(?:swe|sde|software(?:\/ml)?[ -]+(?:engineer(?:s|ing)?|development|intern(?:ship)?|graduate))\b/i.test(
+      title,
+    ) ||
+    /\b(?:(?:front|back)[ -]?end|full[ -]?stack|web|ios|android|mobile)(?:[ -]+infra(?:structure)?)?[ -]+engineer(?:s|ing)?\b/i.test(
+      title,
+    ) ||
+    (/\b(?:developers?|programmers?)\b/i.test(title) && !otherDeveloper.test(title))
+  );
 }
 
-function indexText(raw: string) {
-  return { raw, lower: raw.toLowerCase() };
+type Keyword = { term: string; softwareRole: boolean };
+
+function keywords(query: string): Keyword[] {
+  const text = query
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .replace(/\bcyber[ -]+security\b/g, "cybersecurity")
+    .replace(/\bengineering\b/g, "engineer")
+    .replace(/\bsoftware-(?=development|engineer|developer|programmer)/g, "software ");
+  // Treat “software engineer” as one role, without expanding the word
+  // “engineer” on its own or requiring a programmer to have both words.
+  const tokens = text.match(
+    /software[ -]+(?:development(?:[ -]+engineers?)?|engineers?|developers?|programmers?)(?= |$)|\S+/g,
+  );
+  const literal = otherDeveloper.test(text);
+  return [...new Set(tokens)].map((term) => ({
+    term,
+    softwareRole:
+      /^(?:swe|sde)$/.test(term) ||
+      (!literal && /^(?:developers?|programmers?)$/.test(term)) ||
+      term.startsWith("software "),
+  }));
+}
+
+function indexText(raw: string, title = "") {
+  return {
+    raw,
+    lower: raw.toLowerCase(),
+    software: !!title && softwareTitle(title),
+  };
 }
 
 function findTerm({ raw, lower }: ReturnType<typeof indexText>, term: string) {
@@ -181,6 +216,14 @@ function findTerm({ raw, lower }: ReturnType<typeof indexText>, term: string) {
   return start < 0 ? null : { start, end: start + term.length };
 }
 
+// Plain “software” is also a keyword. An explicit role like “SWE” matches
+// titles only. Keep literal title hits above related titles and excerpt hits.
+function matchWeight(text: ReturnType<typeof indexText>, { term, softwareRole }: Keyword) {
+  if (softwareRole && !text.software) return 0;
+  if (findTerm(text, term)) return 2;
+  return softwareRole || (term === "software" && text.software) ? 1 : 0;
+}
+
 function listingText(job: Opening) {
   return [job.company, job.title, job.location, ...metroAreas(job.location), ...openingSkills(job)]
     .join("\n");
@@ -191,7 +234,7 @@ const searchable = new WeakMap<Opening, ReturnType<typeof indexText>>();
 function searchableText(job: Opening) {
   const cached = searchable.get(job);
   if (cached) return cached;
-  const entry = indexText(`${listingText(job)}\n${job.excerpt}`);
+  const entry = indexText(`${listingText(job)}\n${job.excerpt}`, job.title);
   searchable.set(job, entry);
   return entry;
 }
@@ -201,8 +244,8 @@ function searchableText(job: Opening) {
 export function excerptMatch(job: Opening, query: string) {
   const terms = keywords(query);
   if (!terms.length) return;
-  const card = indexText(listingText(job));
-  const term = terms.find((word) => !findTerm(card, word));
+  const card = indexText(listingText(job), job.title);
+  const term = terms.find((word) => !matchWeight(card, word))?.term;
   if (!term) return;
   const text = job.excerpt.trim().replace(/\s+/g, " ");
   const hit = findTerm(indexText(text), term);
@@ -233,15 +276,17 @@ export function visibleOpenings(feed: Feed, filters: Filters, now: number) {
     if (filters.skill && !openingSkills(job).includes(filters.skill)) return false;
     if (!terms.length) return true;
     const text = searchableText(job);
-    return terms.every((term) => findTerm(text, term));
+    return terms.every((term) => matchWeight(text, term));
   });
 
   if (filters.order === "title" && terms.length) {
-    const words = [...new Set(terms)];
     return result
       .map((job) => {
-        const title = indexText(job.title);
-        return { job, hits: words.filter((term) => findTerm(title, term)).length };
+        const title = indexText(job.title, job.title);
+        return {
+          job,
+          hits: terms.reduce((sum, term) => sum + matchWeight(title, term), 0),
+        };
       })
       .sort((a, b) => b.hits - a.hits)
       .map(({ job }) => job);

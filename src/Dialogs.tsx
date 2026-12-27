@@ -504,7 +504,7 @@ export function Dialogs(props: Props) {
         {panel.type === "clear" && (
           <>
             <p>
-              Your saved roles, application history, notes, skills and evidence in this browser will
+              Your saved roles, application history, notes, skills, saved searches and evidence in this browser will
               be removed. This cannot be undone.
             </p>
             <div className="dialogactions">

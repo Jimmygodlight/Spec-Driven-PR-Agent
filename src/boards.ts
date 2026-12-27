@@ -44,12 +44,18 @@ type Employer =
       | typeof workable
     >
   | {
-      provider: "amazon" | "wtw" | "tiktok" | "prosple";
+      provider: "amazon" | "wtw" | "tiktok" | "prosple" | "employmenthero";
       company: string;
       host: string;
       path: string;
     };
 export const employers: Record<string, Employer> = {
+  employmenthero: {
+    provider: "employmenthero",
+    company: "Employment Hero",
+    host: "employmenthero.com",
+    path: "/jobs/position/",
+  },
   prosple: {
     provider: "prosple",
     company: "Prosple Australia",
@@ -160,6 +166,9 @@ export function matchesPosting(url: string, board: string, id: string): boolean 
   const base = `https://${host}${path.replace(":id", id)}`;
   if (provider === "tiktok") return /^[1-9]\d{18}$/.test(id) && url === base;
   if (provider === "workable") return /^[A-F0-9]{10}$/.test(id) && url === base;
+  if (provider === "employmenthero") {
+    return /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id) && isHeroUrl(url);
+  }
   if (provider === "prosple") return /^[1-9]\d{0,12}$/.test(id) && isProspleUrl(url);
   if (provider === "wtw") {
     return /^[a-f0-9]{32}$/.test(id) && isAustralianWtwLink(url);
@@ -204,9 +213,13 @@ export function isProspleUrl(url: string) {
   );
 }
 
+export function isHeroUrl(url: string) {
+  return /^https:\/\/employmenthero\.com\/jobs\/position\/[a-z0-9][a-z0-9-]{2,199}\/$/.test(url);
+}
+
 export function isJobUrl(url: string): boolean {
   if (typeof url !== "string" || url.length > 2048) return false;
-  if (isAustralianWtwLink(url) || isProspleUrl(url)) return true;
+  if (isAustralianWtwLink(url) || isProspleUrl(url) || isHeroUrl(url)) return true;
   const id =
     /\/en\/jobs\/(\d+)\/[a-z0-9-]+$/.exec(url)?.[1] ??
     /_([a-zA-Z0-9-]{1,36})$/.exec(url)?.[1] ??
@@ -252,7 +265,7 @@ export function parseFeed(input: unknown): Feed {
       (Object.hasOwn(job, "careerType") &&
         !["graduate", "entry", "oneYear"].includes(job.careerType ?? "")) ||
       !feed.boards.includes(job.board) ||
-      (job.board === "prosple"
+      (job.board === "prosple" || job.board === "employmenthero"
         ? !text(job.company, 100)
         : job.company !== employers[job.board].company) ||
       !text(job.id, 36) ||

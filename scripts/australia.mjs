@@ -3,7 +3,7 @@
 // follow an application URL, and never evaluate page scripts.
 import { setTimeout as delay } from "node:timers/promises";
 import { sourceTimestamp } from "./sources.mjs";
-import { isProspleUrl } from "../src/boards.ts";
+import { isHeroUrl, isProspleUrl } from "../src/boards.ts";
 
 const base = "https://au.prosple.com";
 const categories = [
@@ -15,9 +15,12 @@ const categories = [
   "cyber-security-graduate-jobs-programs-australia-313235",
   "cyber-security-internships-australia-236681",
   "data-science-internships-in-australia-321942",
+  "computer-engineering-internships-australia-177255",
+  "data-engineering-internships-in-australia-323698",
   "business-analyst-graduate-jobs-programs-australia-238846",
   "data-analytics-graduate-jobs-programs-australia-229148",
   "data-analyst-internships-in-australia-322250",
+  "mechatronic-engineering-internships-in-adelaide-australia-179447",
 ];
 // Prefer existing direct sources, including the employer-confirmed TikTok feed.
 const direct =
@@ -142,7 +145,12 @@ function posting(html, id, url, now) {
   };
 }
 
-export async function australianTechJobs(fetcher = fetch, now = new Date(), wait = delay) {
+export async function australianTechJobs(
+  fetcher = fetch,
+  now = new Date(),
+  wait = delay,
+  applications,
+) {
   const timeout = AbortSignal.timeout(180_000);
   async function read(url) {
     await wait(220);
@@ -194,6 +202,10 @@ export async function australianTechJobs(fetcher = fetch, now = new Date(), wait
     if (seen.has(application) || seen.has(sameRole)) continue;
     seen.add(application);
     seen.add(sameRole);
+    // Different names or suburbs may point to the same application. Use the
+    // direct canonical link to deduplicate without publishing referral data.
+    const directUrl = application.split("?")[0];
+    if (isHeroUrl(directUrl)) applications?.set(job.id, directUrl);
     jobs.push(job);
   }
   return jobs;

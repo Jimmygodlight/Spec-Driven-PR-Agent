@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { lstatSync, readFileSync, readdirSync } from "node:fs";
+import { siteAddress } from "./site.mjs";
 import { dirname } from "node:path";
 
 // Fixed diagnostics only. Never print a matched line, command output or parse error.
@@ -30,7 +31,7 @@ function scan(bytes, origin) {
 
 // Verify the output of standalone.mjs. This is a constrained build format,
 // not a general HTML parser. Unknown scripts, links or policies fail closed.
-const canonical = "https://jimmygodlight.github.io/Spec-Driven-PR-Agent/";
+const canonical = siteAddress();
 export function verifyPage(html, hosted) {
   const module = /<script type="module">([\s\S]*?)<\/script>/.exec(html);
   const style = /<style>([\s\S]*?)<\/style>/.exec(html);
@@ -218,6 +219,22 @@ if (import.meta.main) {
       "Run from the application repository root.",
     );
     const coverage = scanGit();
+    const preview = readFileSync("dist/preview.png");
+    requireCheck(
+      preview.equals(readFileSync("public/preview.png")) &&
+        preview.subarray(0, 16).toString("hex") === "89504e470d0a1a0a0000000d49484452" &&
+        preview.readUInt32BE(16) === 1200 &&
+        preview.readUInt32BE(20) === 630,
+      "Unexpected website preview image.",
+    );
+    for (const file of ["dist/index.html", "docs/index.html"]) {
+      const page = readFileSync(file, "utf8");
+      requireCheck(
+        page.includes(`property="og:url" content="${canonical}"`) &&
+          page.includes(`property="og:image" content="${canonical}preview.png"`),
+        "Unexpected link preview metadata.",
+      );
+    }
     const artifacts = scanOutput("dist");
     scan(regularFile("docs/index.html"), "portable output");
     verifyBuild(regularFile);

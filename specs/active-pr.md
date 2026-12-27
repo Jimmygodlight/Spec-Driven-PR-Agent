@@ -60,11 +60,23 @@ Help students find actual internships on public employer boards and use the exis
 - [x] AC29. Make common typed role types agree with the role tabs. Retain other terms, show the selected type, let a student change it without retyping and preserve a useful path back from zero results. Match short technology terms as real words. Prioritise title matches by default for keyword searches, respect explicit sort choices, and let students jump straight to results on a phone or with Enter. Show a short quote when a match comes from the posting text rather than the visible title or tags. Keep searches local.
 - [x] AC30. Offer an optional IT and tech filter using the existing title estimates, keep other fields accessible, and keep visible counts, paging and review consistent. Test real Australian examples against the unchanged public snapshot. Verify the website, update documentation and publish to the existing source and Pages branches. No changes to the weekly task, job data, hosting or storage schema.
 
+### Student search improvements · 0.3.0
+
+- [x] AC31. Match SWE, software engineer, developer and programmer searches in context. Keep literals and named technologies precise. Test typed and filtered versions with real and misleading examples.
+- [x] AC32. Add verified Australian employers to the weekly collection. Validate location, source, links, relevance, dates, duplicates, failures and coverage. Publish a reviewed snapshot and keep the weekly schedule using reviewed collector code.
+- [x] AC33. Filter work rights and sponsorship information with visible source evidence. Avoid inferring eligibility from silence, nationality, standard legal copy or ambiguous text.
+- [x] AC34. Save and revisit searches on this device. Alert the visitor to new postings when the feed changes. Handle untrusted input, disabled storage, partial boards, time changes and deletion safely. No unsolicited messages or external storage.
+- [x] AC35. Show a dedicated closing soon view using confirmed deadlines with exact times, correct boundaries and automatic expiry. Keep filtering, other routes, counts and keyboard navigation consistent.
+- [x] AC36. Improve site branding, share previews and support a configurable canonical HTTPS origin. Keep the current address active until the owner chooses a domain. Verify a custom root in an isolated build. No domain purchases, DNS, registration or hosting changes.
+- [x] AC37. Repeat tests with fixtures, actual data, mobile and desktop browsers and failed services. Verify the production build, document results and release on existing source and Pages branches.
+
 ## Target Files
 
 The architect maintains the three current specs plus `specs/planner.md`. Original workflow files and skills stay unchanged.
 
 ### Production Files
+
+For 0.3.0 also allow `src/eligibility.ts`, `scripts/au-extra.mjs`, `src/savedSearches.ts`, `src/Watchlist.tsx`, `src/watch.css`, `scripts/site.mjs`, `public/preview.png`, and a reviewed `internships.json`, preview and icons on the Pages branch. Preserve the earlier snapshot until publication gates pass.
 
 Additional release targets: `package-lock.json`, `SECURITY.md`, `CHANGELOG.md`, `docs/release-audit.md`, `docs/controls.md`, `.github/workflows/verify.yml`, `src/main.tsx`, `src/Artwork.tsx`, `src/catalog.ts`, `src/sample.ts`, `scripts/check-release.mjs`, `src/Recovery.tsx`, `src/Backup.tsx`, `src/backup.css`, `.gitignore`. The existing UI, storage, discovery, ingestion and release files listed below remain in scope.
 
@@ -121,6 +133,8 @@ Additional release targets: `package-lock.json`, `SECURITY.md`, `CHANGELOG.md`, 
 - Pages branch only: `index.html`, `app.webmanifest`, `sw.js`, `icons/*.png` for the installable release. Keep `internships.json`, `.nojekyll` and `preview.png` intact.
 
 ### Test Files
+
+- `tests/eligibility.test.ts`, `tests/au-extra.test.mjs`, `tests/savedSearches.test.ts`, `tests/student.test.tsx`, `tests/browser/student.mjs`, `tests/site.test.mjs`
 
 - `tests/browser/{run,discover,planner,platform,fixtures,performance,accessibility,outages,backup}.mjs` and `tests/release.test.mjs`
 - `tests/recovery.test.tsx`, `tests/sources.test.mjs`, `tests/security.test.ts`
@@ -249,3 +263,11 @@ Source `1087668` stores v1 roles and evidence. The public list already supplies 
 
 - AC28–30. Lint, types, 113 domain tests, 74 Node tests, 44 component tests, build and release checks passed. The Chromium run checked 172 browser actions, 16 accessibility scans and five widths. The Discover and platform suites also passed 94 checks on WebKit 27.2. The registry audit reported zero known vulnerabilities.
 - With the original 25 December snapshot on loopback at 320, 390 and 1,440 CSS pixels, “software internship” found the same eight Australian postings as the tab plus “software”. Adding Sydney found six. Tech roles showed 75 of 106 Australian roles. Verified title priority, alternate sorting, highlighted employer text, the mobile jump, page two, Quick review, website home and no additional requests or local writes while filtering. The published dataset and scheduled collector remain separate.
+
+### 0.3.0 verification · 27 December 2026
+
+- Repeated the collector four times. Recovered a large board with an index and bounded detail requests. Broader category checks retained a Sydney role missed by a single index. The release candidate has 572 distinct URLs across 72 boards, 124 Australian roles at 64 employers, 39 Australian internships and 346 U.S. openings. The publication preflight passed.
+- Checked Australia with the current feed. Both SWE and developer internship searches in Sydney found five roles. A broader software internship query found seven. Of the Australian roles, 84 had unclear work rights and three had deadlines in the coming week.
+- Lint, type checks, dependency audit, release validation, 243 unit tests, 107 Node checks and 48 component tests passed. Chromium recorded 181 passing browser checks, 17 accessibility scans and four screens at five widths. Verified performance, offline recovery, stale and invalid data, storage errors, two-tab conflicts and 5,000 listings.
+- Fixed a sort change dropping the new-match restriction and an inaccessible label, then repeated the affected checks and full verification. Repeated the nine student journeys in Chromium, Firefox and WebKit. Ran real-data search, quoting, deadlines, saving, review, reload and backup restore at 320, 390, 1024 and 1440 pixels.
+- Built and validated a separate example HTTPS domain, checked the planner link and share metadata, then rebuilt for the existing Pages address. No custom domain is configured.

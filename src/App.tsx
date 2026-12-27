@@ -185,6 +185,8 @@ export default function App() {
             route={route === "DiscoverAustralia" ? "australia" : "world"}
             roles={workspace.personalRoles}
             profile={workspace.personalSkills}
+            watches={workspace.personalSearches}
+            updateWatches={(items) => update({ type: "updateSearches", searches: items })}
             saveSkills={(skills) => update({ type: "saveProfile", skills })}
             review={(draft) => open({ type: "role", draft })}
             showSaved={() => {
@@ -250,7 +252,9 @@ export default function App() {
         </div>
         <div className="row footer-actions">
           {!discovering && !demo && <Backup workspace={workspace} />}
-          {((!discovering && !demo) || (discovering && workspace.personalSkills.length > 0)) && (
+          {((!discovering && !demo) ||
+            (discovering &&
+              (workspace.personalSkills.length > 0 || workspace.personalSearches.length > 0))) && (
             <button type="button" className="tlink danger" onClick={() => open({ type: "clear" })}>
               Clear my data
             </button>

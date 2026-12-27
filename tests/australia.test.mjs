@@ -34,7 +34,7 @@ function vacancy(id, changes = {}, slug = "graduate-software-developer", company
 
 // Mimic server-rendered card metadata and the public Next.js details only.
 // All fixtures are in memory, including the pagination links and failure cases.
-function read(rows, index) {
+function read(rows, index, applications) {
   const calls = [];
   const fetcher = async (url, init) => {
     calls.push(url);
@@ -52,7 +52,7 @@ function read(rows, index) {
     const data = JSON.stringify({ props: { pageProps: { opportunity: row.job } } });
     return new Response(`<script id="__NEXT_DATA__" type="application/json">${data}</script>`);
   };
-  return { calls, promise: australianTechJobs(fetcher, now, async () => {}) };
+  return { calls, promise: australianTechJobs(fetcher, now, async () => {}, applications) };
 }
 
 test("Australia directory accepts active local openings and keeps deadlines and source links", async () => {
@@ -269,4 +269,54 @@ test("collapses an employer and subsidiary advertising the same Workday requisit
     parentEmployer: { title: "Another brand", detailPageURL: employer },
   });
   assert.equal((await read([first, second]).promise).length, 1);
+});
+
+test("keeps canonical shared Employment Hero destinations for deduplication only", async () => {
+  const url = "https://employmenthero.com/jobs/position/sample-junior-software-engineer-ab123/";
+  const refs = new Map();
+  const [role] = await read(
+    [vacancy("910", { applyByUrl: `${url}?source=prosple#apply` })],
+    undefined,
+    refs,
+  ).promise;
+  assert.equal(refs.get("910"), url);
+  assert(!JSON.stringify(role).includes("employmenthero.com"));
+});
+
+test("checks the Adelaide mechatronics category and directly hosted robotics internship", async () => {
+  const internship = vacancy(
+    "991",
+    {
+      title: "Robotics Internship",
+      applyByUrl: null,
+      applicationProcess: { processType: "Direct" },
+      opportunityTypes: [{ id: "2" }],
+      geoAddresses: [{ ...sydney, label: "Adelaide, SA, Australia" }],
+    },
+    "robotics-internship",
+  );
+  const data = read([internship], (page) =>
+    page.pathname.endsWith("/mechatronic-engineering-internships-in-adelaide-australia-179447")
+      ? JSON.stringify([internship.card])
+      : "No jobs found",
+  );
+  const jobs = await data.promise;
+  assert.equal(jobs.length, 1);
+  assert.equal(jobs[0].id, "991");
+  assert.equal(jobs[0].careerType, undefined);
+  assert.equal(jobs[0].location.name, "Adelaide, SA, Australia");
+});
+
+test("recovers internships from other categories when an index changes without counting twice", async () => {
+  const role = vacancy("992", { title: "AI Intern", opportunityTypes: [{ id: "2" }] }, "ai-intern");
+  const data = read([role], (page) => {
+    if (!/(?:computer|data)-engineering-internships/.test(page.pathname)) return "No jobs found";
+    if (page.searchParams.get("page") === "2") return JSON.stringify([role.card]);
+    return `No jobs found <a href="${page.pathname}?page=2">More</a>`;
+  });
+  assert.deepEqual(
+    (await data.promise).map((job) => job.id),
+    ["992"],
+  );
+  assert.equal(data.calls.filter((url) => url.includes("/graduate-employers/")).length, 1);
 });

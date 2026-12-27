@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0 · 27 December 2026
+
+- Search for related software roles with SWE, developer and programmer terms. Expanded Australian coverage through Employment Hero and more Prosple categories.
+- Filter by work rights and read the source wording. Find confirmed deadlines in the next seven days and automatically remove expired opportunities from live results.
+- Save up to eight searches, review new matches on return and include searches in personal backups.
+- Added a branded sharing image and a validated HTTPS domain setting for future deployments.
+
 ## 0.2.1 · 27 December 2026
 
 - Made the website the main experience. The logo returns to Discover and optional installation moved to the footer. Press Enter or use the phone’s result count to jump to matches.

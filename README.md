@@ -12,6 +12,10 @@ For uni students and graduates chasing their first IT role in Australia or the U
 
 Open [Australia](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#discover/australia) and type **software internship in Sydney**. The Internships tab uses the role type supplied by the feed. Choose **Graduate** to keep the other keywords and change the stage. Press Enter or tap **View roles** on a phone to jump to the results.
 
+- Try **SWE internship in Sydney**. Overlap checks related titles such as software engineer, developer and programmer. It also checks context to avoid unrelated roles such as business development.
+- Use **Work rights** to find postings that discuss international students, sponsorship or residency. Expand the label to read the original wording. Many excerpts leave this out. Always confirm eligibility with the employer.
+- Choose **Closing soon** to see confirmed deadlines in the next seven days, earliest first. Times are in UTC. Turn the filter off to include openings without a published deadline.
+- Choose **Save search → Save this search** to keep up to eight searches in this browser. Return to **Discover → Saved searches** for new matches. Review them and choose **Mark as seen** when ready. Alerts appear on the site only, with no email or push notifications.
 - **Title first** prioritises matches in job titles during keyword searches. You can also sort by posting date, closing date or your saved skills. A highlighted excerpt explains a match when the word is missing from the visible card.
 - **Tech roles** narrows the list to likely software, data, AI, cybersecurity, IT and cloud positions. This is an estimate based on titles. Turn it off to include adjacent roles with less obvious titles.
 - The **Overlap** logo returns to Discover. On a results page it scrolls back to your search without resetting the page or filters.
@@ -28,11 +32,11 @@ Open [Australia](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#discover/
 
 ## Back up or move your work
 
-Open **My roles → My search → Backup**. Choose **Download backup** to save your personal records as a plain JSON file. Keep this file private. It includes your notes and work links. On a new browser with an empty personal list, open **Backup**, choose your file, review the counts and confirm. Overlap checks the file locally. Restore never merges or replaces an existing list. Backups are limited to 8 MiB.
+Open **My roles → My search → Backup**. Choose **Download backup** to save your personal records as a plain JSON file. Keep this file private. It includes your saved searches, notes and work links. On a new browser with an empty personal list, open **Backup**, choose your file, review the counts and confirm. Overlap checks the file locally. Restore never merges or replaces an existing list. Backups are limited to 8 MiB.
 
 ## Find more relevant roles
 
-Discover shows 12 roles per page. Choose a numbered button beside the listings, or above them on a phone. Use the **Page** menu next to the result count to jump directly to any page. Changing filters or the sort order takes you back to the first page. Back and Forward remember your search while the app is open. Reload resets search fields, while saved roles and chosen skills persist.
+Discover shows 12 roles per page. Choose a numbered button beside the listings, or above them on a phone. Use the **Page** menu next to the result count to jump directly to any page. Changing filters or the sort order takes you back to the first page. Back and Forward remember your search while the app is open. Reload resets the active filters. Saved searches, roles and confirmed skills persist.
 
 - Open [Australia](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#discover/australia) for internships, graduate jobs and other paths into IT. **Entry level** includes cadets, trainees and junior hires. **1+ year** separates postings with a stated one-year experience minimum. Check each full posting for eligibility, required skills and work rights.
 - Use **Internships** to keep only placements and internships. Role counts update as you change city, skill and other filters. Country shortcuts show totals for the entire feed.
@@ -42,13 +46,13 @@ Discover shows 12 roles per page. Choose a numbered button beside the listings, 
 
 ## How the weekly update works
 
-A scheduled Codex agent checks public employer boards, reviews the results and publishes a snapshot on GitHub Pages. Sources include Greenhouse, Ashby, Lever, SmartRecruiters, Workday, Workable, Amazon Jobs, TikTok, WTW and Prosple Australia. Cards marked **via Prosple** link to its public job pages. Other cards link to employer postings. The browser filters the published file locally. Reload fetches the latest snapshot. The planner uses fixed, inspectable rules and never predicts hiring outcomes.
+A scheduled Codex agent checks public employer boards, reviews the results and publishes a snapshot on GitHub Pages. Sources include Greenhouse, Ashby, Lever, SmartRecruiters, Workday, Workable, Amazon Jobs, TikTok, WTW, Employment Hero and Prosple Australia. Cards marked **via Prosple** link to its public job pages. Other cards link to employer postings. The browser filters the published file locally. Reload fetches the latest snapshot. The planner uses fixed, inspectable rules and never predicts hiring outcomes.
 
 - Coverage is limited to [the configured sources](src/boards.ts). A job may count in several countries. Unrecognized locations stay in Worldwide. Remote roles can have geographic restrictions.
 - Each update replaces the previous discovery list. Posted deadlines with exact timestamps are enforced in the browser. My roles copies the local calendar date when available. Check the exact closing time on the original posting. Employers can still close jobs early. Always confirm availability, eligibility and dates on the employer’s site.
 - Missing boards are flagged. After eight days the list shows a warning. At fourteen days it hides the old openings. Changes to the public list never delete saved roles.
 
-**Privacy.** Résumé scanning uses local keyword rules. Overlap clears the pasted text after scanning and stores only the skill names you confirm. Search terms stay on the device. Saved postings, application history, notes and evidence stay in this browser. Other people using the same profile and other sites on the same GitHub Pages origin can access that storage. Avoid sensitive information. Clearing site data removes saved work. The fictional example resets on reload. For offline planning, choose **Download raw file** on the HTML page and open the downloaded file in a browser that allows it. The separate HTML download is a planner only. Use the installed app to search cached listings.
+**Privacy.** Résumé scanning uses local keyword rules. Overlap clears the pasted text after scanning and stores only the skill names you confirm. Only explicitly saved searches store their filters and previously matched posting IDs in this browser. Saved postings, application history, notes and evidence stay in this browser. Other people using the same profile and other sites on the same GitHub Pages origin can access that storage. Avoid sensitive information. Clearing site data removes saved work. The fictional example resets on reload. For offline planning, choose **Download raw file** on the HTML page and open the downloaded file in a browser that allows it. The separate HTML download is a planner only. Use the installed app to search cached listings.
 
 ## Optional offline access
 
@@ -80,8 +84,20 @@ npm audit --audit-level=high
 npm run verify
 ```
 
-Use a full Git clone for the history scan. Verification runs lint, type checks, unit and integration tests, the production build, release scan and isolated browser journeys. The browser tests serve disposable fixtures on loopback, intercept outgoing posting links and never publish. A live refresh is unnecessary for tests. To save per-control results, run `LEDGER=/tmp/controls.json npm run test:browser` after building. With additional Playwright engines installed, use `BROWSER=firefox node tests/browser/run.mjs discover planner backup platform` or substitute `webkit`. The timing suite needs Chromium. Local timing numbers do not measure real users.
+Use a full Git clone for the history scan. Verification runs lint, type checks, unit and integration tests, the production build, release scan and isolated browser journeys. The browser tests serve disposable fixtures on loopback, intercept outgoing posting links and never publish. A live refresh is unnecessary for tests. To save per-control results, run `LEDGER=/tmp/controls.json npm run test:browser` after building. With additional Playwright engines installed, use `BROWSER=firefox node tests/browser/run.mjs discover student planner backup platform` or substitute `webkit`. The timing suite needs Chromium. Local timing numbers do not measure real users.
 
 The build packages the installable app in `dist/` and a single-file planner in `docs/index.html`. Use `npm run preview` to check the installable build on localhost. The development server skips service worker registration. The weekly task updates only `internships.json` on `gh-pages`. Source changes and public site releases are separate.
+
+## Use your own domain
+
+The default build uses the existing GitHub Pages address. To prepare share previews, the canonical URL and the portable planner link for a domain you control, build from the source checkout with a reviewed, current feed. Replace the example with your HTTPS domain root.
+
+```sh
+export OVERLAP_SITE_URL=https://jobs.example.org/
+npm run build:standalone
+npm run check:release
+```
+
+Before switching addresses, ask visitors to download a backup. Browser storage stays at the old address. Publish the contents of `dist/`, including `preview.png`, icons and the reviewed `internships.json`. On GitHub Pages, [verify ownership](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/verifying-your-custom-domain-for-github-pages), [connect the domain and enable HTTPS](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site). Update public links and the weekly task’s verification URL. Check the feed, preview image, search and a backup restore in a fresh browser profile. Building alone leaves hosting and DNS unchanged.
 
 [Architecture and refresh procedure](specs/repo-map.md) · [Verification](specs/active-pr.md) · [Roadmap](specs/roadmap.md)

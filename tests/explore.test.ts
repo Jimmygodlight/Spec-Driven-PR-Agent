@@ -26,6 +26,14 @@ it.each([
   ["UX Quantitative Research", "Design & UX"],
   ["Paid trainee at the sustainability committee", "Other"],
   ["Make it happen", "Other"],
+  ["Level 1 Support Engineer", "IT & cloud"],
+  ["ICT Support Officer - Warrnambool", "IT & cloud"],
+  ["Tech Support Engineer", "IT & cloud"],
+  ["L1 Support Engineer (Adelaide)", "IT & cloud"],
+  ["Graduate Innovation & Technology Consultant", "IT & cloud"],
+  ["JUNIOR REPORTING ENGINEER | PERTH | OIL & GAS", "Data & AI"],
+  ["Customer Support Associate", "Other"],
+  ["Graduate Civil Engineer", "Hardware & engineering"],
 ])("estimates one field from the title %s", (title, expected) => {
   expect(jobField(job(title, "Write software and train AI models."))).toBe(expected);
 });

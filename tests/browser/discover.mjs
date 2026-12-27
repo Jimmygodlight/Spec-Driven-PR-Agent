@@ -344,7 +344,7 @@ export default async function discover({ page, url, feed, check, requests }) {
       [
         "Remove SQL",
         async () => {
-          await keyword.fill("Developer");
+          await keyword.fill("React Developer");
           await skill.selectOption("SQL");
         },
         matches("React"),

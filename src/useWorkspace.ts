@@ -48,15 +48,16 @@ export function useWorkspace() {
   const [personal, setPersonal] = useState(saved.data);
   const [sample, setSample] = useState(sampleWorkspace);
   const [scope, setScope] = useState<"sample" | "personal">(
-    personal.roles.length || personal.evidence.length || personal.profile?.length
-      ? "personal"
-      : "sample",
+    hasRecords(personal) ? "personal" : "sample",
   );
   const [status, setStatus] = useState<WriteResult["status"]>(saved.status);
   const data = scope === "sample" ? sample : personal;
 
   function change(action: Change) {
-    const target = action.type === "addRole" || action.type === "saveProfile" ? "personal" : scope;
+    const target =
+      action.type === "addRole" || action.type === "saveProfile" || action.type === "updateSearches"
+        ? "personal"
+        : scope;
     const result = applyChange(target === "sample" ? sample : personal, action);
     if (!result.ok) return result;
 
@@ -67,6 +68,14 @@ export function useWorkspace() {
 
     const write = savePersonal(saved, result.data);
     setStatus(write.status);
+    if (action.type === "updateSearches" && write.status !== "ok")
+      return {
+        ok: false,
+        error:
+          write.status === "conflict"
+            ? "Another tab changed your data. Reload before editing searches."
+            : "Couldn’t save changes. Check browser storage and try again.",
+      } as const;
     if (write.status === "ok") setSaved(write.snapshot);
     setPersonal(result.data);
     setScope("personal");
@@ -109,6 +118,7 @@ export function useWorkspace() {
     restore,
     data,
     personalRoles: personal.roles,
+    personalSearches: personal.searches ?? [],
     personalSkills: personal.profile ?? [],
     today,
     scope,

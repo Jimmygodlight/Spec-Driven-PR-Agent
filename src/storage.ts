@@ -3,6 +3,7 @@ import {
   emptyWorkspace,
   type Evidence,
   isProfile,
+  isSavedSearches,
   mentions,
   type Role,
   roleError,
@@ -113,7 +114,10 @@ function isEvidence(value: unknown, importing: boolean): value is Evidence {
 
 function isWorkspace(value: unknown, importing = false): value is Workspace {
   const fields = ["version", "roles", "evidence"];
-  if (hasFields(value, [...fields, "profile"])) {
+  if (hasFields(value, [...fields, "profile", "searches"])) {
+    if (value.version !== 2 || !isProfile(value.profile) || !isSavedSearches(value.searches))
+      return false;
+  } else if (hasFields(value, [...fields, "profile"])) {
     if (value.version !== 2 || !isProfile(value.profile)) return false;
   } else if (!hasFields(value, fields) || value.version !== 1) return false;
   if (
@@ -195,7 +199,12 @@ export function clearPersonal(snapshot: Snapshot): WriteResult {
 export const backupLimit = 8 * 1024 * 1024;
 
 export function hasRecords(data: Workspace) {
-  return !!(data.roles.length || data.evidence.length || data.profile?.length);
+  return !!(
+    data.roles.length ||
+    data.evidence.length ||
+    data.profile?.length ||
+    data.searches?.length
+  );
 }
 
 export function decodeBackup(raw: string): Workspace | null {

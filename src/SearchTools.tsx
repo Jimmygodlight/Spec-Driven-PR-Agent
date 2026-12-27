@@ -17,6 +17,8 @@ import {
 } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 import type { Opening } from "./boards";
+import { rightsFor } from "./savedSearches";
+import { rightsLabels } from "./model";
 import { breakdown, matchedSkills } from "./explore";
 import { draftFor, openingSkills, postingId } from "./feed";
 import type { Role } from "./model";
@@ -250,7 +252,10 @@ function Review({
 }: Pick<Props, "jobs" | "offset" | "review" | "saved" | "profile"> & {
   close: () => void;
 }) {
-  const [index, setIndex] = useState(offset);
+  // A refresh or deadline may reorder the list while a student is reading.
+  // Never let the Save button silently switch to a different posting.
+  const [activeId, setActiveId] = useState(() => (jobs[offset] ? postingId(jobs[offset]) : null));
+  const index = activeId === null ? jobs.length : jobs.findIndex((j) => postingId(j) === activeId);
   const touch = useRef<{ x: number; y: number } | null>(null);
   const job = jobs[index];
   const excerpt = useRef<HTMLDivElement>(null);
@@ -262,7 +267,8 @@ function Review({
     wasSaved.current = isSaved;
   }, [isSaved]);
   function step(next: number) {
-    setIndex(Math.max(0, Math.min(next, jobs.length)));
+    const target = jobs[Math.max(0, next)];
+    setActiveId(target ? postingId(target) : null);
     if (excerpt.current) {
       excerpt.current.scrollTop = 0;
       const panel = excerpt.current.closest("dialog");
@@ -275,6 +281,25 @@ function Review({
       Back
     </button>
   );
+  if (index === -1) {
+    return (
+      <>
+        <p role="status">
+          This role is no longer in the results. The listings or deadline changed.
+        </p>
+        <div className="dialogactions">
+          <button type="button" className="btn light" onClick={close}>
+            Done
+          </button>
+          {jobs.length > 0 && (
+            <button type="button" className="btn" onClick={() => step(0)}>
+              Review current roles
+            </button>
+          )}
+        </div>
+      </>
+    );
+  }
   if (!job)
     return (
       <>
@@ -289,6 +314,7 @@ function Review({
     );
   const matches = matchedSkills(job, profile);
   const skills = openingSkills(job);
+  const rights = rightsFor(job);
   function save() {
     if (!isSaved) review(draftFor(job));
   }
@@ -321,6 +347,11 @@ function Review({
           <RoleTag job={job} />
         </div>
         <h3>{job.title}</h3>
+        {rights.quote && (
+          <small>
+            <b>{rightsLabels[rights.kind]}</b> · “{rights.quote}”
+          </small>
+        )}
         <div className="review-meta">
           <MapPin />
           {job.location}

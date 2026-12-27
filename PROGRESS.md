@@ -149,6 +149,16 @@ In the same 25 December snapshot, typing “software internship” under Austral
 
 Title matches come first in a keyword search by default. When the match is buried in the employer’s posting, a short passage shows the original wording. We also fixed accidental matches like “AI” inside “emails”. A phone visitor can tap the result count to jump straight to the list. Installing the site remains optional.
 
+## 27 December 2026 · Finding roles worth applying for
+
+We checked 72 boards. Australian coverage grew from 106 roles at 47 employers to 124 at 64. The 124 break down into 39 internships, 42 graduate roles, 28 entry-level jobs and 15 requiring at least a year. Only one of the 18 additional Australian roles is an internship. Worldwide the list grew from 555 to 572, including 346 in the U.S.
+
+Four collection runs exposed two gaps. A large SpaceX response exceeded the size limit. Fetching the index and then relevant postings recovered 14 roles. One Sydney internship disappeared from a Prosple category even though its application page stayed open. Checking additional categories found it again and added a robotics internship in Adelaide. The last collection had no duplicate posting URLs.
+
+Searching Australia for “SWE internship in Sydney” found five openings at two employers. The broader “software internship in Sydney” found seven. Three Australian listings explicitly mentioned support for international students. For 84 others we could find no clear work rights statement. Visitors can read the source wording and check with the employer.
+
+Students can save a search, return after a weekly update and review new matches. The alert stays in this browser. Three Australian postings had confirmed deadlines in the next seven days. We tested what happens when a role expires mid-review, when a board goes missing and when two tabs edit the same saved list. We also fixed a sort that dropped the new-match filter and a control whose accessible name differed from its visible label.
+
 ## What to check next
 
 - Check the first unattended refresh against the public snapshot and record missing sources.

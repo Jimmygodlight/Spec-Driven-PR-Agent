@@ -22,7 +22,7 @@ const fields: [string, RegExp][] = [
   ],
   [
     "Data & AI",
-    /\b(?:AI|ML|NLP|(?:deep|machine) learning|artificial intelligence|computer vision|data (?:scien(?:ce|tist)|analyst|engineer(?:ing)?)|analytics|business intelligence|LLM|foundation models?)\b/i,
+    /\b(?:AI|ML|NLP|(?:deep|machine) learning|artificial intelligence|computer vision|data (?:scien(?:ce|tist)|analyst|engineer(?:ing)?)|analytics|reporting engineer|business intelligence|LLM|foundation models?)\b/i,
   ],
   [
     "Hardware & engineering",
@@ -32,7 +32,7 @@ const fields: [string, RegExp][] = [
   ["IT & cloud", /\bIT\b/],
   [
     "IT & cloud",
-    /\b(?:IT (?:support|systems|operations|technician|intern)|M365|HPC|SRE|AWS|data ?cent(?:er|re)|devops|site reliability|service desk|help ?desk|(?:desktop|technical) support|information (?:systems|technology)|network(?:ing)?|telecom(?:s|munications)|cloud|infrastructure|systems? admin|digital technology|systems? architecture|corporate systems)\b/i,
+    /\b(?:IT (?:support|systems|operations|technician|intern)|M365|HPC|SRE|AWS|data ?cent(?:er|re)|devops|site reliability|service desk|help ?desk|(?:desktop|technical|tech|ict|l1|level 1) support|technology consultant|information (?:systems|technology)|network(?:ing)?|telecom(?:s|munications)|cloud|infrastructure|systems? admin|digital technology|systems? architecture|corporate systems)\b/i,
   ],
   [
     "Finance & trading",

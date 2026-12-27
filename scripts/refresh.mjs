@@ -2,6 +2,7 @@ import { mkdir, rename, writeFile } from "node:fs/promises";
 import { setTimeout as delay } from "node:timers/promises";
 import { employers, matchesPosting, parseFeed } from "../src/boards.ts";
 
+import { eligibility } from "../src/eligibility.ts";
 import { findSkills } from "../src/searchSkills.ts";
 import { leverJobs, readWithinLimit, sourceTimestamp } from "./sources.mjs";
 import { amazonJobs, amazonEarlyJobs } from "./amazon.mjs";
@@ -9,6 +10,7 @@ import { workdayJobs } from "./workday.mjs";
 import { tiktokJobs } from "./tiktok.mjs";
 import { workableJobs } from "./workable.mjs";
 import { australianTechJobs } from "./australia.mjs";
+import { heroJobs, withoutHeroDuplicates } from "./au-extra.mjs";
 import { wtwJobs } from "./wtw.mjs";
 
 const entities = {
@@ -62,7 +64,7 @@ function locationFor(job) {
 
 // Search the whole public description before budgeting space for the excerpt.
 // Keep one piece of source text per skill, with context even on long lines.
-function skillLines(lines) {
+function skillLines(lines, budget) {
   const source = lines.join("\n");
   const hits = findSkills(source).sort((a, b) => a.start - b.start);
   if (!hits.length) return [];
@@ -74,7 +76,7 @@ function skillLines(lines) {
       }),
     ),
   ];
-  if (whole.join("\n").length <= 650) return whole;
+  if (whole.join("\n").length <= budget) return whole;
 
   // Adjacent hit windows overlap frequently in lists of tools. Merge them
   // before tightening the context to fit the 650-character public limit.
@@ -94,7 +96,7 @@ function skillLines(lines) {
       const text = source.slice(start, end).trim();
       return (left ? "…" : "") + text + (right ? "…" : "");
     });
-    if (snippets.join("\n").length <= 650) return snippets;
+    if (snippets.join("\n").length <= budget) return snippets;
   }
   throw new Error("Skills exceed the excerpt limit");
 }
@@ -102,7 +104,7 @@ function skillLines(lines) {
 export function excerpt(value, title = "") {
   const description = plain(value);
   if (!description) return "";
-  const lines = description
+  const sentences = description
     .split(/[\r\n]+|(?<=[.!?])(?<!\b[A-Z]\.[A-Z]\.)\s+/)
     .map((line) =>
       line
@@ -111,8 +113,17 @@ export function excerpt(value, title = "") {
         .replace(/https?:\/\/\S+|\S+@\S+/gi, "…"),
     )
     .filter(Boolean);
-  const skillText = skillLines([...lines, title].filter(Boolean));
-  const eligibility = lines.filter((line) =>
+  // Keep an exact statement with its qualifiers. Never extract a positive
+  // sentence if the larger posting contradicted or qualified that promise.
+  const { quote } = eligibility(sentences.join("\n"));
+  const lines = sentences.filter((line) => {
+    if (line === quote) return true;
+    const { kind } = eligibility(line);
+    return kind !== "international" && kind !== "sponsorship";
+  });
+  const budget = quote ? 649 - quote.length : 650;
+  const skillText = skillLines([...lines, title].filter(Boolean), budget);
+  const conditions = lines.filter((line) =>
     /\b(Listed work rights|per hour plus superannuation|open to .+ only|candidates only|applicants only|eligible to apply only|Australian citizens? only|1[+] years? of .{0,80}experience|no experience (is )?required)\b/i.test(
       line,
     ),
@@ -127,8 +138,8 @@ export function excerpt(value, title = "") {
       line,
     ),
   );
-  const chosen = new Set(skillText);
-  for (const line of [...eligibility, ...requirements, ...tasks, ...lines]) {
+  const chosen = new Set(quote ? [quote, ...skillText] : skillText);
+  for (const line of [...conditions, ...requirements, ...tasks, ...lines]) {
     if (chosen.size >= 3) break;
     if (line.length < 6 || /:$/.test(line) || /\b(to|who|will) excel\b|\breact to\b/i.test(line))
       continue;
@@ -159,7 +170,8 @@ function posting(board, job, now) {
   const ashby = provider === "ashby";
   if (!job || (ashby && job.isListed !== true)) return null;
   const title = label(job.title);
-  const company = provider === "prosple" ? label(job.company) : employer;
+  const company =
+    provider === "prosple" || provider === "employmenthero" ? label(job.company) : employer;
   if (!company || company.length > 100) return null;
   // Only curated adapters can add non-internship roles. Untrusted fields on
   // raw API records must never bypass the internship selection rules.
@@ -172,7 +184,15 @@ function posting(board, job, now) {
     );
   const careerType = localGraduate
     ? "graduate"
-    : ["workable", "workday", "tiktok", "amazon", "prosple", "smartrecruiters"].includes(provider)
+    : [
+          "workable",
+          "workday",
+          "tiktok",
+          "amazon",
+          "prosple",
+          "employmenthero",
+          "smartrecruiters",
+        ].includes(provider)
       ? job.careerType
       : undefined;
   if (
@@ -333,16 +353,56 @@ async function australianJobs(fetcher, slug, now) {
   }
 }
 
-async function readBoard(fetcher, board, now, wait) {
+// The full SpaceX JSON exceeds the per-response cap. Fetch only details
+// for relevant titles, always under the fixed employer endpoint.
+export async function spaceXJobs(fetcher, wait = delay) {
+  const base = "https://boards-api.greenhouse.io/v1/boards/spacex/jobs";
+  const budget = AbortSignal.timeout(90_000);
+  const { jobs, meta } = await requestJson(fetcher, base, budget);
+  if (
+    !Array.isArray(jobs) ||
+    jobs.length > 15000 ||
+    ((jobs.length || meta) && meta?.total !== jobs.length)
+  )
+    throw new Error("Incomplete SpaceX index");
+  const targets = jobs.filter((job) => supportedTitle(label(job?.title)));
+  if (targets.length > 80 || (jobs.length && !jobs.some((job) => job?.title && job?.id)))
+    throw new Error("Unexpected SpaceX index");
+  const details = [];
+  for (const job of targets) {
+    if (
+      !Number.isSafeInteger(job.id) ||
+      !matchesPosting(job.absolute_url, "spacex", String(job.id))
+    )
+      throw new Error("Unexpected SpaceX posting");
+    await wait(150);
+    const item = await requestJson(fetcher, `${base}/${job.id}`, budget);
+    if (
+      item.id !== job.id ||
+      item.title !== job.title ||
+      item.absolute_url !== job.absolute_url ||
+      !label(item.content)
+    )
+      throw new Error("Mismatched SpaceX detail");
+    details.push(item);
+  }
+  return details;
+}
+
+async function readBoard(fetcher, board, now, wait, applications) {
   const employer = employers[board];
   let jobs;
   const read = (url) => requestJson(fetcher, url);
-  if (employer.provider === "workday") {
+  if (board === "spacex") {
+    jobs = await spaceXJobs(fetcher, wait);
+  } else if (employer.provider === "workday") {
     jobs = await workdayJobs(board, fetcher, now);
   } else if (employer.provider === "amazon") {
     jobs = [...(await amazonJobs(read)), ...(await amazonEarlyJobs(read, now))];
+  } else if (employer.provider === "employmenthero") {
+    jobs = await heroJobs(fetcher, now, wait);
   } else if (employer.provider === "prosple") {
-    jobs = await australianTechJobs(fetcher, now, wait);
+    jobs = await australianTechJobs(fetcher, now, wait, applications);
   } else if (employer.provider === "tiktok") {
     jobs = await tiktokJobs(fetcher, now);
   } else if (employer.provider === "workable") {
@@ -390,10 +450,11 @@ export async function collect(fetcher = fetch, now = new Date(), wait = delay) {
   const boards = Object.keys(employers);
   const remaining = boards.values();
   const results = new Map();
+  const applications = new Map();
   async function worker() {
     for (const board of remaining) {
       try {
-        results.set(board, await readBoard(read, board, now, wait));
+        results.set(board, await readBoard(read, board, now, wait, applications));
       } catch {
         // Never include response bodies or untrusted job content in logs.
         if (import.meta.main) console.warn(`Unavailable board: ${board}`);
@@ -406,7 +467,12 @@ export async function collect(fetcher = fetch, now = new Date(), wait = delay) {
   const jobs = checked
     .flatMap((board) => results.get(board))
     .sort((a, b) => (b.publishedAt ?? "").localeCompare(a.publishedAt ?? ""));
-  return parseFeed({ version: 1, checkedAt: now.toISOString(), boards: checked, jobs });
+  return parseFeed({
+    version: 1,
+    checkedAt: now.toISOString(),
+    boards: checked,
+    jobs: withoutHeroDuplicates(jobs, applications),
+  });
 }
 
 if (import.meta.main) {

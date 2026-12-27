@@ -1,3 +1,4 @@
+import { siteAddress } from "../../scripts/site.mjs";
 import assert from "node:assert/strict";
 
 export default async function platform({ page, context, url, check, engine, requests, errors }) {
@@ -298,7 +299,7 @@ export default async function platform({ page, context, url, check, engine, requ
       await link.click();
       const dest = await newPage;
       await dest.waitForLoadState();
-      assert.equal(dest.url(), "https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#discover");
+      assert.equal(dest.url(), `${siteAddress()}#discover`);
       assert.equal(await dest.title(), "Destination");
       assert(await dest.evaluate(() => !window.opener));
       await dest.close();

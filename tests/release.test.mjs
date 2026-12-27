@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { test } from "node:test";
+import { siteAddress } from "../scripts/site.mjs";
 import { hasSecret, verifyPage, verifyBuild } from "../scripts/check-release.mjs";
 
 test("release scanner flags credential shapes without printing matching contents", () => {
@@ -35,7 +36,7 @@ function page(hosted, style = "body{color:black}", script = inline) {
       : ["img-src data:", "connect-src 'none'"]),
   ];
   const links = hosted
-    ? '<link rel="canonical" href="https://jimmygodlight.github.io/Spec-Driven-PR-Agent/"><link rel="manifest" href="./app.webmanifest"><link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">'
+    ? `<link rel="canonical" href="${siteAddress()}"><link rel="manifest" href="./app.webmanifest"><link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">`
     : "";
   return `<html><head><meta http-equiv="Content-Security-Policy" content="${directives.join("; ")}">${links}<style>${style}</style></head><body><script type="module">${script}</script></body></html>`;
 }

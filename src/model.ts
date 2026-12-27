@@ -61,8 +61,8 @@ export type Evidence = {
 };
 
 export type Workspace = { roles: Role[]; evidence: Evidence[] } & (
-  | { version: 1; profile?: never }
-  | { version: 2; profile: string[] }
+  | { version: 1; profile?: never; searches?: never }
+  | { version: 2; profile: string[]; searches?: SavedSearch[] }
 );
 
 export function trackingFor(role: Role): Tracking {
@@ -152,4 +152,87 @@ export function roleError(role: Role, others: Role[]): string {
     return "A role with this company and title already exists.";
   }
   return "";
+}
+
+// Saved filters only contain primitive values. No pasted résumé or posting body.
+export const searchSchema = {
+  query: "",
+  location: "",
+  country: "",
+  skill: "",
+  careerType: "",
+  recent: false,
+  remote: false,
+  order: "auto",
+  field: "",
+  company: "",
+  matchesOnly: false,
+  techOnly: false,
+  rights: "",
+  soon: false,
+};
+export type Criteria = typeof searchSchema;
+export type SavedSearch = { filters: Criteria; checkedAt: string; seen: string[] };
+export const watchLimit = 8;
+export const rightsLabels = {
+  international: "International students",
+  sponsorship: "Sponsorship offered",
+  noSponsorship: "No sponsorship",
+  citizenship: "Citizenship or residency",
+  workRights: "Work rights required",
+  unknown: "Unclear or unstated",
+};
+
+const filterNames = Object.keys(searchSchema) as (keyof Criteria)[];
+export function searchKey(filters: Criteria) {
+  // Sorting changes presentation only. Preserve the first saved ordering.
+  return JSON.stringify(
+    filterNames
+      .filter((key) => key !== "order")
+      .map((key) => {
+        const value = filters[key];
+        return typeof value === "string" ? value.trim().replace(/\s+/g, " ").toLowerCase() : value;
+      }),
+  );
+}
+
+export function isSavedSearches(value: unknown): value is SavedSearch[] {
+  if (!Array.isArray(value) || value.length > watchLimit) return false;
+  const keys = new Set<string>();
+  for (const record of value) {
+    if (!record || typeof record !== "object" || Object.keys(record).length !== 3) return false;
+    const { checkedAt, filters, seen } = record;
+    if (
+      typeof checkedAt !== "string" ||
+      checkedAt.length !== 24 ||
+      !Number.isFinite(Date.parse(checkedAt)) ||
+      new Date(checkedAt).toISOString() !== checkedAt ||
+      !Array.isArray(seen) ||
+      seen.length > 5000 ||
+      !seen.every(
+        (id) =>
+          typeof id === "string" && /^posting:[a-zA-Z0-9_-]{1,70}:[a-zA-Z0-9_-]{1,36}$/.test(id),
+      ) ||
+      new Set(seen).size !== seen.length ||
+      !filters ||
+      typeof filters !== "object" ||
+      Object.keys(filters).length !== filterNames.length ||
+      !filterNames.every(
+        (key) =>
+          typeof filters[key] === typeof searchSchema[key] &&
+          (typeof filters[key] !== "string" ||
+            (filters[key].length <= 240 && !/[\r\n]/.test(filters[key]))),
+      ) ||
+      filters.location.length > 160 ||
+      !["", "internship", "entry", "graduate", "oneYear"].includes(filters.careerType) ||
+      !["auto", "latest", "match", "closing", "title"].includes(filters.order) ||
+      (filters.skill && !profileSkills.includes(filters.skill)) ||
+      (filters.rights && !Object.hasOwn(rightsLabels, filters.rights))
+    )
+      return false;
+    const key = searchKey(filters);
+    if (keys.has(key)) return false;
+    keys.add(key);
+  }
+  return true;
 }

@@ -12,6 +12,9 @@ function summary(data: Workspace) {
     count(data.roles.length, "role"),
     count(data.evidence.length, "example"),
     count(data.profile?.length ?? 0, "skill"),
+    ...(data.searches?.length
+      ? [data.searches.length + (data.searches.length === 1 ? " saved search" : " saved searches")]
+      : []),
   ].join(" · ");
 }
 
@@ -50,7 +53,12 @@ function BackupDialog({ workspace, dismiss }: Props & { dismiss: () => void }) {
     dialog.current?.close();
     dismiss();
   }
-  const hasData = !!(data.roles.length || data.evidence.length || data.profile?.length);
+  const hasData = !!(
+    data.roles.length ||
+    data.evidence.length ||
+    data.profile?.length ||
+    data.searches?.length
+  );
   function download() {
     setError("");
     setMessage("");
@@ -113,7 +121,8 @@ function BackupDialog({ workspace, dismiss }: Props & { dismiss: () => void }) {
       <div className="inside">
         <p>
           <strong>Keep this file private.</strong> The JSON file is unencrypted. It includes your
-          roles, notes, application history, skills, evidence and links. Overlap never uploads it.
+          roles, notes, application history, skills, saved searches, evidence and links. Overlap
+          never uploads it.
         </p>
         {hasData && (
           <>
