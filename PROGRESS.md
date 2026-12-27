@@ -119,6 +119,8 @@ Students can now jump to a page in [Australian results](https://jimmygodlight.gi
 
 We checked that all 106 Australian jobs appeared exactly once across nine pages. Switching pages kept the chosen filters, sort order and saved jobs, including offline. Changing a filter or sort started a fresh list on page one. All 184 automated checks passed.
 
+[The published update](https://github.com/Jimmygodlight/Spec-Driven-PR-Agent/actions/runs/52068531497) passed the same navigation checks in Chromium on desktop and in the simulated mobile app. Switching pages used the jobs already on the device.
+
 ## What to check next
 
 - Check the first unattended refresh against the public snapshot and record missing sources.

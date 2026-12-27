@@ -38,7 +38,7 @@ Help students find actual internships on public employer boards and use the exis
 ### Numbered result pages
 
 - [x] AC18. Replace “Show more” with numbered pages of 12 roles in Discover. Show the current page, direct page selection and previous and next buttons. Keep them within reach beside the list on wide screens and in a compact row on narrow screens. Hide paging when there is at most one page.
-- [ ] AC19. Switch to the start of the chosen page without losing filters, ordering or saved states. Return to page one for filter and sort changes. Clamp the page when listings expire or refresh. Support keyboard use, screen reader labels, offline browsing and the installed phone layout. Verify, publish and record the update without changing the job feed.
+- [x] AC19. Switch to the start of the chosen page without losing filters, ordering or saved states. Return to page one for filter and sort changes. Clamp the page when listings expire or refresh. Support keyboard use, screen reader labels, offline browsing and the installed phone layout. Verify, publish and record the update without changing the job feed.
 
 ## Target Files
 
@@ -183,3 +183,4 @@ The published app at `0cf799a` appends up to 12 more results on each click at th
 
 - AC18. `npm run lint`, `npm run typecheck`, `npm test` and `npm run build:standalone` passed. The 184 checks include 85 unit, 63 Node and 36 integration tests. Added tests for keyboard paging, distinct slices, one-page results, saved jobs, filters, sorting, a jump past skipped numbers and clamping after a shorter refresh.
 - AC19 local verification. Chromium exercised the production build at 15 widths from 320 to 1637 pixels. Checked the sticky desktop controls and the horizontal row in a simulated standalone mobile app. Across nine pages all 106 Australian links were distinct. Checked the worldwide page selector, last three roles on page 47, ordering, keyboard jumps, filters, saved state, empty search and offline navigation. Switching pages made no additional feed requests. The install guide, offline restart, reconnect and portable planner also passed.
+- AC19 production verification. [GitHub Pages deployment 52068531497](https://github.com/Jimmygodlight/Spec-Driven-PR-Agent/actions/runs/52068531497) published `19592c4` from source `e41c688`. The live root, HTML, worker and unchanged feed matched the tested files. On the public site the desktop and simulated phone checks again visited all nine Australian pages, found 106 unique links and confirmed that jumps, saved state, keyboard controls and offline paging work. Checked the positioning at all 15 widths.
