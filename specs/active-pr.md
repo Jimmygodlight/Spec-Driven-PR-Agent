@@ -52,7 +52,7 @@ Help students find actual internships on public employer boards and use the exis
 - [x] AC24. Inventory all routes, controls, dependencies and scheduled processes. Reproduce defects with isolated data. Record each control, expected and observed outcome, coverage and retest.
 - [x] AC25. Improve failure recovery, privacy, reliability, performance, keyboard access, responsive layouts and the clarity of saved or temporary state. Protect existing data and preserve the brand.
 - [x] AC26. Run a technical pass, rendered control and accessibility pass, then repeat from clean sources and data. Record comparable load and interaction measurements. Add repeatable pre-release checks and read-only CI.
-- [ ] AC27. Document security, changelog, limitations, rollback and audit evidence. Deploy only a verified build to the previously approved GitHub Pages site, preserve the feed and verify production.
+- [x] AC27. Document security, changelog, limitations, rollback and audit evidence. Deploy only a verified build to the previously approved GitHub Pages site, preserve the feed and verify production.
 
 ## Target Files
 
@@ -235,3 +235,4 @@ Source `1087668` stores v1 roles and evidence. The public list already supplies 
 - AC26 rendered pass. Chromium ran all 168 actions. A dropped connection served the cached page, then reconnection fetched the current fixture. Tested 5,000 entries, 417 pages, exact expiry, outdated feeds, quota failures, two tabs and a real 15-second held request. Axe ran 16 scans. Phone and tablet sizes are browser emulations. See the report for controlled faults and manual limitations.
 
 - AC26 clean pass. A timing race in the reload test was fixed by waiting for both loading and completion. Three dedicated reruns passed. A second fresh clone and install from the lockfile passed `npm run verify` with all 225 tests, 168 browser actions, 16 accessibility scans, layout checks and performance probes. All three release files were byte-identical across builds. A separate controlled Sydney midnight check verified the calendar transition in both tracker and planner.
+- AC27. [CI](https://github.com/Jimmygodlight/Spec-Driven-PR-Agent/actions/runs/52074449495) and [Pages](https://github.com/Jimmygodlight/Spec-Driven-PR-Agent/actions/runs/52074722525) succeeded. Public HTML, worker, feed, manifest and icons matched the release. Live desktop and phone-sized Chromium repeated navigation, save, Keep, export, offline and reconnect checks. The existing Monday task was pinned to `e70d35b` after all 74 Node checks passed without dependencies in a fresh GitHub clone. The next unattended run and physical installation remain unverified. See the [release record](../docs/release-audit.md#github-release-record).

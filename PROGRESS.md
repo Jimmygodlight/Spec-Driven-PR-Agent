@@ -141,6 +141,8 @@ We reproduced a bug where choosing **Remove → Keep** saved the draft. Choosing
 
 The [release audit](docs/release-audit.md) links to the [per-control results](docs/controls.md). The automated checks now exercise browser journeys, failures, responsive layouts, accessibility and packaging. The collector rejects incomplete pagination and impossible dates, caps response sizes and ignores hidden markup in excerpts.
 
+[0.2.0 source](https://github.com/Jimmygodlight/Spec-Driven-PR-Agent/commit/e70d35bcfdecf2cc407980ed8810589fd3db62b7) passed 225 automated tests and 168 browser actions in a clean checkout. [GitHub Actions](https://github.com/Jimmygodlight/Spec-Driven-PR-Agent/actions/runs/52074449495) repeated the release checks. After [deployment](https://github.com/Jimmygodlight/Spec-Driven-PR-Agent/actions/runs/52074722525), the nine public resources matched the tested files. Desktop and phone-sized Chromium sessions verified saving, cancelling, backup, offline access and reconnection. The existing Monday collector now uses the reviewed code. No posting or date changed during this release.
+
 ## What to check next
 
 - Check the first unattended refresh against the public snapshot and record missing sources.
