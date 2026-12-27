@@ -129,7 +129,9 @@ We used [Internship.sg’s skill rankings](https://internship.sg/in-demand-inter
 
 **My skills** scans pasted text locally and keeps only confirmed skill names. **Quick review** lets you skip, go back or open a draft before saving. A swipe never applies for a job. [My roles](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#internships) now shows stages, notes, closing dates and an eligibility review queue. Marking a role Applied removes it from the project plan and keeps the posting and evidence available.
 
-We tested desktop and phone layouts down to 320 pixels. The browser sent no requests during matching and review. Offline, we reopened an application, searched its notes and recovered the stage history. A list saved with the previous version still opened with its evidence intact.
+We tested desktop and phone layouts down to 320 pixels. The browser sent no requests during matching and review. We checked the stage history, then reopened the application offline and searched its notes. A list saved with the previous version still opened with its evidence intact.
+
+All 207 automated checks passed. [GitHub Pages deployment 52070896882](https://github.com/Jimmygodlight/Spec-Driven-PR-Agent/actions/runs/52070896882) published [the app](https://github.com/Jimmygodlight/Spec-Driven-PR-Agent/commit/4d18f71f7c540c120cbdc991b04e379941da3f4e) from [source 56bce5e](https://github.com/Jimmygodlight/Spec-Driven-PR-Agent/commit/56bce5e4369d734a837e15bd5d1ac0a71336d582). We repeated the search, review, tracking, offline and upgrade checks against the live site in Chromium at desktop and two emulated phone widths. The weekly feed was unchanged.
 
 ## What to check next
 
