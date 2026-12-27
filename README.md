@@ -47,7 +47,7 @@ To keep your own work, switch to **My search** in [Evidence][evidence]. Link to 
 
 - **Weekly listings.** A scheduled Codex task checks public job boards and compares each new snapshot with the published feed. The publisher checks dates, source coverage and posting links, then verifies that the reviewed file and deployed revision still match. Employers can close roles early. Check availability and eligibility on the original posting.
 - **Project recommendations.** The [ranking rules][ranking] count each confirmed skill once per eligible saved role, skip skills with existing evidence and favour shorter projects when counts tie. The planner covers **SQL, Python, Excel and React**.
-- **Privacy.** Résumé matching runs in your browser. Pasted text is discarded after scanning. Saved roles, searches and notes stay in this browser profile. New-match alerts appear on the site. Use **My roles → My search → Backup** before changing devices or clearing site data. Local records and downloaded backups are unencrypted.
+- **[Privacy policy](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#privacy).** GitHub Pages logs IP addresses for security. Overlap matches skills in your browser and clears pasted résumé text after scanning. Saved searches, applications and notes stay in this browser profile. Local records and downloaded backups are unencrypted. Open **My roles → My search** to back up or clear your data.
 
 ## For developers
 
