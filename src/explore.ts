@@ -58,6 +58,11 @@ export function jobField(job: Opening): string {
   return fields.find(([, pattern]) => pattern.test(title))?.[0] ?? "Other";
 }
 
+const techFields = new Set(["Software engineering", "Data & AI", "Cybersecurity", "IT & cloud"]);
+export function isTechRole(job: Opening) {
+  return techFields.has(jobField(job));
+}
+
 export function breakdown(jobs: Opening[], kind: "field" | "company" | "skill") {
   const counts = new Map<string, number>();
   for (const job of jobs) {

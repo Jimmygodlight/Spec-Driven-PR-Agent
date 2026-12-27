@@ -143,6 +143,12 @@ The [release audit](docs/release-audit.md) links to the [per-control results](do
 
 [0.2.0 source](https://github.com/Jimmygodlight/Spec-Driven-PR-Agent/commit/e70d35bcfdecf2cc407980ed8810589fd3db62b7) passed 225 automated tests and 168 browser actions in a clean checkout. [GitHub Actions](https://github.com/Jimmygodlight/Spec-Driven-PR-Agent/actions/runs/52074449495) repeated the release checks. After [deployment](https://github.com/Jimmygodlight/Spec-Driven-PR-Agent/actions/runs/52074722525), the nine public resources matched the tested files. Desktop and phone-sized Chromium sessions verified saving, cancelling, backup, offline access and reconnection. The existing Monday collector now uses the reviewed code. No posting or date changed during this release.
 
+## 27 December 2026 · Make the website easier to search
+
+In the same 25 December snapshot, typing “software internship” under Australia used to return zero even though the Internships tab and the keyword “software” found eight. The website now finds those same eight, including six in Greater Sydney. The new Tech roles filter identified 75 of the 106 Australian postings by title. These are search results from one snapshot. Listings can change or close.
+
+Title matches come first in a keyword search by default. When the match is buried in the employer’s posting, a short passage shows the original wording. We also fixed accidental matches like “AI” inside “emails”. A phone visitor can tap the result count to jump straight to the list. Installing the site remains optional.
+
 ## What to check next
 
 - Check the first unattended refresh against the public snapshot and record missing sources.

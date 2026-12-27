@@ -1,4 +1,5 @@
 import {
+  ArrowDown,
   ArrowUpRight,
   Bookmark,
   BookmarkCheck,
@@ -21,26 +22,32 @@ import {
   countryOptions,
   defaults,
   draftFor,
+  excerptMatch,
   matchesCountry,
   openingSkills,
   hideAfter,
   postingId,
+  roleSearch,
   staleAfter,
   visibleOpenings,
 } from "./feed";
 import { trackingFor, type Role } from "./model";
 import { Explore, RoleTag } from "./SearchTools";
-import { byMatch, jobField, matchedSkills } from "./explore";
+import { byMatch, isTechRole, jobField, matchedSkills } from "./explore";
 import { loadListings } from "./offlineFeed";
 import { searchSkills } from "./searchSkills";
 import { metroAreas } from "./locations";
+import { portablePlanner as localFile } from "./InstallApp";
 import "./discover.css";
 
-const localFile =
-  window.location.protocol === "file:" ||
-  (import.meta.env.PROD && !document.querySelector('link[rel="manifest"]'));
 const pageSize = 12;
-const searchDefaults = { ...defaults, company: "", field: "", matchesOnly: false };
+const searchDefaults = {
+  ...defaults,
+  company: "",
+  field: "",
+  matchesOnly: false,
+  techOnly: false,
+};
 type SearchRoute = "world" | "australia";
 export type SearchMemory = Partial<
   Record<SearchRoute, { filters: typeof searchDefaults; page: number }>
@@ -52,7 +59,10 @@ const types = {
   entry: "Entry level",
   oneYear: "1+ year",
 };
-const headerDate = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone: "UTC" });
+const headerDate = new Intl.DateTimeFormat("en-US", {
+  dateStyle: "medium",
+  timeZone: "UTC",
+});
 const cutoff = new Intl.DateTimeFormat("en-US", {
   dateStyle: "medium",
   timeStyle: "short",
@@ -180,12 +190,14 @@ function Illustration() {
 type Actions = { review: (draft: Role) => void; showSaved: () => void };
 function Listing({
   job,
+  query,
   review,
   showSaved,
   saved,
   profile,
-}: Actions & { job: Opening; saved?: Role; profile: string[] }) {
+}: Actions & { job: Opening; query: string; saved?: Role; profile: string[] }) {
   const matches = matchedSkills(job, profile);
+  const snippet = excerptMatch(job, query);
 
   const color = job.company.charCodeAt(0) % 5;
   const metros = metroAreas(job.location);
@@ -235,6 +247,11 @@ function Listing({
             </time>
           )}
         </div>
+        {snippet && (
+          <p className="match-excerpt">
+            {snippet.before}<mark>{snippet.match}</mark>{snippet.after}
+          </p>
+        )}
         <details>
           <summary>
             Posting excerpt <ChevronDown />
@@ -338,23 +355,44 @@ export function Discover({
   saveSkills: (skills: string[]) => string;
 }) {
   const { feed, loading, failed, offline, now, reload } = useListings();
-  const reset = { ...searchDefaults, order: profile.length ? "match" : "latest" };
-  const [filters, setFilters] = useState(() => {
+  const reset = {
+    ...searchDefaults,
+    order: profile.length ? "match" : "auto",
+  };
+  const [input, setFilters] = useState(() => {
     const last = memory.current[route]?.filters;
     if (!last) return { ...reset, country: route === "australia" ? "Australia" : "" };
     if (!profile.length)
-      return { ...last, matchesOnly: false, order: last.order === "match" ? "latest" : last.order };
+      return {
+        ...last,
+        matchesOnly: false,
+        order: last.order === "match" ? "auto" : last.order,
+      };
     return last;
   });
   const [requestedPage, setPage] = useState(() => memory.current[route]?.page ?? 1);
   useEffect(() => {
-    memory.current[route] = { filters, page: requestedPage };
-  }, [filters, requestedPage, memory, route]);
+    memory.current[route] = { filters: input, page: requestedPage };
+  }, [input, requestedPage, memory, route]);
+  const search = roleSearch(input);
+  const hasKeywords = !!search.query.trim();
+  const filters = {
+    ...input,
+    ...search,
+    order: input.order === "auto" ? (hasKeywords ? "title" : "latest") : input.order,
+  };
   const results = useRef<HTMLDivElement>(null);
   const update = (changes: Partial<typeof searchDefaults>) => {
     setFilters((current) => ({ ...current, ...changes }));
     setPage(1);
   };
+  function adjustResults(patch: Partial<typeof defaults>) {
+    // Switching the type or clearing a keyword should remove only that part
+    // of a typed phrase and retain the rest of the search.
+    if ("careerType" in patch || "query" in patch) {
+      update({ query: filters.query, careerType: filters.careerType, ...patch });
+    } else update(patch);
+  }
   const age = feed ? now - Date.parse(feed.checkedAt) : 0;
   const missing = feed && totalBoards - feed.boards.length;
   const all = useMemo(() => (feed ? visibleOpenings(feed, defaults, now) : []), [feed, now]);
@@ -367,7 +405,7 @@ export function Discover({
       })),
     [all],
   );
-  const narrowed = feed && {
+  const scoped = feed && {
     ...feed,
     jobs: feed.jobs.filter(
       (job) =>
@@ -376,11 +414,15 @@ export function Discover({
         (!filters.matchesOnly || !profile.length || matchedSkills(job, profile).length > 0),
     ),
   };
+  const narrowed =
+    filters.techOnly && scoped ? { ...scoped, jobs: scoped.jobs.filter(isTechRole) } : scoped;
   const matching = narrowed ? visibleOpenings(narrowed, { ...filters, careerType: "" }, now) : [];
   const byType = (type: string) =>
     type ? matching.filter((job) => (job.careerType ?? "internship") === type) : matching;
   const filtered = byType(filters.careerType);
   const jobs = filters.order === "match" && profile.length ? byMatch(filtered, profile) : filtered;
+  const otherFields =
+    !jobs.length && filters.techOnly && scoped ? visibleOpenings(scoped, filters, now).length : 0;
   const pages = Math.ceil(jobs.length / pageSize);
   const page = Math.min(requestedPage, Math.max(1, pages));
   const offset = (page - 1) * pageSize;
@@ -394,9 +436,14 @@ export function Discover({
     results.current?.scrollIntoView?.({ block: "start" });
   }
 
+  function jumpToResults() {
+    results.current?.querySelector("h2")?.focus({ preventScroll: true });
+    results.current?.scrollIntoView?.({ block: "start" });
+  }
+
   const saved = new Map(roles.map((r) => [r.id, r]));
   const changed = (Object.keys(filters) as (keyof typeof searchDefaults)[]).some(
-    (key) => filters[key] !== reset[key],
+    (key) => input[key] !== reset[key],
   );
   const clear = (
     <button type="button" className="tlink" onClick={() => update(reset)}>
@@ -411,6 +458,12 @@ export function Discover({
           <div>
             <div className="cadence">
               <CalendarDays /> Updated weekly
+              {feed && age < hideAfter && (
+                <button type="button" className="jump-results" onClick={jumpToResults}>
+                  {jobs.length ? `View ${jobs.length} ${jobs.length === 1 ? "role" : "roles"}` : "See options"}
+                  <ArrowDown />
+                </button>
+              )}
             </div>
             <h1>Discover jobs &amp; internships</h1>
             <p>
@@ -420,16 +473,30 @@ export function Discover({
           <Illustration />
         </div>
         {!localFile && (
-          <search className="search-tools">
+          <search
+            className="search-tools"
+            onKeyDown={(event) => {
+              if (
+                event.key === "Enter" &&
+                !event.nativeEvent.isComposing &&
+                event.target instanceof HTMLInputElement &&
+                results.current
+              ) {
+                event.preventDefault();
+                jumpToResults();
+              }
+            }}
+          >
             <label>
               <Search />
               <input
                 type="search"
+                enterKeyHint="search"
                 aria-label="Search roles"
                 maxLength={240}
                 autoComplete="off"
-                placeholder="Role, company or keyword"
-                value={filters.query}
+                placeholder="Try “software internship”"
+                value={input.query}
                 onChange={(e) => update({ query: e.target.value })}
               />
             </label>
@@ -437,6 +504,7 @@ export function Discover({
               <MapPin />
               <input
                 type="search"
+                enterKeyHint="search"
                 aria-label="City or location"
                 maxLength={160}
                 autoComplete="off"
@@ -480,7 +548,11 @@ export function Discover({
             choose={(key, name) => update({ [key]: name })}
             saveSkills={(skills) => {
               const issue = saveSkills(skills);
-              if (!issue) update({ order: skills.length ? "match" : "latest", matchesOnly: false });
+              if (!issue)
+                update({
+                  order: skills.length ? "match" : "auto",
+                  matchesOnly: false,
+                });
               return issue;
             }}
           />
@@ -495,11 +567,23 @@ export function Discover({
                   type="button"
                   key={country}
                   aria-pressed={filters.country === country}
-                  onClick={() => update({ country: filters.country === country ? "" : country })}
+                  onClick={() =>
+                    update({
+                      country: filters.country === country ? "" : country,
+                    })
+                  }
                 >
                   {country === "United States" ? "U.S." : country} <span>{count}</span>
                 </button>
               ))}
+            <button
+              type="button"
+              aria-pressed={filters.techOnly}
+              title="Software, data, AI, cybersecurity, IT and cloud roles by job title"
+              onClick={() => update({ techOnly: !filters.techOnly })}
+            >
+              {filters.techOnly && <Check />}Tech roles
+            </button>
             <button
               type="button"
               aria-pressed={filters.recent}
@@ -624,7 +708,7 @@ export function Discover({
                   className="type-button"
                   aria-description={count === 1 ? "1 role" : `${count} roles`}
                   aria-pressed={filters.careerType === value}
-                  onClick={() => update({ careerType: value })}
+                  onClick={() => adjustResults({ careerType: value })}
                 >
                   {name} <span aria-hidden="true">{count}</span>
                 </button>
@@ -632,7 +716,7 @@ export function Discover({
             })}
           </fieldset>
           <div className="results-bar" ref={results}>
-            <h2 aria-live="polite">
+            <h2 aria-live="polite" tabIndex={-1}>
               {jobs.length} {jobs.length === 1 ? "role" : "roles"}
             </h2>
             {pages > 1 && (
@@ -654,15 +738,21 @@ export function Discover({
             )}
             <select
               aria-label="Sort results"
-              value={filters.order === "match" && !profile.length ? "latest" : filters.order}
-              onChange={(e) => update({ order: e.target.value })}
+              value={filters.order}
+              onChange={(e) => {
+                const order = e.target.value;
+                update({ order: order === "title" ? "auto" : order });
+              }}
             >
+              {hasKeywords && <option value="title">Title first</option>}
               <option value="latest">Newest first</option>
               {profile.length > 0 && <option value="match">Best match</option>}
               <option value="closing">Closing soon</option>
             </select>
           </div>
           <p className="coverage">
+            {filters.techOnly &&
+              "Tech roles cover software, data, AI, cybersecurity, IT and cloud by job title. "}
             {filters.careerType === "oneYear"
               ? "These roles ask for at least one year of experience. "
               : ""}
@@ -679,6 +769,7 @@ export function Discover({
                     <Listing
                       key={id}
                       job={job}
+                      query={filters.query}
                       saved={saved.get(id)}
                       profile={profile}
                       review={review}
@@ -694,12 +785,21 @@ export function Discover({
               {changed && <p>Try a broader search. We’ll keep your other filters.</p>}
               {changed && (
                 <div className="alternatives">
+                  {otherFields > 0 && (
+                    <button
+                      type="button"
+                      className="btn light"
+                      onClick={() => update({ techOnly: false })}
+                    >
+                      Include other fields · {otherFields} {otherFields === 1 ? "role" : "roles"}
+                    </button>
+                  )}
                   {alternatives(narrowed ?? feed, filters, now).map(({ label, patch, count }) => (
                     <button
                       type="button"
                       className="btn light"
                       key={label}
-                      onClick={() => update(patch)}
+                      onClick={() => adjustResults(patch)}
                     >
                       {label} · {count} {count === 1 ? "role" : "roles"}
                     </button>

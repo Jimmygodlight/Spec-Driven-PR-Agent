@@ -1,15 +1,6 @@
-.app-actions,
-.install-trigger,
 .install-close {
   display: flex;
   align-items: center;
-}
-.app-actions {
-  gap: 13px;
-  flex-shrink: 0;
-}
-.install-trigger,
-.install-close {
   min-width: 40px;
   min-height: 42px;
   color: var(--accent);
@@ -19,12 +10,12 @@
   border-radius: 11px;
   font-size: 14px;
 }
-.install-trigger:hover,
 .install-close:hover {
   background: var(--soft);
 }
 dialog.install-guide {
   width: min(94%, 460px);
+  color: var(--ink);
 }
 .install-guide .hd {
   padding: 24px 20px 14px 26px;
@@ -91,23 +82,6 @@ dialog.install-guide {
   border-top: 1px solid var(--line);
   padding-top: 14px;
   margin-top: 20px;
-}
-@media (max-width: 1050px) {
-  .app-actions {
-    gap: 7px;
-  }
-  .install-suffix {
-    display: none;
-  }
-  .install-trigger {
-    font-size: 13px;
-    padding: 0 5px;
-  }
-}
-@media (max-width: 370px), (min-width: 851px) and (max-width: 955px) {
-  .install-trigger > span {
-    display: none;
-  }
 }
 @media (max-width: 455px) {
   .install-guide .hd {

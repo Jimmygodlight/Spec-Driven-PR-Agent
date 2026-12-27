@@ -22,7 +22,7 @@ async function openLink(page, link, job) {
   return `${job.company} link opened in an isolated tab with no referrer`;
 }
 
-export default async function discover({ page, url, feed, check }) {
+export default async function discover({ page, url, feed, check, requests }) {
   const { jobs } = feed;
   const au = jobs.filter((job) => job.location.endsWith("Australia"));
   const us = jobs.filter((job) => job.location.endsWith("United States"));
@@ -140,6 +140,85 @@ export default async function discover({ page, url, feed, check }) {
       });
     }
     await country.selectOption("Australia");
+    const initialRequests = requests.length;
+    await check(
+      "Search",
+      "Jump to results",
+      "Make the latest filtered results reachable from the mobile header and keyboard",
+      async () => {
+        await page.setViewportSize({ width: 320, height: 680 });
+        await click(`View ${au.length} roles`);
+        assert(await counts.evaluate((el) => el === document.activeElement));
+        await keyword.fill("software internships");
+        await keyword.press("Enter");
+        assert(await counts.evaluate((el) => el === document.activeElement));
+        await selected(au.filter((job) => job.title.startsWith("Software") && !job.careerType));
+        await keyword.clear();
+        await page.setViewportSize(viewport);
+        return "Mobile jump and keyboard search both focused the correct count";
+      },
+    );
+    await check(
+      "Search",
+      "Typed role type",
+      "Use the internship tab for a typed phrase and keep the keyword when switching tabs",
+      async () => {
+        const software = au.filter((job) => job.title.startsWith("Software"));
+        await keyword.fill("software internships");
+        await selected(software.filter((job) => !job.careerType));
+        assert.equal(await roleTab("Internships").getAttribute("aria-pressed"), "true");
+        assert.equal(await keyword.inputValue(), "software internships");
+        assert.equal(await sort.inputValue(), "title");
+        await sort.selectOption("latest");
+        assert.equal(await sort.inputValue(), "latest");
+        await sort.selectOption("title");
+        await roleTab("Graduate").click();
+        assert.equal(await keyword.inputValue(), "software");
+        await selected(software.filter((job) => job.careerType === "graduate"));
+        await roleTab("All roles").click();
+        await selected(software);
+        await keyword.clear();
+        return "Switched from Australian software internships to graduates to all software roles";
+      },
+    );
+    await check(
+      "Search",
+      "Tech roles",
+      "Limit counts, pages and Quick review to technology roles",
+      async () => {
+        const tech = au.filter((job) => !job.title.startsWith("Financial Analyst"));
+        await click("Tech roles");
+        await selected(tech);
+        assert.equal(await roleTab("All roles").locator("span").textContent(), String(tech.length));
+        await click("Page 2");
+        await selected(tech, 2);
+        await click("Quick review");
+        assert.equal(await modal.locator(".review-card a").getAttribute("href"), tech[12].url);
+        await page.keyboard.press("Escape");
+        await modal.waitFor({ state: "detached" });
+        return `Reviewed matching posting 13 of ${tech.length} on the second page`;
+      },
+    );
+    await check(
+      "No results",
+      "Include other fields",
+      "Remove only the tech restriction and recover the advertised matches locally",
+      async () => {
+        const finance = au.filter((job) => job.title.startsWith("Financial Analyst"));
+        await keyword.fill("financial");
+        await selected([]);
+        await click(`Include other fields · ${finance.length} roles`);
+        await selected(finance);
+        assert.equal(await keyword.inputValue(), "financial");
+        assert.equal(await country.inputValue(), "Australia");
+        assert.equal(await button(page, "Tech roles").getAttribute("aria-pressed"), "false");
+        await keyword.clear();
+        await selected(au);
+        assert.equal(await state(), null);
+        assert.equal(requests.length, initialRequests);
+        return `Restored ${finance.length} Australian finance roles without a request or saved data`;
+      },
+    );
     for (const [tab, kind] of [
       ["Internships", undefined],
       ["Graduate", "graduate"],

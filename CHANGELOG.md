@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1 · 27 December 2026
+
+- Made the website the main experience. The logo returns to Discover and optional installation moved to the footer. Press Enter or use the phone’s result count to jump to matches.
+- Searches like “software internships” and “entry level” now use the same categories as the role tabs. Short technical keywords have stronger word boundaries.
+- Added a Tech roles filter, title-first ordering and short excerpts that show why less obvious results matched. The existing snapshot, weekly collector and personal data format are unchanged.
+
 ## 0.2.0 · 27 December 2026
 
 - Fixed a form bug that could save unconfirmed role and evidence edits when choosing Keep. Navigating away now dismisses the previous page’s confirmation. Keyboard focus follows the action after filtering, cancelling or returning.

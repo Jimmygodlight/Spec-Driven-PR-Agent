@@ -54,6 +54,12 @@ Help students find actual internships on public employer boards and use the exis
 - [x] AC26. Run a technical pass, rendered control and accessibility pass, then repeat from clean sources and data. Record comparable load and interaction measurements. Add repeatable pre-release checks and read-only CI.
 - [x] AC27. Document security, changelog, limitations, rollback and audit evidence. Deploy only a verified build to the previously approved GitHub Pages site, preserve the feed and verify production.
 
+### Website-first job search
+
+- [x] AC28. Help students search from a regular browser. Move optional installation to the footer, retain the direct installation guide and offline support, and make the website logo return to job discovery. Preserve the offline planner home. Keep the existing design and navigation accessible on small screens.
+- [x] AC29. Make common typed role types agree with the role tabs. Retain other terms, show the selected type, let a student change it without retyping and preserve a useful path back from zero results. Match short technology terms as real words. Prioritise title matches by default for keyword searches, respect explicit sort choices, and let students jump straight to results on a phone or with Enter. Show a short quote when a match comes from the posting text rather than the visible title or tags. Keep searches local.
+- [x] AC30. Offer an optional IT and tech filter using the existing title estimates, keep other fields accessible, and keep visible counts, paging and review consistent. Test real Australian examples against the unchanged public snapshot. Verify the website, update documentation and publish to the existing source and Pages branches. No changes to the weekly task, job data, hosting or storage schema.
+
 ## Target Files
 
 The architect maintains the three current specs plus `specs/planner.md`. Original workflow files and skills stay unchanged.
@@ -145,9 +151,11 @@ Additional release targets: `package-lock.json`, `SECURITY.md`, `CHANGELOG.md`, 
 
 ## Out of Scope
 
-Accounts, paid API calls, credentials in the app, scraping private content, emailing employers, automatic applications, remote storage of personal data, generating fake jobs or writing to the workflow branch. No claim of complete coverage or second-by-second status.
+Accounts, paid API calls, credentials in the app, scraping private content, emailing employers, automatic applications, remote storage of personal data, generating fake jobs or modifying workflow code. The sole visitor-facing documentation change on the default branch is updating the existing `README.md` preview and search instructions. No claim of complete coverage or second-by-second status.
 
 ## Findings
+
+- AC28–30. The site already works in a browser. Install app occupies a prominent header slot and the logo goes to Plan. The Australian feed returns zero for “software internship” but eight using the equivalent type tab, and short terms such as AI match inside ordinary words.
 
 - The clean branch at `16db2a2` contains the local planner. The public site at `83b7899` is an HTML snapshot with connect-src disabled. Only allow same-origin retrieval for the static feed. The original workflow branch at `364f191` is still the default.
 - The current planner processes four skills and stores a strict v1 schema. Use a job-specific source identifier and preserve it through edits. Public board APIs support stable posting IDs. Individual postings can close before the next weekly update.
@@ -236,3 +244,8 @@ Source `1087668` stores v1 roles and evidence. The public list already supplies 
 
 - AC26 clean pass. A timing race in the reload test was fixed by waiting for both loading and completion. Three dedicated reruns passed. A second fresh clone and install from the lockfile passed `npm run verify` with all 225 tests, 168 browser actions, 16 accessibility scans, layout checks and performance probes. All three release files were byte-identical across builds. A separate controlled Sydney midnight check verified the calendar transition in both tracker and planner.
 - AC27. [CI](https://github.com/Jimmygodlight/Spec-Driven-PR-Agent/actions/runs/52074449495) and [Pages](https://github.com/Jimmygodlight/Spec-Driven-PR-Agent/actions/runs/52074722525) succeeded. Public HTML, worker, feed, manifest and icons matched the release. Live desktop and phone-sized Chromium repeated navigation, save, Keep, export, offline and reconnect checks. The existing Monday task was pinned to `e70d35b` after all 74 Node checks passed without dependencies in a fresh GitHub clone. The next unattended run and physical installation remain unverified. See the [release record](../docs/release-audit.md#github-release-record).
+
+### Website search 0.2.1 · 27 December 2026
+
+- AC28–30. Lint, types, 113 domain tests, 74 Node tests, 44 component tests, build and release checks passed. The Chromium run checked 172 browser actions, 16 accessibility scans and five widths. The Discover and platform suites also passed 94 checks on WebKit 27.2. The registry audit reported zero known vulnerabilities.
+- With the original 25 December snapshot on loopback at 320, 390 and 1,440 CSS pixels, “software internship” found the same eight Australian postings as the tab plus “software”. Adding Sydney found six. Tech roles showed 75 of 106 Australian roles. Verified title priority, alternate sorting, highlighted employer text, the mobile jump, page two, Quick review, website home and no additional requests or local writes while filtering. The published dataset and scheduled collector remain separate.

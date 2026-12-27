@@ -189,3 +189,41 @@ it("reviews a filtered search, requires confirmation after swiping, and imports 
   expect(button("Saved")).toBeTruthy();
   expect(request).toHaveBeenCalledTimes(1);
 });
+
+it("keeps a typed role type visible and lets students change it without losing the search", async () => {
+  const { request } = await discover();
+  const query = screen.getByLabelText("Search roles") as HTMLInputElement;
+  const country = screen.getByLabelText("Country") as HTMLSelectElement;
+  fireEvent.change(country, { target: { value: "Australia" } });
+  fireEvent.change(query, { target: { value: "software internship" } });
+  expect(titles()).toEqual([software.title]);
+  expect(button("Internships").getAttribute("aria-pressed")).toBe("true");
+  expect(query.value).toBe("software internship");
+  fireEvent.click(button("Graduate"));
+  expect(query.value).toBe("software");
+  expect(screen.queryAllByRole("article")).toHaveLength(0);
+  fireEvent.click(button("All role types · 1 role"));
+  expect(titles()).toEqual([software.title]);
+  expect(country.value).toBe("Australia");
+  fireEvent.change(query, { target: { value: "finance internship" } });
+  fireEvent.click(button("All countries · 1 role"));
+  expect(titles()).toEqual([finance.title]);
+  expect(query.value).toBe("finance internship");
+  expect(request).toHaveBeenCalledTimes(1);
+  expect(localStorage.getItem(key)).toBeNull();
+});
+
+it("narrows to tech titles and restores all roles without losing other filters", async () => {
+  await discover();
+  const tech = button("Tech roles");
+  fireEvent.click(tech);
+  expect(titles()).toEqual([data.title, software.title]);
+  expect(tech.getAttribute("aria-pressed")).toBe("true");
+  fireEvent.change(screen.getByLabelText("Search roles"), {
+    target: { value: "finance" },
+  });
+  expect(screen.queryAllByRole("article")).toHaveLength(0);
+  fireEvent.click(button("Include other fields · 1 role"));
+  expect(titles()).toEqual([finance.title]);
+  expect(tech.getAttribute("aria-pressed")).toBe("false");
+});

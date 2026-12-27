@@ -119,43 +119,133 @@ export function countryOptions(jobs: Opening[], selected: string): string[] {
   );
 }
 
+// Keep the raw input editable. Interpret a single explicit career stage as
+// the corresponding tab so missing words in an excerpt cannot hide a role.
+export function roleSearch({ query, careerType }: Pick<Filters, "query" | "careerType">) {
+  const stages = new Set<string>();
+  const keywords = query.replace(
+    /(?<!\S)(?:entry[\s-]+level|(?:new\s+)?grad(?:uate)?s?|intern(?:ship)?s?)(?=\s|$)/gi,
+    (phrase) => {
+      stages.add(
+        /^entry/i.test(phrase) ? "entry" : /^intern/i.test(phrase) ? "internship" : "graduate",
+      );
+      return " ";
+    },
+  );
+  if (stages.size !== 1) return { query, careerType };
+  return {
+    careerType: [...stages][0],
+    query: keywords
+      .replace(/(?<!\S)(?:jobs?|roles?|in)(?=\s|$)/gi, " ")
+      .trim()
+      .replace(/\s+/g, " "),
+  };
+}
+
+// Fixed patterns only. A keyword such as AI must not match "emails", or Git
+// match "digital". Keep partial matches for ordinary words and company names.
+const technicalTerms = new Map([
+  ["ai", /\b(?:ai|artificial intelligence)\b/],
+  ["ml", /\b(?:ml|machine[ -]learning)\b/],
+  ["cybersecurity", /\b(?:cyber[ -]?security|information security|infosec)\b/],
+  ...["sql", "git", "java", "ui", "ux", "qa", "bi", "aws", "hr", "sre"].map(
+    (name): [string, RegExp] => [name, new RegExp(`\\b${name}\\b`)],
+  ),
+]);
+
+function keywords(query: string) {
+  return query
+    .trim()
+    .toLowerCase()
+    .replace(/\bcyber[ -]+security\b/g, "cybersecurity")
+    .replace(/\bengineering\b/g, "engineer")
+    .split(/\s+/)
+    .filter(Boolean);
+}
+
+function indexText(raw: string) {
+  return { raw, lower: raw.toLowerCase() };
+}
+
+function findTerm({ raw, lower }: ReturnType<typeof indexText>, term: string) {
+  const pattern = technicalTerms.get(term);
+  if (term === "it" || pattern) {
+    // The pronoun "it" is common in posting prose.
+    const match = pattern
+      ? pattern.exec(lower)
+      : /\bIT\b/.exec(raw) ??
+        /\b(?:information technology|it (?:support|systems|operations|services|technician))\b/i.exec(raw);
+    return match && { start: match.index, end: match.index + match[0].length };
+  }
+  const start = lower.indexOf(term);
+  return start < 0 ? null : { start, end: start + term.length };
+}
+
+function listingText(job: Opening) {
+  return [job.company, job.title, job.location, ...metroAreas(job.location), ...openingSkills(job)]
+    .join("\n");
+}
+
 // Openings are immutable for the lifetime of one validated snapshot.
-const searchable = new WeakMap<Opening, string>();
+const searchable = new WeakMap<Opening, ReturnType<typeof indexText>>();
 function searchableText(job: Opening) {
   const cached = searchable.get(job);
-  if (cached !== undefined) return cached;
-  const text = [
-    job.company,
-    job.title,
-    job.location,
-    ...metroAreas(job.location),
-    job.excerpt,
-    ...openingSkills(job),
-  ]
-    .join(" ")
-    .toLowerCase();
-  searchable.set(job, text);
-  return text;
+  if (cached) return cached;
+  const entry = indexText(`${listingText(job)}\n${job.excerpt}`);
+  searchable.set(job, entry);
+  return entry;
+}
+
+// Give the student the employer's wording when the collapsed card would
+// otherwise offer no clue why a keyword matched. Never generate a claim.
+export function excerptMatch(job: Opening, query: string) {
+  const terms = keywords(query);
+  if (!terms.length) return;
+  const card = indexText(listingText(job));
+  const term = terms.find((word) => !findTerm(card, word));
+  if (!term) return;
+  const text = job.excerpt.trim().replace(/\s+/g, " ");
+  const hit = findTerm(indexText(text), term);
+  if (!hit) return;
+  const { start, end } = hit;
+  const left = start > 55 ? text.lastIndexOf(" ", start - 42) : -1;
+  const right = end + 95 < text.length ? text.indexOf(" ", end + 72) : -1;
+  return {
+    before: (left < 0 ? "" : "…") + text.slice(left + 1, start),
+    match: text.slice(start, end),
+    after: right < 0 ? text.slice(end) : `${text.slice(end, right)}…`,
+  };
 }
 
 export function visibleOpenings(feed: Feed, filters: Filters, now: number) {
   if (now - Date.parse(feed.checkedAt) >= hideAfter) return [];
-  const terms = filters.query.toLowerCase().trim().split(/\s+/);
+  const { query, careerType } = roleSearch(filters);
+  const terms = keywords(query);
   const location = filters.location.trim().toLowerCase();
   const result = feed.jobs.filter((job) => {
     if (job.deadline && Date.parse(job.deadline) <= now) return false;
     if (filters.recent && (!job.publishedAt || Date.parse(job.publishedAt) < now - 7 * day))
       return false;
-    if (filters.careerType && (job.careerType ?? "internship") !== filters.careerType) return false;
+    if (careerType && (job.careerType ?? "internship") !== careerType) return false;
     if (filters.remote && !/\bremote\b/i.test(job.location)) return false;
     if (filters.country && !matchesCountry(job.location, filters.country)) return false;
     if (!locationMatches(job.location, location)) return false;
     if (filters.skill && !openingSkills(job).includes(filters.skill)) return false;
-    if (!filters.query.trim()) return true;
-    const haystack = searchableText(job);
-    return terms.every((term) => haystack.includes(term));
+    if (!terms.length) return true;
+    const text = searchableText(job);
+    return terms.every((term) => findTerm(text, term));
   });
 
+  if (filters.order === "title" && terms.length) {
+    const words = [...new Set(terms)];
+    return result
+      .map((job) => {
+        const title = indexText(job.title);
+        return { job, hits: words.filter((term) => findTerm(title, term)).length };
+      })
+      .sort((a, b) => b.hits - a.hits)
+      .map(({ job }) => job);
+  }
   if (filters.order === "closing") {
     const closing = (j: Opening) => (j.deadline ? Date.parse(j.deadline) : Infinity);
     result.sort((a, b) => closing(a) - closing(b));

@@ -29,7 +29,6 @@ export default async function platform({ page, context, url, check, engine, requ
     ["My roles", "internships", "Your roles"],
     ["Evidence", "evidence", "Your evidence"],
     ["Discover", "discover", "Discover jobs & internships"],
-    ["Overlap home", "plan", "What to build next"],
   ]) {
     await check("Navigation", name, `Reach ${title} and reopen the same view.`, async () => {
       await click(name);
@@ -37,13 +36,44 @@ export default async function platform({ page, context, url, check, engine, requ
       assert.equal(page.url(), `${url}#${hash}`);
       await page.reload();
       await heading(title);
-      assert.equal(
-        await page.locator("header nav button[aria-current=page]").innerText(),
-        name === "Overlap home" ? "Plan" : name,
-      );
+      assert.equal(await page.locator("header nav button[aria-current=page]").innerText(), name);
       return `Opened #${hash} with the matching active tab after reload.`;
     });
   }
+  await check(
+    "Navigation",
+    "Overlap home",
+    "Return to Discover and preserve an active Australian search.",
+    async () => {
+      await click("Plan");
+      await click("Overlap home");
+      await roles();
+      assert.equal(page.url(), `${url}#discover`);
+      await page.reload();
+      await roles();
+      assert.equal(
+        await page.locator("header nav button[aria-current=page]").innerText(),
+        "Discover",
+      );
+      await go("#discover/australia");
+      await roles();
+      const query = page.getByLabel("Search roles", { exact: true });
+      await query.fill("team");
+      const picker = page.getByLabel("Go to page");
+      await picker.selectOption("2");
+      await button("Overlap home").focus();
+      await page.evaluate(() => window.scrollTo(0, 500));
+      assert((await page.evaluate(() => scrollY)) > 0);
+      await page.keyboard.press("Enter");
+      assert.equal(await page.evaluate(() => scrollY), 0);
+      assert.equal(page.url(), `${url}#discover/australia`);
+      assert.equal(await query.inputValue(), "team");
+      assert.equal(await page.getByLabel("Country", { exact: true }).inputValue(), "Australia");
+      assert.equal(await picker.inputValue(), "2");
+      await click("Plan");
+      return "The logo reopened Discover and returned to the top without losing search or page.";
+    },
+  );
   await check(
     "Help",
     "How it works",
@@ -64,12 +94,13 @@ export default async function platform({ page, context, url, check, engine, requ
   await check(
     "Install",
     "Install app",
-    "Open instructions and keep the current page.",
+    "Open optional instructions from the website footer and keep the current page.",
     async () => {
-      await click("Install app");
+      assert.equal(await button("Install app", page.locator("header")).count(), 0);
+      await button("Install app", page.locator("footer")).click();
       await heading("Install Overlap");
       assert.equal(page.url(), `${url}#plan`);
-      return "Opened the install guide from Plan.";
+      return "Opened the guide from the Plan footer. No installation action was in the header.";
     },
   );
   for (const [device, word] of [
@@ -96,6 +127,7 @@ export default async function platform({ page, context, url, check, engine, requ
       await page.keyboard.press("Escape");
       await roles();
       assert.equal(page.url(), `${url}#discover`);
+      assert.equal(await page.evaluate(() => document.activeElement.tagName), "MAIN");
       return "Both trigger and #install paths recovered correctly.";
     },
   );
@@ -146,6 +178,19 @@ export default async function platform({ page, context, url, check, engine, requ
   await click("Save role");
   const saved = await stored();
   assert.equal(JSON.parse(saved).roles.length, 1);
+  const viewport = page.viewportSize();
+  await page.setViewportSize({ width: 320, height: 670 });
+  await click("My roles");
+  const footer = page.locator("footer");
+  for (const label of ["Backup", "Clear my data", "Install app", "How it works"]) {
+    const action = button(label, footer);
+    assert.equal(await action.innerText(), label);
+    assert(await action.isVisible());
+  }
+  assert(await footer.evaluate((el) => el.scrollWidth <= el.clientWidth));
+  await page.setViewportSize(viewport);
+  await go("#discover/australia");
+  await roles();
   const other = await context.newPage();
   await other.goto(`${url}#internships`);
   const stage = other.locator(".track-stage select");
@@ -257,7 +302,10 @@ export default async function platform({ page, context, url, check, engine, requ
       assert.equal(await dest.title(), "Destination");
       assert(await dest.evaluate(() => !window.opener));
       await dest.close();
-      return "The portable build opened the intercepted Discover URL without a dead search form.";
+      await click("Overlap home");
+      await heading("What to build next");
+      assert.equal(page.url(), `${url}portable.html#plan`);
+      return "The portable build opened the intercepted Discover URL. Its logo returned to Plan.";
     },
   );
 }

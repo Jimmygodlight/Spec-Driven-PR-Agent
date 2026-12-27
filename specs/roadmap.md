@@ -24,6 +24,7 @@
 | PR 1d | Numbered pages for Discover results | `feat/overlap-first-project` | PR 1c | in-review | [Discover](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#discover/australia) |
 | PR 2 | Skill matching, employer discovery and application tracking | `feat/overlap-first-project` | PR 1d | in-review | [My roles](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#internships) |
 | PR 2b | Launch audit, recovery and browser coverage | `feat/overlap-first-project` | PR 2 | in-review | [Audit](../docs/release-audit.md) |
+| PR 2c | Website-first discovery and accurate student searches | `feat/overlap-first-project` | PR 2b | in-review | [Discover](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#discover) |
 | PR 3 | Put the project brief and checks to work | `feat/practice-lab` | PR 2b | planned | — |
 | PR 4 | Share the right work with each application | `feat/evidence-packets` | PR 3 | planned | — |
 | PR 5 | Rehearse an interview with an AI reviewer | `feat/defend-your-work` | PR 4 | planned | — |

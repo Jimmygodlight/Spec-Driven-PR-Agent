@@ -6,6 +6,7 @@ import {
   defaults,
   matchesCountry,
   draftFor,
+  excerptMatch,
   type Filters,
   hideAfter,
   visibleOpenings,
@@ -256,4 +257,98 @@ it("suggests clearing role type while retaining city, skill, country and posting
   expect(suggestion).toEqual({ label: "All role types", patch: { careerType: "" }, count: 1 });
   expect(visibleOpenings(mixed, { ...filters, ...suggestion?.patch }, now)).toEqual([jobs[0]]);
   expect(alternatives(mixed, filters, now + hideAfter)).toEqual([]);
+});
+
+it("uses the actual career type for common student searches, regardless of the excerpt", () => {
+  const jobs = [
+    job("1", "Alexandria, NSW, Australia", {
+      title: "Software Engineer",
+      excerpt: "Build tools.",
+    }),
+    job("2", "Perth, WA, Australia", {
+      title: "Software Engineer",
+      careerType: "graduate",
+      excerpt: "A past internship helps.",
+    }),
+    job("3", "Sydney, NSW, Australia", {
+      title: "Junior Software Engineer",
+      careerType: "entry",
+    }),
+    job("4", "Sydney, NSW, Australia", {
+      title: "Internal Auditor",
+      careerType: "entry",
+    }),
+    job("5", "Sydney, NSW, Australia", {
+      title: "Researcher",
+      deadline: checkedAt,
+    }),
+  ];
+  const search = (query: string) =>
+    visibleOpenings({ ...feed, jobs }, { ...defaults, query, country: "Australia" }, now).map(
+      (result) => result.id,
+    );
+  expect(search("software internship")).toEqual(["1"]);
+  expect(search("Software engineering INTERNSHIPS in Sydney")).toEqual(["1"]);
+  expect(search("intern")).toEqual(["1"]);
+  expect(search("internal")).toEqual(["4"]);
+  expect(search("software new grad jobs")).toEqual(["2"]);
+  expect(search("graduate software roles")).toEqual(["2"]);
+  expect(search("entry level")).toEqual(["3", "4"]);
+  expect(search("entry-level software")).toEqual(["3"]);
+  expect(search("entry-level software in Perth")).toEqual([]);
+});
+
+it("separates short technical terms from unrelated words and recognises common spellings", () => {
+  const jobs = [
+    job("1", "Sydney", {
+      title: "Digital assistant",
+      excerpt: "Gaining experience with emails. It helps to communicate. Use NoSQL and JavaScript.",
+    }),
+    job("2", "Sydney", {
+      title: "IT support",
+      excerpt: "Work with AI/ML, Java, Git and SQL.",
+    }),
+    job("3", "Sydney", {
+      title: "Information Technology",
+      excerpt: "Artificial intelligence, machine learning, cybersecurity.",
+    }),
+  ];
+  const ids = (query: string) =>
+    visibleOpenings({ ...feed, jobs }, { ...defaults, query }, now).map((j) => j.id);
+  for (const term of ["ai", "ML", "it"]) expect(ids(term)).toEqual(["2", "3"]);
+  for (const term of ["sql", "Git", "java"]) expect(ids(term)).toEqual(["2"]);
+  expect(ids("JavaScript")).toEqual(["1"]);
+  expect(ids("cyber security")).toEqual(["3"]);
+  expect(ids("digital")).toEqual(["1"]);
+  expect(ids(".*")).toEqual([]);
+});
+
+it("shows the exact posting language behind a hidden keyword without implying a requirement", () => {
+  const opening = job("1", "Sydney", {
+    title: "Quantum Researcher",
+    excerpt: "Work in pairs. No software experience required. Training in AI is available.",
+  });
+  expect(excerptMatch(opening, "software")).toEqual({
+    before: "Work in pairs. No ",
+    match: "software",
+    after: " experience required. Training in AI is available.",
+  });
+  expect(excerptMatch(opening, "AI")?.match).toBe("AI");
+  expect(excerptMatch(opening, "quantum")).toBeUndefined();
+  expect(excerptMatch(opening, "Sydney")).toBeUndefined();
+  expect(excerptMatch(opening, " ")).toBeUndefined();
+});
+
+it("puts title hits ahead of excerpt hits while respecting explicit date sorting and ties", () => {
+  const jobs = [
+    job("1", "Sydney", { title: "Data internship", excerpt: "Software experience is useful." }),
+    job("2", "Sydney", { title: "Software developer" }),
+    job("3", "Sydney", { title: "Software engineer" }),
+  ];
+  const orderBy = (order: string) =>
+    visibleOpenings({ ...feed, jobs }, { ...defaults, query: "software internship", order }, now)
+      .map(j => j.id);
+  expect(orderBy("title")).toEqual(["2", "3", "1"]);
+  expect(orderBy("latest")).toEqual(["1", "2", "3"]);
+  expect(jobs[0].id).toBe("1");
 });

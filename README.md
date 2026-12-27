@@ -1,22 +1,20 @@
 # Overlap
 
-[**Install Overlap**](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#install) · [Browse Australian roles](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#discover/australia) · [Worldwide roles](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#discover) · [My roles](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#internships) · [Plan a project](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#plan) · [Progress diary](PROGRESS.md) · [Download the offline planner](https://github.com/Jimmygodlight/Spec-Driven-PR-Agent/blob/feat/overlap-first-project/docs/index.html)
+[**Search jobs in your browser**](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#discover) · [Browse Australian roles](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#discover/australia) · [My roles](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#internships) · [Plan a project](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#plan) · [Progress diary](PROGRESS.md) · [Download the offline planner](https://github.com/Jimmygodlight/Spec-Driven-PR-Agent/blob/feat/overlap-first-project/docs/index.html)
 
-For uni students and graduates chasing their first IT role in Australia or the U.S. Find openings that mention your skills, track applications and choose a project that demonstrates what you can do. No account required.
+For uni students and graduates chasing their first IT role in Australia or the U.S. Find openings that mention your skills, track applications and choose a project that demonstrates what you can do. No account or installation required.
 
-![Australian search with skill matching, employer and field filters, quick review and numbered pages](docs/discover.png)
+[![Search Australian roles by skill, company, field and career stage](docs/discover.png)](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#discover/australia)
 
-[Release audit](docs/release-audit.md) · [Control checklist](docs/controls.md) · [Privacy and recovery](SECURITY.md) · [Changes in 0.2.0](CHANGELOG.md)
+[Release audit](docs/release-audit.md) · [Control checklist](docs/controls.md) · [Privacy and recovery](SECURITY.md) · [Changelog](CHANGELOG.md)
 
-## Get the app
+## Try a search
 
-[Open the installation guide](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#install) in your regular browser. You can also choose **Install app** at the top of Overlap.
+Open [Australia](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#discover/australia) and type **software internship in Sydney**. The Internships tab uses the role type supplied by the feed. Choose **Graduate** to keep the other keywords and change the stage. Press Enter or tap **View roles** on a phone to jump to the results.
 
-- **iPhone or iPad** — In Safari, tap **Share → Add to Home Screen**. Enable **Open as Web App** if offered and tap **Add**.
-- **Android** — In Chrome, open the menu and choose **Add to Home screen → Install**.
-- **Computer** — Choose **Install** in Chrome or Edge, or **File → Add to Dock** in Safari on a Mac.
-
-Open **Discover** in the installed app while online once. On supported devices, Overlap keeps the latest validated job list for offline searches and checks for updates when you reconnect. Online access is required to view employer sites and apply. Installed apps can have separate local storage, so save roles in the copy you plan to use. There is no account sync.
+- **Title first** prioritises matches in job titles during keyword searches. You can also sort by posting date, closing date or your saved skills. A highlighted excerpt explains a match when the word is missing from the visible card.
+- **Tech roles** narrows the list to likely software, data, AI, cybersecurity, IT and cloud positions. This is an estimate based on titles. Turn it off to include adjacent roles with less obvious titles.
+- The **Overlap** logo returns to Discover. On a results page it scrolls back to your search without resetting the page or filters.
 
 ## From a search to an application
 
@@ -51,6 +49,16 @@ A scheduled Codex agent checks public employer boards, reviews the results and p
 - Missing boards are flagged. After eight days the list shows a warning. At fourteen days it hides the old openings. Changes to the public list never delete saved roles.
 
 **Privacy.** Résumé scanning uses local keyword rules. Overlap clears the pasted text after scanning and stores only the skill names you confirm. Search terms stay on the device. Saved postings, application history, notes and evidence stay in this browser. Other people using the same profile and other sites on the same GitHub Pages origin can access that storage. Avoid sensitive information. Clearing site data removes saved work. The fictional example resets on reload. For offline planning, choose **Download raw file** on the HTML page and open the downloaded file in a browser that allows it. The separate HTML download is a planner only. Use the installed app to search cached listings.
+
+## Optional offline access
+
+[Open the installation guide](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#install) in your regular browser. You can also choose **Install app** in the website footer.
+
+- **iPhone or iPad** — In Safari, tap **Share → Add to Home Screen**. Enable **Open as Web App** if offered and tap **Add**.
+- **Android** — In Chrome, open the menu and choose **Add to Home screen → Install**.
+- **Computer** — Choose **Install** in Chrome or Edge, or **File → Add to Dock** in Safari on a Mac.
+
+Open **Discover** in the installed app while online once. On supported devices, Overlap keeps the latest validated job list for offline searches and checks for updates when you reconnect. Online access is required to view employer sites and apply. Installed apps can have separate local storage, so save roles in the copy you plan to use. There is no account sync.
 
 ## Develop locally
 

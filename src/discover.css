@@ -49,6 +49,9 @@
   gap: 7px;
   font-size: 14px;
 }
+.jump-results {
+  display: none;
+}
 .finder-art {
   position: absolute;
   width: 300px;
@@ -297,6 +300,15 @@
 .opening details[open] svg {
   transform: rotate(180deg);
 }
+.match-excerpt {
+  margin: 10px 0 0;
+  font-size: 14px;
+  color: #39594f;
+  line-height: 1.5;
+}
+.position:has(details[open]) .match-excerpt {
+  display: none;
+}
 .opening details p {
   font-size: 14px;
   color: #3d5951;
@@ -450,6 +462,28 @@
   }
   .cadence {
     font-size: 13px;
+  }
+  .finder-top > div {
+    width: 100%;
+  }
+  .jump-results {
+    margin: -5px 0 -5px auto;
+    min-height: 32px;
+    padding: 0 8px;
+    border-radius: 20px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: white;
+    background: #ffffff1a;
+    font-size: 12px;
+  }
+  .jump-results svg {
+    width: 14px;
+    height: 14px;
+  }
+  .jump-results:focus-visible {
+    outline-color: var(--bright);
   }
   .finder-top h1 {
     margin-top: 8px;

@@ -11,7 +11,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { Logo } from "./Artwork";
 import { Dialogs, type Panel } from "./Dialogs";
-import { InstallApp } from "./InstallApp";
+import { InstallApp, portablePlanner } from "./InstallApp";
 import { Backup } from "./Backup";
 import { Discover, type SearchMemory } from "./Discover";
 import { useWorkspace } from "./useWorkspace";
@@ -31,7 +31,7 @@ function currentPage(hasWork: boolean): Route {
   if (window.location.hash === "#discover/australia") return "DiscoverAustralia";
   if (window.location.hash === "#install") return "Discover";
   const requested = pages.find(({ name }) => window.location.hash === `#${name.toLowerCase()}`);
-  return requested?.name ?? (hasWork || window.location.protocol === "file:" ? "Plan" : "Discover");
+  return requested?.name ?? (hasWork || portablePlanner ? "Plan" : "Discover");
 }
 
 export default function App() {
@@ -106,6 +106,12 @@ export default function App() {
     document.documentElement.scrollTop = 0;
   }
 
+  function home() {
+    if (portablePlanner) navigate("Plan");
+    else if (discovering) document.documentElement.scrollTop = 0;
+    else navigate("Discover");
+  }
+
   function update(action: Change): string {
     const result = workspace.change(action);
     if (!result.ok) return result.error;
@@ -137,12 +143,7 @@ export default function App() {
       </button>
       <header>
         <div className="wrap bar">
-          <button
-            type="button"
-            className="brand"
-            aria-label="Overlap home"
-            onClick={() => navigate("Plan")}
-          >
+          <button type="button" className="brand" aria-label="Overlap home" onClick={home}>
             <Logo />
             Overlap
           </button>
@@ -160,13 +161,10 @@ export default function App() {
               </button>
             ))}
           </nav>
-          <div className="app-actions">
-            <InstallApp />
-            <button type="button" className="btn" id="add" onClick={() => open({ type: "role" })}>
-              <Plus />
-              Add role
-            </button>
-          </div>
+          <button type="button" className="btn" id="add" onClick={() => open({ type: "role" })}>
+            <Plus />
+            Add role
+          </button>
         </div>
       </header>
       {warning && (
@@ -250,7 +248,7 @@ export default function App() {
                 ? "Session only. Keep a copy of important work."
                 : "Saved in this browser. Clearing browser data removes your work."}
         </div>
-        <div className="row">
+        <div className="row footer-actions">
           {!discovering && !demo && <Backup workspace={workspace} />}
           {((!discovering && !demo) || (discovering && workspace.personalSkills.length > 0)) && (
             <button type="button" className="tlink danger" onClick={() => open({ type: "clear" })}>
@@ -260,6 +258,7 @@ export default function App() {
           <button type="button" className="tlink" onClick={() => open({ type: "how" })}>
             How it works
           </button>
+          <InstallApp />
         </div>
       </footer>
       <output id="live">{announcement}</output>

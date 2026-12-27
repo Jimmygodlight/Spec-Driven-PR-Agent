@@ -2,6 +2,10 @@ import { Download, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import "./install.css";
 
+export const portablePlanner =
+  location.protocol === "file:" ||
+  (import.meta.env.PROD && !document.querySelector('link[rel="manifest"]'));
+
 type InstallPrompt = Event & {
   prompt(): Promise<void>;
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
@@ -76,11 +80,7 @@ export function InstallApp() {
   const [selected, setSelected] = useState(device);
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
-  const hidden =
-    inApp ||
-    installed ||
-    location.protocol === "file:" ||
-    (import.meta.env.PROD && !document.querySelector('link[rel="manifest"]'));
+  const hidden = inApp || installed || portablePlanner;
 
   useEffect(() => {
     const mode = window.matchMedia?.("(display-mode: standalone)");
@@ -116,10 +116,12 @@ export function InstallApp() {
   }, [open, hidden]);
 
   function close() {
-    if (location.hash === "#install") history.replaceState(history.state, "", "#discover");
+    const directLink = location.hash === "#install";
+    if (directLink) history.replaceState(history.state, "", "#discover");
     dialog.current?.close();
     setOpen(false);
-    trigger.current?.focus({ preventScroll: true });
+    const target = directLink ? document.querySelector<HTMLElement>("main") : trigger.current;
+    target?.focus({ preventScroll: true });
   }
 
   async function install() {
@@ -139,16 +141,11 @@ export function InstallApp() {
       <button
         ref={trigger}
         type="button"
-        className="install-trigger"
-        aria-label="Install app"
+        className="tlink"
         aria-haspopup="dialog"
-        title="Install app"
         onClick={() => setOpen(true)}
       >
-        <Download />
-        <span>
-          Install<span className="install-suffix"> app</span>
-        </span>
+        Install app
       </button>
       {open && (
         <dialog

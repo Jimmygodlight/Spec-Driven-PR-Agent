@@ -551,8 +551,13 @@ footer {
   padding: 24px 0 38px;
   flex-wrap: wrap;
 }
+.footer-actions {
+  flex-wrap: wrap;
+  gap: 8px 18px;
+}
 :where(footer) .row .tlink {
   font-size: 13px;
+  min-height: 36px;
 }
 :where(footer) .row .lucide {
   width: 16px;
@@ -905,7 +910,7 @@ body:has(dialog[open]) {
   .brand svg {
     width: 33px;
   }
-  .app-actions > .btn {
+  .bar > .btn {
     font-size: 13px;
     padding: 10px 13px;
     min-height: 40px;
@@ -1108,6 +1113,11 @@ dialog .hd {
   }
 }
 @media (max-width: 455px) {
+  .footer-actions {
+    display: grid;
+    grid-template-columns: repeat(2, auto);
+    justify-items: start;
+  }
   .navbtn svg {
     display: none;
   }
