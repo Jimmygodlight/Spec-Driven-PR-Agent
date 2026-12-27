@@ -1,7 +1,7 @@
 import type { Feed, Opening } from "./boards";
 import { australia, australianOffice, locationMatches, metroAreas } from "./locations";
 import { findSkills } from "./searchSkills";
-import { mentions, type Role, skills } from "./model";
+import { localDate, mentions, type Role, skills, trackingFor } from "./model";
 
 const day = 86_400_000;
 export const staleAfter = 8 * day;
@@ -34,7 +34,7 @@ export function openingSkills(job: Opening) {
 export function draftFor(job: Opening): Role {
   const text = job.excerpt || job.title;
   const found = mentions(text);
-  return {
+  const role: Role = {
     id: postingId(job),
     company: job.company,
     title: job.title,
@@ -42,6 +42,9 @@ export function draftFor(job: Opening): Role {
     skills: skills.filter((skill) => found[skill] && openingSkills(job).includes(skill)),
     source: { url: job.url, location: job.location },
   };
+  if (job.deadline)
+    role.tracking = { ...trackingFor(role), deadline: localDate(new Date(job.deadline)) };
+  return role;
 }
 
 // Only assign a country for location labels that we recognize. A remote

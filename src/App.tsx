@@ -37,7 +37,8 @@ export default function App() {
   const workspace = useWorkspace();
   const { data, plan, warning, scope, setScope } = workspace;
   const demo = scope === "sample";
-  const [route, setRoute] = useState<Route>(() => currentPage(!demo));
+  const hasWork = !demo && !!(data.roles.length || data.evidence.length);
+  const [route, setRoute] = useState<Route>(() => currentPage(hasWork));
   const page = route === "DiscoverAustralia" ? "Discover" : route;
   const discovering = page === "Discover";
   const [panel, setPanel] = useState<Panel | null>(null);
@@ -54,8 +55,8 @@ export default function App() {
     Internships: [
       "Your roles",
       demo
-        ? "Try the planner with fictional roles."
-        : "Review each posting and confirm the skills that matter.",
+        ? "Try the tracker with fictional roles."
+        : "Track applications, notes and deadlines in one place.",
     ],
     Evidence: ["Your evidence", "Save your work and prepare to explain how you checked it."],
   };
@@ -81,13 +82,13 @@ export default function App() {
   }
   useEffect(() => {
     const followHash = () => {
-      setRoute(currentPage(!demo));
+      setRoute(currentPage(hasWork));
       setAnnouncement("");
       document.documentElement.scrollTop = 0;
     };
     window.addEventListener("hashchange", followHash);
     return () => window.removeEventListener("hashchange", followHash);
-  }, [demo]);
+  }, [hasWork]);
 
   function navigate(next: Page) {
     const hash = `#${next.toLowerCase()}`;
@@ -165,6 +166,8 @@ export default function App() {
           <Discover
             key={route}
             roles={workspace.personalRoles}
+            profile={workspace.personalSkills}
+            saveSkills={(skills) => update({ type: "saveProfile", skills })}
             review={(draft) => open({ type: "role", draft })}
             showSaved={() => {
               setScope("personal");
@@ -203,7 +206,16 @@ export default function App() {
                 </button>
               </div>
             </div>
-            <Contents plan={plan} data={data} open={open} page={page} navigate={navigate} />
+            <Contents
+              key={scope}
+              today={workspace.today}
+              update={update}
+              plan={plan}
+              data={data}
+              open={open}
+              page={page}
+              navigate={navigate}
+            />
           </>
         )}
       </main>
@@ -219,7 +231,7 @@ export default function App() {
                 : "Saved in this browser. Clearing browser data removes your work."}
         </div>
         <div className="row">
-          {!discovering && !demo && (
+          {((!discovering && !demo) || (discovering && workspace.personalSkills.length > 0)) && (
             <button type="button" className="tlink danger" onClick={() => open({ type: "clear" })}>
               Clear my data
             </button>

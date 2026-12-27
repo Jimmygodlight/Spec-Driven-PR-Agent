@@ -196,3 +196,60 @@ it("round-trips optional posting sources alongside manual v1 records and rejects
   expect(savePersonal(loadPersonal(), { ...data, roles: [unsafe] }).status).toBe("invalid");
   expect(loadPersonal().data).toEqual(data);
 });
+
+describe("profile and application records", () => {
+  const tracking = {
+    stage: "Applied" as const,
+    deadline: "2028-02-29",
+    eligibility: "Consider" as const,
+    notes: "Ask about the placement dates.",
+    history: [{ stage: "Applied" as const, date: "2028-02-28" }],
+  };
+  const updated: Workspace = {
+    ...personal,
+    version: 2,
+    profile: ["Python", "Git"],
+    roles: [{ ...role, tracking }],
+  };
+
+  it("keeps the original bytes through a failed upgrade and allows a later retry", () => {
+    const original = JSON.stringify(personal, null, 2);
+    records.set(key, original);
+    const snapshot = loadPersonal();
+    vi.spyOn(localStorage, "setItem").mockImplementationOnce(() => {
+      throw new Error("full");
+    });
+    expect(savePersonal(snapshot, updated).status).toBe("unavailable");
+    expect(records.get(key)).toBe(original);
+    expect(savePersonal(snapshot, updated).status).toBe("ok");
+    expect(loadPersonal().data).toEqual(updated);
+    expect(clearPersonal(snapshot).status).toBe("conflict");
+    expect(clearPersonal(loadPersonal()).status).toBe("ok");
+    expect(records.has(key)).toBe(false);
+  });
+
+  it("rejects malformed tracking, unapproved profile contents and tracking on v1", () => {
+    for (const data of [
+      { ...personal, roles: updated.roles },
+      { ...updated, profile: ["Python", "Python"] },
+      { ...updated, profile: ["Full résumé text"] },
+      { ...updated, profile: "SQL" },
+      ...[
+        { eligibility: "Guess" },
+        { deadline: "2027-02-29" },
+        { notes: 1 },
+        { stage: "Saved" },
+        { history: [{ stage: "Applied", date: "yesterday" }] },
+        { history: [{ stage: "Applied", date: "2028-01-01", extra: true }] },
+      ].map((invalid) => ({
+        ...updated,
+        roles: [{ ...role, tracking: { ...tracking, ...invalid } }],
+      })),
+    ]) {
+      const raw = JSON.stringify(data);
+      records.set(key, raw);
+      expect(loadPersonal()).toMatchObject({ status: "invalid", raw });
+      expect(records.get(key)).toBe(raw);
+    }
+  });
+});

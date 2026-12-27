@@ -1,18 +1,25 @@
 import {
   type Evidence,
-  type Role,
-  type Workspace,
-  type Skill,
-  roleError,
+  isProfile,
+  localDate,
   mentions,
+  type Role,
+  roleError,
+  type Skill,
+  type Tracking,
+  trackingError,
+  trackingFor,
   validUrl,
+  type Workspace,
 } from "./model";
 
-// Keep the posting form's authority narrow. Future tracker fields are owned by
+// Keep the posting form's authority narrow. Tracker fields are owned by
 // their own actions, never replaced with defaults when a posting is edited.
 export type Posting = Pick<Role, "company" | "title" | "text" | "skills">;
 export type Change =
-  | { type: "addRole"; id: string; fields: Posting; source?: Role["source"] }
+  | { type: "addRole"; id: string; fields: Posting; source?: Role["source"]; deadline?: string }
+  | { type: "trackRole"; id: string; fields: Omit<Tracking, "history"> }
+  | { type: "saveProfile"; skills: string[] }
   | { type: "editRole"; id: string; fields: Posting }
   | { type: "removeRole"; id: string }
   | { type: "saveEvidence"; entry: Evidence }
@@ -21,8 +28,40 @@ export type Change =
 export type ChangeResult =
   { ok: true; data: Workspace; message: string } | { ok: false; error: string };
 
+// Upgrade to v2 when a write first needs tracking data. Leave older roles intact.
+function withTracking(data: Workspace, roles: Role[]): Workspace {
+  return { ...data, version: 2, profile: data.profile ?? [], roles };
+}
+
 export function applyChange(data: Workspace, change: Change): ChangeResult {
   switch (change.type) {
+    case "saveProfile": {
+      if (!isProfile(change.skills)) return { ok: false, error: "Choose skills from the list." };
+      return {
+        ok: true,
+        data: { ...data, version: 2, profile: [...change.skills] },
+        message: change.skills.length ? "Skills saved" : "Skills cleared",
+      };
+    }
+    case "trackRole": {
+      const role = data.roles.find((item) => item.id === change.id);
+      if (!role) return { ok: false, error: "This role is no longer in your list." };
+      const error = trackingError(change.fields);
+      if (error) return { ok: false, error };
+      const { stage, deadline, eligibility, notes } = change.fields;
+      const previous = trackingFor(role);
+      const history =
+        stage === previous.stage
+          ? previous.history
+          : [...previous.history, { stage, date: localDate() }];
+      const tracking = { stage, deadline, eligibility, notes: notes.trim(), history };
+      const roles = data.roles.map((item) => (item === role ? { ...item, tracking } : item));
+      return {
+        ok: true,
+        data: withTracking(data, roles),
+        message: stage === previous.stage ? "Application updated" : `Moved to ${stage}`,
+      };
+    }
     case "addRole":
     case "editRole": {
       const { id, fields } = change;
@@ -50,12 +89,21 @@ export function applyChange(data: Workspace, change: Change): ChangeResult {
       if (role.skills.some((skill) => !Object.hasOwn(confirmed, skill))) {
         return { ok: false, error: "Review the skills in this posting again." };
       }
+      if (change.type === "addRole") {
+        role.tracking = {
+          ...trackingFor(role),
+          deadline: change.deadline ?? "",
+          history: [{ stage: "Saved", date: localDate() }],
+        };
+        const error = trackingError(role.tracking);
+        if (error) return { ok: false, error };
+      }
       const roles = creating
         ? [...data.roles, role]
         : data.roles.map((item) => (item.id === id ? role : item));
       return {
         ok: true,
-        data: { ...data, roles },
+        data: creating ? withTracking(data, roles) : { ...data, roles },
         message: creating ? "Role added to My search" : "Role updated",
       };
     }

@@ -1,4 +1,4 @@
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { type Feed, type Opening, parseFeed } from "../src/boards";
 import {
   alternatives,
@@ -10,7 +10,7 @@ import {
   hideAfter,
   visibleOpenings,
 } from "../src/feed";
-import { emptyWorkspace } from "../src/model";
+import { emptyWorkspace, localDate } from "../src/model";
 import { applyChange } from "../src/workspace";
 
 const checkedAt = "2026-12-21T09:00:00.000Z";
@@ -143,19 +143,39 @@ it("rejects a malformed or future posting instead of exposing unverified URLs", 
     expect(() => parseFeed({ ...feed, jobs: [{ ...valid, ...override }] })).toThrow();
   }
 });
-it("distinguishes city variants, prevents a second import and preserves the source when editing", () => {
+it("distinguishes city variants and preserves the source and local deadline on save", ({
+  onTestFinished,
+}) => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  onTestFinished(() => {
+    vi.useRealTimers();
+  });
+  vi.setSystemTime(new Date(2026, 11, 20, 12));
   const [a, b] = feed.jobs.map(draftFor);
   const add = (role: typeof a) => ({
     type: "addRole" as const,
     id: role.id,
     source: role.source,
+    deadline: role.tracking?.deadline,
     fields: role,
   });
   const existing = { ...emptyWorkspace(), roles: [a] };
   expect(applyChange(existing, add(a)).ok).toBe(false);
   const result = applyChange(existing, add(b));
   if (!result.ok) throw new Error(result.error);
-  expect(result.data.roles).toEqual([a, b]);
+  expect(result.data.roles).toEqual([
+    a,
+    {
+      ...b,
+      tracking: {
+        stage: "Saved",
+        deadline: localDate(new Date("2026-12-22T03:00:00.000Z")),
+        eligibility: "Consider",
+        notes: "",
+        history: [{ stage: "Saved", date: "2026-12-20" }],
+      },
+    },
+  ]);
   const edit = applyChange(result.data, {
     type: "editRole",
     id: a.id,

@@ -1,3 +1,5 @@
+import type { profileSkills } from "./model";
+
 // These are discovery filters. The four planner exercises keep their own rules.
 // A match is evidence that a term occurs, never a judgement about eligibility.
 const terms = {
@@ -22,7 +24,7 @@ const terms = {
   "Power BI": "Power ?BI",
   Tableau: "Tableau",
   TypeScript: "TypeScript",
-};
+} satisfies Record<(typeof profileSkills)[number], string>;
 export type SearchSkill = keyof typeof terms;
 export const searchSkills = Object.keys(terms) as SearchSkill[];
 const patterns = searchSkills.map((name) => ({

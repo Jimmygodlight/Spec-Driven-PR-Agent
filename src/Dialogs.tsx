@@ -127,7 +127,11 @@ function RoleForm({
     const error = update({
       ...(role
         ? { type: "editRole" as const }
-        : { type: "addRole" as const, source: draft?.source }),
+        : {
+            type: "addRole" as const,
+            source: draft?.source,
+            deadline: String(form.get("deadline") ?? ""),
+          }),
       id:
         initial?.id ??
         crypto.randomUUID?.() ??
@@ -176,6 +180,22 @@ function RoleForm({
         defaultValue={initial?.title}
         placeholder="Product Analyst Intern"
       />
+      {!role && (
+        <>
+          <label htmlFor="role-deadline">Closing date (optional)</label>
+          <input
+            type="date"
+            id="role-deadline"
+            name="deadline"
+            min="0001-01-01"
+            max="9999-12-31"
+            defaultValue={draft?.tracking?.deadline ?? ""}
+          />
+          {draft?.tracking?.deadline && (
+            <small>Local date from the listing. Check the posting for the exact time.</small>
+          )}
+        </>
+      )}
       <label htmlFor="text">Posting or requirements</label>
       <textarea
         id="text"
@@ -464,8 +484,8 @@ export function Dialogs(props: Props) {
         {panel.type === "clear" && (
           <>
             <p>
-              All personal roles and examples saved by Overlap in this browser will be removed. This
-              cannot be undone.
+              Your saved roles, application history, notes, skills and evidence in this browser will
+              be removed. This cannot be undone.
             </p>
             <div className="dialogactions">
               <button type="button" className="btn light" onClick={close}>
@@ -485,9 +505,18 @@ export function Dialogs(props: Props) {
             </p>
             <ol>
               <li>
+                <b>Find a match.</b> Select skills in Discover or paste résumé text for a local
+                keyword check. Only chosen skills are saved. Match counts show words in the excerpt,
+                not eligibility.
+              </li>
+              <li>
                 <b>Save relevant roles.</b> Browse Discover or paste a public job description.
                 Confirm which mentions of SQL, Python, Excel and React matter. You decide whether
                 you qualify.
+              </li>
+              <li>
+                <b>Track applications.</b> In My roles, update your stage, deadline and notes. Plan
+                uses open Saved roles marked Consider.
               </li>
               <li>
                 <b>Look for shared skills.</b> We count each role once for each confirmed skill. The

@@ -1,19 +1,26 @@
 import {
+  calendarDay,
   emptyWorkspace,
   type Evidence,
+  isProfile,
   mentions,
   type Role,
   roleError,
   roleKey,
   type Skill,
   skills,
+  stages,
+  trackingError,
   validUrl,
   type Workspace,
 } from "./model";
 
 const key = "overlap:v1";
 
-function hasFields(value: unknown, fields: string[]): value is Record<string, unknown> {
+function hasFields<Key extends string>(
+  value: unknown,
+  fields: Key[],
+): value is Record<Key, unknown> {
   return (
     typeof value === "object" &&
     value !== null &&
@@ -27,8 +34,29 @@ function isSkill(value: unknown): value is Skill {
   return skills.some((skill) => skill === value);
 }
 
+function isTracking(value: unknown) {
+  if (
+    !hasFields(value, ["stage", "deadline", "eligibility", "notes", "history"]) ||
+    trackingError(value) ||
+    !Array.isArray(value.history)
+  )
+    return false;
+  return (
+    value.history.every(
+      (event) =>
+        hasFields(event, ["stage", "date"]) &&
+        stages.some((stage) => event.stage === stage) &&
+        calendarDay(event.date),
+    ) && (value.history.at(-1)?.stage ?? "Saved") === value.stage
+  );
+}
+
 function isRole(value: unknown): value is Role {
   const fields = ["id", "company", "title", "text", "skills"];
+  if (typeof value === "object" && value && "tracking" in value) {
+    if (!isTracking(value.tracking)) return false;
+    fields.push("tracking");
+  }
   if (hasFields(value, [...fields, "source"])) {
     const { source } = value;
     if (
@@ -71,11 +99,14 @@ function isEvidence(value: unknown): value is Evidence {
 }
 
 function isWorkspace(value: unknown): value is Workspace {
+  const fields = ["version", "roles", "evidence"];
+  if (hasFields(value, [...fields, "profile"])) {
+    if (value.version !== 2 || !isProfile(value.profile)) return false;
+  } else if (!hasFields(value, fields) || value.version !== 1) return false;
   if (
-    !hasFields(value, ["version", "roles", "evidence"]) ||
-    value.version !== 1 ||
     !Array.isArray(value.roles) ||
     !value.roles.every(isRole) ||
+    (value.version === 1 && value.roles.some((role) => role.tracking)) ||
     !Array.isArray(value.evidence) ||
     !value.evidence.every(isEvidence)
   )

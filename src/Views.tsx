@@ -1,4 +1,5 @@
-import { isJobUrl } from "./boards";
+import { Tracker } from "./Tracker";
+import type { Change } from "./workspace";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -7,7 +8,6 @@ import {
   Clock3,
   Database,
   FolderCheck,
-  Pencil,
   Plus,
 } from "lucide-react";
 import type { ReactNode } from "react";
@@ -195,56 +195,6 @@ function Recommendation({ item, total, open }: { item: Suggestion; total: number
   );
 }
 
-function Internships({ data, open }: SectionProps) {
-  return (
-    <div className="stack">
-      {data.roles.map((role) => (
-        <article key={role.id} className="card listitem">
-          <div className="row spread">
-            <div className="role">
-              <Byline role={role} />
-            </div>
-            <button
-              type="button"
-              className="btn light"
-              onClick={() => open({ type: "role", role })}
-            >
-              <Pencil /> Edit
-            </button>
-          </div>
-          <p>{role.text}</p>
-          {role.source && isJobUrl(role.source.url) && (
-            <a
-              className="posting-link tlink"
-              href={role.source.url}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Original posting <ArrowUpRight />
-            </a>
-          )}
-          <div className="chips">
-            {role.skills.length ? (
-              role.skills.map((skill) => (
-                <button
-                  type="button"
-                  className="chip"
-                  key={skill}
-                  onClick={() => open({ type: "sources", role, skill })}
-                >
-                  {skill} <ArrowUpRight />
-                </button>
-              ))
-            ) : (
-              <small>No confirmed skills</small>
-            )}
-          </div>
-        </article>
-      ))}
-    </div>
-  );
-}
-
 function Examples({ data, open }: SectionProps) {
   const add = (
     <button type="button" className="btn" onClick={() => open({ type: "choose" })}>
@@ -327,7 +277,15 @@ export function Contents({
   open,
   page,
   navigate,
-}: SectionProps & { plan: Plan; page: Page; navigate: (page: Page) => void }) {
+  update,
+  today,
+}: SectionProps & {
+  plan: Plan;
+  page: Page;
+  navigate: (page: Page) => void;
+  update: (action: Change) => string;
+  today: string;
+}) {
   if (page === "Evidence") return <Examples data={data} open={open} />;
   if (!data.roles.length)
     return (
@@ -344,10 +302,33 @@ export function Contents({
         often.
       </Empty>
     );
-  if (page === "Internships") return <Internships data={data} open={open} />;
+  if (page === "Internships")
+    return <Tracker roles={data.roles} open={open} update={update} today={today} />;
+  if (!plan.roles.length)
+    return (
+      <Empty
+        title="No roles to plan for yet"
+        action={
+          <button type="button" className="btn" onClick={() => navigate("Internships")}>
+            Review roles
+          </button>
+        }
+      >
+        Your applications are still in My roles. Your plan uses Saved roles marked Consider whose
+        deadline has not passed.
+      </Empty>
+    );
   const first = plan.recommendations[0];
   return (
     <>
+      {plan.roles.length < data.roles.length && (
+        <p className="note">
+          Your plan uses open Saved roles marked Consider.{" "}
+          <button className="tlink" type="button" onClick={() => navigate("Internships")}>
+            Review all {data.roles.length} roles
+          </button>
+        </p>
+      )}
       {first ? (
         <Recommendation item={first} total={plan.roles.length} open={open} />
       ) : plan.hasMentions ? (

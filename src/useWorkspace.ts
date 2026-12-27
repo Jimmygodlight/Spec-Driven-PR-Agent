@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { localDate } from "./model";
 import { planFor } from "./ranking";
 import { sampleWorkspace } from "./sample";
 import { clearPersonal, loadPersonal, savePersonal, type WriteResult } from "./storage";
@@ -16,17 +17,37 @@ const warnings = {
 // Only this hook selects a destination. The saved snapshot is deliberately
 // separate from the current draft so a failed write cannot advance the baseline.
 export function useWorkspace() {
+  const [today, setToday] = useState(localDate);
+  useEffect(() => {
+    let timer: number;
+    const schedule = () => {
+      window.clearTimeout(timer);
+      const now = new Date();
+      setToday(localDate(now));
+      const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+      timer = window.setTimeout(schedule, midnight.getTime() - now.getTime());
+    };
+    schedule();
+    document.addEventListener("visibilitychange", schedule);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", schedule);
+    };
+  }, []);
+
   const [saved, setSaved] = useState(loadPersonal);
   const [personal, setPersonal] = useState(saved.data);
   const [sample, setSample] = useState(sampleWorkspace);
   const [scope, setScope] = useState<"sample" | "personal">(
-    personal.roles.length || personal.evidence.length ? "personal" : "sample",
+    personal.roles.length || personal.evidence.length || personal.profile?.length
+      ? "personal"
+      : "sample",
   );
   const [status, setStatus] = useState<WriteResult["status"]>(saved.status);
   const data = scope === "sample" ? sample : personal;
 
   function change(action: Change) {
-    const target = action.type === "addRole" ? "personal" : scope;
+    const target = action.type === "addRole" || action.type === "saveProfile" ? "personal" : scope;
     const result = applyChange(target === "sample" ? sample : personal, action);
     if (!result.ok) return result;
 
@@ -59,11 +80,13 @@ export function useWorkspace() {
   return {
     data,
     personalRoles: personal.roles,
+    personalSkills: personal.profile ?? [],
+    today,
     scope,
     setScope,
     change,
     clear,
-    plan: planFor(data),
+    plan: planFor(data, today),
     warning: warnings[status],
     canResetInvalid: status === "invalid",
   };

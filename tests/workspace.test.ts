@@ -105,3 +105,78 @@ it("builds independent example workspaces", () => {
   expect(second.roles).toHaveLength(4);
   expect(second.roles[0].skills).toEqual(["SQL", "Excel"]);
 });
+
+it("adds a profile to v1 without replacing its records and rejects arbitrary text", () => {
+  const old = { ...sampleWorkspace(), evidence: [example] };
+  const skills = ["SQL", "JavaScript", "Power BI"];
+  const data = apply(old, { type: "saveProfile", skills });
+  expect(data).toEqual({ ...old, version: 2, profile: skills });
+  expect(old.version).toBe(1);
+  for (const rejected of [["SQL", "SQL"], ["Email me at my address"], ["private"]]) {
+    expect(applyChange(data, { type: "saveProfile", skills: rejected }).ok).toBe(false);
+  }
+  expect(apply(data, { type: "saveProfile", skills: [] }).profile).toEqual([]);
+});
+
+it("keeps closing dates, private notes and dated transitions through posting edits", () => {
+  const deadline = "2028-02-29";
+  const source = { url: "https://example.org/jobs/1", location: "Sydney" };
+  const start = apply(emptyWorkspace(), { type: "saveProfile", skills: ["Python"] });
+  const added = apply(start, { type: "addRole", id: "1", fields: posting, source, deadline });
+  expect(added.roles[0].tracking).toMatchObject({
+    stage: "Saved",
+    deadline,
+    eligibility: "Consider",
+  });
+  const fields = {
+    stage: "Applied" as const,
+    eligibility: "Unsure" as const,
+    deadline,
+    notes: "Ask recruiter",
+  };
+  const applied = apply(added, { type: "trackRole", id: "1", fields });
+  const note = apply(applied, {
+    type: "trackRole",
+    id: "1",
+    fields: { ...fields, notes: "Follow up" },
+  });
+  const edited = apply(note, {
+    type: "editRole",
+    id: "1",
+    fields: { ...posting, title: "New title" },
+  });
+  expect(edited.profile).toEqual(["Python"]);
+  expect(edited.roles[0]).toMatchObject({
+    source,
+    title: "New title",
+    tracking: {
+      ...fields,
+      notes: "Follow up",
+      history: ["Saved", "Applied"].map((stage) => ({
+        stage,
+        date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+      })),
+    },
+  });
+  expect(added.roles[0].tracking?.history).toHaveLength(1);
+  for (const invalid of [{ deadline: "2028-04-31" }, { notes: "x".repeat(4001) }]) {
+    expect(
+      applyChange(edited, { type: "trackRole", id: "1", fields: { ...fields, ...invalid } }).ok,
+    ).toBe(false);
+  }
+  expect(applyChange(edited, { type: "trackRole", id: "missing", fields }).ok).toBe(false);
+});
+
+it("does not invent a save date for a role that predates the tracker", () => {
+  const old = sampleWorkspace();
+  const id = old.roles[0].id;
+  const fields = {
+    stage: "Saved" as const,
+    eligibility: "Consider" as const,
+    deadline: "",
+    notes: "Shortlist",
+  };
+  const result = apply(old, { type: "trackRole", id, fields });
+  expect(result.roles[0].tracking).toEqual({ ...fields, history: [] });
+  expect(old.roles[0].tracking).toBeUndefined();
+});

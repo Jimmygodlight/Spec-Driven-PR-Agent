@@ -22,7 +22,7 @@
 | PR 1b | Discover and save employer openings with weekly updates | `feat/overlap-first-project` | PR 1 | in-review | [Live](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#discover) |
 | PR 1c | Installable Overlap app with offline access | `feat/overlap-first-project` | PR 1b | in-review | [Install](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#install) |
 | PR 1d | Numbered pages for Discover results | `feat/overlap-first-project` | PR 1c | in-review | [Discover](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#discover/australia) |
-| PR 2 | Add deadlines and a personal application board | `feat/application-board` | PR 1d | planned | — |
+| PR 2 | Skill matching, employer discovery and application tracking | `feat/overlap-first-project` | PR 1d | in-review | [My roles](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#internships) |
 | PR 3 | Put the project brief and checks to work | `feat/practice-lab` | PR 2 | planned | — |
 | PR 4 | Share the right work with each application | `feat/evidence-packets` | PR 3 | planned | — |
 | PR 5 | Rehearse an interview with an AI reviewer | `feat/defend-your-work` | PR 4 | planned | — |
@@ -46,8 +46,9 @@ The Australian release broadens discovery to IT graduate and entry-level roles, 
 
 ### PR 2 — Keep the right roles in view
 
-- **Goal** — Save the source URL and local closing date, check eligibility text, and move a role from Saved to Applied, Interview, Offer or Closed. Preserve application dates and historical stages.
-- **Boundaries** — Migrate v1 through the storage adapter, keep tracked fields separate from editable posting fields, and apply eligibility and deadline filters in planFor. Provide stage filters, date sorting and keyboard alternatives to dragging. Eligibility is user-set to Consider, Unsure or Exclude. Never infer immigration status.
+- **Discovery** — Match a student’s selected skills to the excerpts. Let students browse companies, estimated fields and skill demand within their search, then review one role at a time. Keep the résumé text on device and discard it after detection.
+- **Tracker** — Save the source URL and local closing date. Let students record eligibility, search notes, and move a role from Saved to Applied, Interview, Offer or Closed. Preserve dates and stage history.
+- **Boundaries** — Accept v1 in the storage adapter, upgrade on an intentional write, keep tracked fields separate from editable posting fields, and apply eligibility and deadline filters in `planFor`. Provide stage filters, date sorting and keyboard alternatives to dragging. Eligibility is user-set to Consider, Unsure or Exclude. Never infer immigration status.
 - **Exit** — Only non-expired Saved roles marked Consider affect project ranking. Unknown dates are labeled. Today still counts through local midnight. Unsure roles have a review queue. Closing a role keeps its evidence.
 
 ### PR 3 — Practise using inspectable data

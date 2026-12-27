@@ -1,0 +1,393 @@
+.tracker [data-stage] {
+  --tint: #e4f4ec;
+  --label: #165d46;
+}
+.tracker [data-stage="Applied"] {
+  --tint: #e6effe;
+  --label: #2f5395;
+}
+.tracker [data-stage="Interview"] {
+  --tint: #f0ebff;
+  --label: #6843a5;
+}
+.tracker [data-stage="Offer"] {
+  --tint: #fff2d1;
+  --label: #905418;
+}
+.tracker [data-stage="Closed"] {
+  --tint: #eef0f3;
+  --label: #515d6c;
+}
+.track-filters {
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: none;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+}
+.track-filters button,
+.track-tools button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: white;
+  padding: 16px;
+  font-size: 14px;
+}
+.track-filters svg {
+  color: var(--label);
+}
+.track-filters strong {
+  font-variant-numeric: tabular-nums;
+  margin-left: auto;
+  color: var(--label);
+  background: var(--tint);
+  min-width: 26px;
+  padding: 4px 6px;
+  border-radius: 8px;
+}
+.track-tools {
+  display: flex;
+  align-items: center;
+  margin: 22px 0 16px;
+  gap: 14px;
+}
+.track-tools search {
+  position: relative;
+  margin-right: auto;
+  flex: 0 1 380px;
+}
+.track-tools search :where(svg) {
+  position: absolute;
+  top: 13px;
+  left: 14px;
+  color: var(--sub);
+}
+.track-tools input[type="search"] {
+  padding-left: 42px;
+  border-color: var(--line);
+  font-weight: 450;
+}
+.track-tools button {
+  color: var(--sub);
+  min-height: 42px;
+  border-radius: 11px;
+  padding: 8px 13px;
+  font-size: 13px;
+  gap: 6px;
+  flex: none;
+}
+.track-tools button[aria-pressed="true"],
+.track-skills .track-eligibility {
+  color: #75441a;
+  background: #fff3d9;
+  border-color: #e3bd77;
+}
+.tracker select,
+.track-dialog select {
+  font: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  cursor: pointer;
+  color: var(--forest);
+  border: none;
+  background: transparent;
+  height: 40px;
+}
+.tracked-role {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 158px 136px auto;
+  grid-template-areas:
+    "identity deadline stage edit"
+    "skills links links links";
+  align-items: center;
+  gap: 13px 24px;
+  padding: 24px 26px;
+}
+.tracked-role + .tracked-role {
+  border-top: 1px solid var(--line);
+}
+.track-identity {
+  grid-area: identity;
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  overflow-wrap: anywhere;
+}
+.track-identity .co {
+  width: 46px;
+  height: 46px;
+  font-size: 22px;
+  border-radius: 13px;
+}
+.track-identity b {
+  color: #39594f;
+  font-size: 14px;
+  font-weight: 670;
+}
+.track-identity h2 {
+  margin: 3px 0;
+  font-size: 20px;
+  line-height: 1.25;
+}
+.track-deadline {
+  grid-area: deadline;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--sub);
+  font-size: 13px;
+}
+.track-deadline strong,
+.track-deadline time {
+  display: block;
+}
+.track-deadline[data-urgent="true"] {
+  color: #974d0f;
+}
+.track-stage {
+  grid-area: stage;
+  position: relative;
+}
+.track-stage select {
+  width: 100%;
+  appearance: none;
+  color: var(--label);
+  background: var(--tint);
+  padding: 0 30px 0 14px;
+  border-radius: 10px;
+}
+.track-stage svg {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--label);
+  pointer-events: none;
+}
+.track-filters button:hover,
+.track-tools button:hover {
+  border-color: var(--accent);
+}
+.track-filters button[aria-pressed="true"] {
+  color: white;
+  background: var(--forest);
+  border-color: var(--forest);
+}
+.track-filters [aria-pressed="true"] svg {
+  color: var(--bright);
+}
+.track-filters [aria-pressed="true"] strong {
+  color: var(--deep);
+  background: var(--bright);
+}
+.track-edit {
+  grid-area: edit;
+  min-height: 40px;
+}
+.track-links {
+  grid-area: links;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 4px 22px;
+}
+.track-links .tlink {
+  min-height: 34px;
+  margin: 0;
+  font-size: 13px;
+}
+.track-skills {
+  grid-area: skills;
+  margin-left: 60px;
+}
+.tracked-role .err,
+.track-note {
+  grid-column: 1 / -1;
+}
+.track-note {
+  margin-left: 60px;
+  color: #3f6255;
+  background: #f4f7f2;
+  font-size: 14px;
+  border-radius: 8px;
+  padding: 10px 13px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 128px;
+  overflow: auto;
+}
+.track-inputs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.track-inputs label {
+  margin-top: 0;
+  min-width: 0;
+}
+.track-dialog select,
+.track-inputs input[type="date"],
+.track-dialog textarea {
+  width: 100%;
+  min-width: 0;
+  margin-top: 6px;
+  font-weight: 440;
+  font-size: 16px;
+  color: var(--ink);
+}
+.track-dialog select {
+  height: 45px;
+  border: 1px solid #bfcfc8;
+  border-radius: 10px;
+  padding: 0 10px;
+  background: white;
+}
+.track-history {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.track-dialog .track-history li {
+  display: flex;
+  justify-content: space-between;
+  font-size: 14px;
+  gap: 12px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 7px;
+  color: var(--sub);
+}
+@media (max-width: 1100px) {
+  .track-filters button {
+    gap: 6px;
+    font-size: 13px;
+    padding: 12px 9px;
+  }
+  .tracked-role {
+    gap: 12px 16px;
+    grid-template-columns: minmax(0, 1fr) 144px 126px auto;
+  }
+}
+@media (max-width: 935px) {
+  .track-filters {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .tracked-role {
+    grid-template-columns: minmax(0, 1fr) auto 58px;
+    grid-template-areas:
+      "identity identity edit"
+      "deadline stage stage"
+      "skills skills skills"
+      "links links links";
+  }
+  .track-links {
+    justify-content: flex-start;
+  }
+  .track-stage {
+    width: 136px;
+  }
+  .track-edit {
+    justify-self: end;
+  }
+  .track-skills,
+  .track-note {
+    margin-left: 0;
+  }
+}
+@media (max-width: 710px) {
+  .track-tools {
+    flex-wrap: wrap;
+    margin: 16px 0 12px;
+    gap: 8px;
+    justify-content: space-between;
+  }
+  .track-tools search {
+    flex: 1 0 100%;
+  }
+}
+@media (max-width: 560px) {
+  .track-filters {
+    gap: 6px;
+  }
+  .track-filters button {
+    padding: 9px 8px;
+    gap: 2px;
+    font-size: clamp(11px, 3.2vw, 13px);
+  }
+  .track-filters strong {
+    min-width: 0;
+    padding: 3px 4px;
+    background: none;
+  }
+  .track-filters svg {
+    display: none;
+  }
+  .track-tools input[type="search"] {
+    padding-right: 6px;
+  }
+  .track-tools button {
+    min-height: 40px;
+    padding: 7px 10px;
+  }
+  .tracked-role {
+    padding: 18px 16px;
+    gap: 12px 6px;
+  }
+  .track-identity {
+    gap: 9px;
+  }
+  .track-identity h2 {
+    font-size: 17px;
+  }
+  .track-identity .co {
+    width: 34px;
+    height: 34px;
+    font-size: 15px;
+  }
+  .track-edit {
+    align-self: start;
+    font-size: 13px;
+  }
+  .track-stage {
+    width: 128px;
+  }
+  .track-stage select {
+    font-size: 14px;
+    padding-left: 10px;
+  }
+  .track-links {
+    gap: 0 10px;
+    justify-content: space-between;
+  }
+  .track-deadline {
+    font-size: 12px;
+    gap: 5px;
+  }
+  .track-links .tlink {
+    font-size: 12px;
+    gap: 4px;
+  }
+  .track-inputs {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+}
+@media (max-width: 370px) {
+  .track-tools search input[type="search"] {
+    font-size: 14px;
+  }
+  .track-tools button {
+    font-size: 12px;
+  }
+  .track-stage {
+    width: 116px;
+  }
+  .track-deadline svg {
+    display: none;
+  }
+}

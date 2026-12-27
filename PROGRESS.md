@@ -121,6 +121,16 @@ We checked that all 106 Australian jobs appeared exactly once across nine pages.
 
 [The published update](https://github.com/Jimmygodlight/Spec-Driven-PR-Agent/actions/runs/52068531497) passed the same navigation checks in Chromium on desktop and in the simulated mobile app. Switching pages used the jobs already on the device.
 
+## 27 December 2026 · Match skills and track applications
+
+A student looking at 106 Australian roles can now answer two questions before opening a posting. Which employers are hiring in my field, and which jobs mention skills I already have?
+
+We used [Internship.sg’s skill rankings](https://internship.sg/in-demand-internship-skills) and [Sprout’s job review](https://www.usesprout.com/mobile) and [application tracker](https://www.usesprout.com/features/application-tracking) as references. Overlap calculates counts from the current filtered list. In the 25 December snapshot, 34 Australian excerpts mentioned Python. Choosing Python, SQL, React and AWS together found 54 distinct postings mentioning at least one of those four skills. These counts describe excerpts. Check full requirements on the posting.
+
+**My skills** scans pasted text locally and keeps only confirmed skill names. **Quick review** lets you skip, go back or open a draft before saving. A swipe never applies for a job. [My roles](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#internships) now shows stages, notes, closing dates and an eligibility review queue. Marking a role Applied removes it from the project plan and keeps the posting and evidence available.
+
+We tested desktop and phone layouts down to 320 pixels. The browser sent no requests during matching and review. Offline, we reopened an application, searched its notes and recovered the stage history. A list saved with the previous version still opened with its evidence intact.
+
 ## What to check next
 
 - Check the first unattended refresh against the public snapshot and record missing sources.

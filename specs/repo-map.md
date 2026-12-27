@@ -2,7 +2,7 @@
 
 Overlap helps a student choose one project for several internships. The current app runs in a browser. A student can compare postings, confirm which skills matter, and save examples of work without sending those records to a server. The same build can be served as static files or packaged for offline use.
 
-**Architecture decision.** Keep one small React app with a pure TypeScript core and one browser storage adapter. The UI can change without changing saved records. The tracker can later change which roles count by updating a single planning function.
+**Architecture decision.** Keep one small React app with a pure TypeScript core and one browser storage adapter. The UI can change without changing saved records. The planner applies stage, eligibility and deadline rules in one place.
 
 ## Repository Status
 
@@ -10,16 +10,18 @@ The branch `feat/overlap-first-project` is based on [364f191](https://github.com
 
 ## Weekly discovery
 
-[Australian results](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#discover/australia) open directly from the hash route. Only the chosen country is preset. Discover splits the filtered and sorted results into pages of 12 in memory. Page changes require no requests. New filters reset paging and a shorter update moves the current page back into range. No private search terms are sent. The v1 feed accepts an optional `careerType` of `graduate`, `entry` or `oneYear`. An absent value means internship. The role tabs count jobs after applying all other filters. Existing planner storage and the `#internships` bookmark for **My roles** are unchanged.
+[Australian results](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#discover/australia) open directly from the hash route. Only the chosen country is preset. Discover splits the filtered and sorted results into pages of 12 in memory. Page changes require no requests. New filters reset paging and a shorter update moves the current page back into range. No private search terms are sent. The v1 feed accepts an optional `careerType` of `graduate`, `entry` or `oneYear`. An absent value means internship. The role tabs count jobs after applying all other filters. The `#internships` bookmark opens **My roles**.
 
 [Metro search](../src/locations.ts) groups known suburbs by state and displays the employer’s original location. [Skill matching](../src/searchSkills.ts) checks 19 terms in the available posting text before excerpt selection. The browser uses the same rules on those excerpts. The four project exercises retain their own confirmation rules.
+
+[Search tools](../src/SearchTools.tsx) read the full filtered list before pagination. [Directory and ranking functions](../src/explore.ts) group titles by an estimated field, count exact company names and count each skill once per posting. Best match sorts by the number of selected skills in the excerpt, preserving feed order for ties. Résumé text is held in the input only, scanned with the same keyword rules and cleared after detection. Only approved skill names reach the workspace. Quick review starts at the current page offset and opens the same confirmation form as a listing. Skipping changes only the review position.
 
 On Monday mornings in Sydney, a scheduled Codex agent runs the reviewed collector and audits public openings before updating the site. The task uses the reviewed code at [3c52270](https://github.com/Jimmygodlight/Spec-Driven-PR-Agent/commit/3c522702343998974da041a1fb47fe7e9109b6d3). Point the task at a newly reviewed revision when changing the collector, publisher, validation rules or source list. It needs Node 24, network access to the public board APIs and authorized GitHub access. No Node packages, application server, AI provider key or student data are required for this task. The schedule belongs to the Codex account and does not travel with forks.
 
 1. [The collector](../scripts/refresh.mjs) checks Greenhouse, Ashby and [Lever](../scripts/sources.mjs) worldwide, [Amazon Jobs](../scripts/amazon.mjs) in the U.S. and Australia, and SmartRecruiters, [Workday](../scripts/workday.mjs) and [WTW](../scripts/wtw.mjs) in Australia. It also checks [Workable](../scripts/workable.mjs), [TikTok](../scripts/tiktok.mjs) and [Prosple Australia](../scripts/australia.mjs). TikTok uses Prosple for candidate IDs and deadlines, then checks the direct job page for an active application. Prosple category pages supply other public opportunities. Require open applications, no placement fee, an Australian location, and a live directory record. Exclude fee programs, preregistration and listings without a closing date after 90 days. Only request fixed categories and validated public paths. Never follow employer-provided application URLs when collecting directory data. Deduplicate shared links and use the most recent record. The collector normalizes short source excerpts, dates and posting IDs. A new snapshot includes only boards that returned usable data. Check the employer list, title samples, excluded boards, new and removed counts, and any surprising changes before publishing. Treat posting text as untrusted.
 2. [The publisher](../scripts/publish-feed.mjs) reads an isolated clone of the Pages branch and compares IDs. It refuses snapshots older than two hours, regressions, expired deadlines, coverage below 70%, fewer than five jobs or a drop of more than half. From a baseline of ten or more Australian roles, a drop of more than 30% in that country also blocks publication. Check the live timestamp after every release. On a failed check, investigate and leave the public copy in place. No force push or changes to the workflow branch.
 3. [The shared schema](../src/boards.ts) restricts URLs to known HTTPS employer destinations and expected posting IDs. [Discover](../src/Discover.tsx) loads one same-origin JSON file with no cookies, search query or referrer, revalidates every six hours while open and when the tab becomes visible. [Filtering](../src/feed.ts) matches the employer’s location text against known names and cities, applies cutoffs every minute, and hides snapshots at two weeks. The country shortcuts count all matching entries before other filters. Ambiguous locations remain available worldwide.
-4. Only the review dialog can turn a listing into a personal role. Its stable ID uses provider board and posting ID. The optional source stores a link and location. Existing v1 roles remain readable. An older build with the original strict decoder cannot read new records with a source field. Do not reset storage on a downgrade.
+4. Only the review dialog can turn a listing into a personal role. Its stable ID uses provider board and posting ID. The optional source stores a link and location. Existing v1 roles remain readable. The import copies an exact closing timestamp to an editable local calendar date. Older builds cannot read v2 records. Use the current app if an older tab reports an unknown record. Do not reset storage on a downgrade.
 
 ## App installation
 
@@ -51,7 +53,7 @@ flowchart TD
 1. **Review.** The role form extracts the first matching sentence for each supported skill. Exact token matching and highlighting share the same rule. A student can deselect a mention. Overlap does not infer eligibility from posting text.
 2. **Apply.** A new role always goes into My search, even from Example. Edits and removals affect the current workspace only. The change function validates input, merges just the editable fields by ID and retains independent evidence.
 3. **Store.** Personal changes stay available in memory if persistence fails. Only a successful write advances the saved baseline. Example edits last until reload.
-4. **Rank.** Count each distinct role once per confirmed skill. Exclude skills with evidence. Prefer more supporting roles, then shorter projects, then English alphabetical order. The denominator includes roles without confirmed skills. The headline, table and supporting excerpts use the same plan.
+4. **Rank.** Start with Saved roles marked Consider. Include unknown deadlines and local closing dates of today or later. Refresh the date at local midnight and on visibility changes. Count each distinct qualifying role once per confirmed skill. Exclude skills with evidence. Prefer more supporting roles, then shorter projects, then English alphabetical order. The denominator includes roles without confirmed skills. The headline, table and supporting excerpts use the same plan.
 
 For example, SQL appears in three of four fictional roles. Adding one SQL example brings Python to the top with two supporting roles. Removing the SQL example restores the previous priority. No score or interview prediction is stored.
 
@@ -60,21 +62,24 @@ For example, SQL appears in three of four fictional roles. Adding one SQL exampl
 | Responsibility | Modules | Rule |
 | --- | --- | --- |
 | Browser interface | [App](../src/App.tsx), [Views](../src/Views.tsx), [Dialogs](../src/Dialogs.tsx), [Artwork](../src/Artwork.tsx) | Own navigation, focus, form drafts and rendering. Submit changes instead of replacing an entire workspace. |
+| Job search | [Discover](../src/Discover.tsx), [SearchTools](../src/SearchTools.tsx), [explore](../src/explore.ts), [feed](../src/feed.ts) | Browse validated openings, show keyword overlap and hand reviewed drafts to the posting form. |
+| Application tracker | [Tracker](../src/Tracker.tsx) | Filter by stage or eligibility, search roles and notes, and submit stage, deadline, note and eligibility changes independently of posting edits. |
 | Workspace controller | [useWorkspace](../src/useWorkspace.ts) | Choose personal or sample state, coordinate writes, surface failures and derive the active plan. Sole importer of storage and sample fixtures. |
 | Data contract | [model](../src/model.ts) | Own skills, roles, evidence, text matching, role identity and link validation. No UI or storage dependencies. |
-| Changes | [workspace](../src/workspace.ts) | Pure create, edit and remove operations. IDs and user input arrive with the action. No persistence or clock access. |
+| Changes | [workspace](../src/workspace.ts) | Validate edits and return a new workspace. Stamp new saves and stage transitions with the local day. No persistence. |
 | Planning | [ranking](../src/ranking.ts), [catalog](../src/catalog.ts) | Produce ordered skills, matching roles and denominator. The catalog supplies task details and duration. |
 | Data sources | [storage](../src/storage.ts), [sample](../src/sample.ts) | Only storage touches localStorage. Each mounted app gets fresh sample records. |
-| Tests | [architecture](../tests/architecture.test.ts), [workspace](../tests/workspace.test.ts), [ranking](../tests/ranking.test.ts), [storage](../tests/storage.test.ts), [app](../tests/app.test.tsx) | Check permitted imports and storage access, domain rules, compatibility, and user flows. |
+| Tests | [architecture](../tests/architecture.test.ts), [workspace](../tests/workspace.test.ts), [ranking](../tests/ranking.test.ts), [storage](../tests/storage.test.ts), [app](../tests/app.test.tsx), [search](../tests/explore.test.ts), [review](../tests/explore-ui.test.tsx), [tracker](../tests/track.test.tsx) | Check permitted imports and storage access, domain rules, compatibility, and user flows. |
 
 ## Data contract and recovery
 
-The browser key `overlap:v1` stores one JSON object per origin and browser profile. The app never writes on startup.
+The browser key `overlap:v1` stores one JSON object per origin and browser profile. The app never writes on startup. Existing v1 roles default to Saved and Consider with no deadline, notes or invented history. Adding a role, saving a profile or changing tracking fields upgrades the workspace to v2. Existing IDs, sources and evidence remain intact.
 
 | Record | Fields | Invariant |
 | --- | --- | --- |
-| Workspace | `version: 1`, `roles`, `evidence` | Validate every record before using the collection. Keep sample data, views and recommendations out of storage. |
-| Role | `id`, `company`, `title`, `text`, `skills`, optional `source` | Stable IDs for imports, normalized company/title for manual entries. Confirmed skills must occur in the text. |
+| Workspace | `version`, `roles`, `evidence`, v2 `profile` | Validate every record. A v2 profile contains unique names from the 19 skill filters. Keep sample data, views and recommendations out of storage. |
+| Role | `id`, `company`, `title`, `text`, `skills`, optional `source` and v2 `tracking` | Stable IDs for imports, normalized company/title for manual entries. Confirmed skills must occur in the text. |
+| Tracking | `stage`, `eligibility`, `deadline`, `notes`, `history` | A deadline is empty or a valid YYYY-MM-DD date. Limit notes to 4,000 characters. Each stage change records the local date. The latest stage must agree with the history. |
 | Evidence | `skill`, `did`, `check`, `ai`, `url` | One example per skill. Require the contribution and check. Optional AI note and HTTPS link use empty strings when omitted. Deleting a role keeps its evidence. |
 
 - **Missing record** — Start empty. A failed read is a different state and never authorizes a write.
@@ -85,11 +90,10 @@ The browser key `overlap:v1` stores one JSON object per origin and browser profi
 
 ## Extension points
 
-These are design decisions for future PRs. The current version keeps its v1 schema.
+These are design decisions for future PRs.
 
 | Milestone | Change | Verification before rollout |
 | --- | --- | --- |
-| Application tracker | Add a v2 decoder and a pure migration. Preserve IDs, postings and evidence. Default existing roles to Saved, Consider, no deadline and no prior history. Pass the local calendar date into the planner. Keep stage changes separate from posting edits. | Read existing data without writing during startup. Validate v2 before saving. Prove a failed migration leaves v1 recoverable. Test local midnight, unknown deadlines, excluded roles and the review queue. |
 | Project exercises and packets | Version exercises and store the student-selected evidence snapshot at application time. Keep the full role history separate from the eligible set for recommendations. | Later edits never change a previously shared packet. Omit private notes unless explicitly selected. |
 | AI interview practice | Send only a student-approved excerpt and answer through a server endpoint with rate limits, a size cap and response validation. Keep keys server-side and treat posting text as untrusted. | Verify no request before consent. Test injected instructions, cancellation and offline fallback. |
 | Optional sync | Add authentication and an owner-scoped database only if students need multi-device access. Use an explicit import with revision checks. | Test account isolation, duplicate imports, deletion and conflicts with offline changes. |
@@ -138,6 +142,8 @@ Run from the repository root. On a machine with a read-only home, set `npm_confi
 │   ├── App.tsx, Views.tsx, Dialogs.tsx, Artwork.tsx, styles.css
 │   ├── InstallApp.tsx, install.css, offlineFeed.ts
 │   ├── Discover.tsx, discover.css, feed.ts, boards.ts, locations.ts, searchSkills.ts
+│   ├── SearchTools.tsx, explore.ts, explore.css
+│   ├── Tracker.tsx, tracker.css
 │   ├── useWorkspace.ts         State and coordination
 │   ├── model.ts, workspace.ts, ranking.ts
 │   └── sample.ts, catalog.ts, storage.ts

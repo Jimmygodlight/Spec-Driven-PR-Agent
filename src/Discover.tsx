@@ -11,6 +11,8 @@ import {
   MapPin,
   RefreshCw,
   Search,
+  Sparkles,
+  X,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { employers, type Feed, type Opening } from "./boards";
@@ -21,13 +23,14 @@ import {
   draftFor,
   matchesCountry,
   openingSkills,
-  type Filters,
   hideAfter,
   postingId,
   staleAfter,
   visibleOpenings,
 } from "./feed";
-import type { Role } from "./model";
+import { trackingFor, type Role } from "./model";
+import { Explore, RoleTag } from "./SearchTools";
+import { byMatch, jobField, matchedSkills } from "./explore";
 import { loadListings } from "./offlineFeed";
 import { searchSkills } from "./searchSkills";
 import { metroAreas } from "./locations";
@@ -37,6 +40,7 @@ const localFile =
   window.location.protocol === "file:" ||
   (import.meta.env.PROD && !document.querySelector('link[rel="manifest"]'));
 const pageSize = 12;
+const searchDefaults = { ...defaults, company: "", field: "", matchesOnly: false };
 const types = {
   "": "All roles",
   internship: "Internships",
@@ -44,7 +48,6 @@ const types = {
   entry: "Entry level",
   oneYear: "1+ year",
 };
-const badge = { graduate: "Graduate", entry: "Entry level", oneYear: "1+ year experience" };
 const headerDate = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone: "UTC" });
 const cutoff = new Intl.DateTimeFormat("en-US", {
   dateStyle: "medium",
@@ -171,7 +174,14 @@ function Illustration() {
 }
 
 type Actions = { review: (draft: Role) => void; showSaved: () => void };
-function Listing({ job, review, showSaved, saved }: Actions & { job: Opening; saved: boolean }) {
+function Listing({
+  job,
+  review,
+  showSaved,
+  saved,
+  profile,
+}: Actions & { job: Opening; saved?: Role; profile: string[] }) {
+  const matches = matchedSkills(job, profile);
   const draft = draftFor(job);
   const color = job.company.charCodeAt(0) % 5;
   const metros = metroAreas(job.location);
@@ -183,10 +193,14 @@ function Listing({ job, review, showSaved, saved }: Actions & { job: Opening; sa
       <div className="position">
         <div className="company-line">
           <b>{job.company}</b>
-          <span className={`role-tag ${job.careerType ?? "internship"}`}>
-            {job.careerType ? badge[job.careerType] : "Internship"}
-          </span>
+          <RoleTag job={job} />
           {job.board === "prosple" && <span className="via">via Prosple</span>}
+          {matches.length > 0 && (
+            <span className="match-count">
+              <Sparkles />
+              {matches.length} matching {matches.length === 1 ? "skill" : "skills"}
+            </span>
+          )}
           {job.publishedAt && (
             <time dateTime={job.publishedAt}>
               Posted {headerDate.format(Date.parse(job.publishedAt))}
@@ -207,7 +221,7 @@ function Listing({ job, review, showSaved, saved }: Actions & { job: Opening; sa
             <span className="metro-tag">{metros.map((city) => `Greater ${city}`).join(" · ")}</span>
           )}
           {openingSkills(job).map((s) => (
-            <span key={s} className="chip">
+            <span key={s} className={matches.includes(s) ? "chip skill-hit" : "chip"}>
               {s}
             </span>
           ))}
@@ -236,7 +250,7 @@ function Listing({ job, review, showSaved, saved }: Actions & { job: Opening; sa
           {saved ? (
             <>
               <BookmarkCheck />
-              Saved
+              {trackingFor(saved).stage}
             </>
           ) : (
             <>
@@ -304,16 +318,26 @@ function ResultPages({
   );
 }
 
-export function Discover({ roles, review, showSaved }: Actions & { roles: Role[] }) {
+export function Discover({
+  roles,
+  review,
+  showSaved,
+  profile,
+  saveSkills,
+}: Actions & {
+  roles: Role[];
+  profile: string[];
+  saveSkills: (skills: string[]) => string;
+}) {
   const { feed, loading, failed, offline, now, reload } = useListings();
-  const [filters, setFilters] = useState(() =>
-    window.location.hash === "#discover/australia"
-      ? { ...defaults, country: "Australia" }
-      : defaults,
-  );
+  const [filters, setFilters] = useState(() => ({
+    ...searchDefaults,
+    country: window.location.hash === "#discover/australia" ? "Australia" : "",
+    order: profile.length ? "match" : "latest",
+  }));
   const [requestedPage, setPage] = useState(1);
   const results = useRef<HTMLDivElement>(null);
-  const update = (changes: Partial<Filters>) => {
+  const update = (changes: Partial<typeof searchDefaults>) => {
     setFilters((current) => ({ ...current, ...changes }));
     setPage(1);
   };
@@ -321,10 +345,20 @@ export function Discover({ roles, review, showSaved }: Actions & { roles: Role[]
   const missing = feed && totalBoards - feed.boards.length;
   const all = useMemo(() => (feed ? visibleOpenings(feed, defaults, now) : []), [feed, now]);
   const countries = useMemo(() => countryOptions(all, filters.country), [all, filters.country]);
-  const matching = feed ? visibleOpenings(feed, { ...filters, careerType: "" }, now) : [];
+  const narrowed = feed && {
+    ...feed,
+    jobs: feed.jobs.filter(
+      (job) =>
+        (!filters.company || job.company === filters.company) &&
+        (!filters.field || jobField(job) === filters.field) &&
+        (!filters.matchesOnly || !profile.length || matchedSkills(job, profile).length > 0),
+    ),
+  };
+  const matching = narrowed ? visibleOpenings(narrowed, { ...filters, careerType: "" }, now) : [];
   const byType = (type: string) =>
     type ? matching.filter((job) => (job.careerType ?? "internship") === type) : matching;
-  const jobs = byType(filters.careerType);
+  const filtered = byType(filters.careerType);
+  const jobs = filters.order === "match" && profile.length ? byMatch(filtered, profile) : filtered;
   const pages = Math.ceil(jobs.length / pageSize);
   const page = Math.min(requestedPage, Math.max(1, pages));
   const offset = (page - 1) * pageSize;
@@ -338,12 +372,12 @@ export function Discover({ roles, review, showSaved }: Actions & { roles: Role[]
     results.current?.scrollIntoView?.({ block: "start" });
   }
 
-  const saved = new Set(roles.map((r) => r.id));
-  const changed = (Object.keys(filters) as (keyof Filters)[]).some(
-    (key) => filters[key] !== defaults[key],
+  const saved = new Map(roles.map((r) => [r.id, r]));
+  const changed = (Object.keys(filters) as (keyof typeof searchDefaults)[]).some(
+    (key) => filters[key] !== searchDefaults[key],
   );
   const clear = (
-    <button type="button" className="tlink" onClick={() => update(defaults)}>
+    <button type="button" className="tlink" onClick={() => update(searchDefaults)}>
       Clear filters
     </button>
   );
@@ -408,6 +442,21 @@ export function Discover({ roles, review, showSaved }: Actions & { roles: Role[]
             ))}
           </select>
         </search>
+        {!localFile && (
+          <Explore
+            jobs={jobs}
+            offset={offset}
+            saved={new Set(saved.keys())}
+            profile={profile}
+            review={review}
+            choose={(key, name) => update({ [key]: name })}
+            saveSkills={(skills) => {
+              const issue = saveSkills(skills);
+              if (!issue) update({ order: skills.length ? "match" : "latest", matchesOnly: false });
+              return issue;
+            }}
+          />
+        )}
       </section>
       <div className="feed-tools">
         <div className="quick-filters">
@@ -437,6 +486,30 @@ export function Discover({ roles, review, showSaved }: Actions & { roles: Role[]
           >
             {filters.remote && <Check />}Remote
           </button>
+          {profile.length > 0 && (
+            <button
+              type="button"
+              aria-pressed={filters.matchesOnly}
+              onClick={() => update({ matchesOnly: !filters.matchesOnly })}
+            >
+              <Sparkles /> My matches
+            </button>
+          )}
+          {(["field", "company"] as const).map(
+            (key) =>
+              filters[key] && (
+                <button
+                  type="button"
+                  key={key}
+                  className="remove-filter"
+                  aria-label={`Remove ${filters[key]}`}
+                  onClick={() => update({ [key]: "" })}
+                >
+                  {filters[key]}
+                  <X />
+                </button>
+              ),
+          )}
           {changed && clear}
         </div>
         <div className="freshness">
@@ -547,10 +620,11 @@ export function Discover({ roles, review, showSaved }: Actions & { roles: Role[]
             )}
             <select
               aria-label="Sort results"
-              value={filters.order}
+              value={filters.order === "match" && !profile.length ? "latest" : filters.order}
               onChange={(e) => update({ order: e.target.value })}
             >
               <option value="latest">Newest first</option>
+              {profile.length > 0 && <option value="match">Best match</option>}
               <option value="closing">Closing soon</option>
             </select>
           </div>
@@ -571,7 +645,8 @@ export function Discover({ roles, review, showSaved }: Actions & { roles: Role[]
                     <Listing
                       key={id}
                       job={job}
-                      saved={saved.has(id)}
+                      saved={saved.get(id)}
+                      profile={profile}
                       review={review}
                       showSaved={showSaved}
                     />
@@ -585,7 +660,7 @@ export function Discover({ roles, review, showSaved }: Actions & { roles: Role[]
               {changed && <p>Try a broader search. We’ll keep your other filters.</p>}
               {changed && (
                 <div className="alternatives">
-                  {alternatives(feed, filters, now).map(({ label, patch, count }) => (
+                  {alternatives(narrowed ?? feed, filters, now).map(({ label, patch, count }) => (
                     <button
                       type="button"
                       className="btn light"
@@ -596,7 +671,7 @@ export function Discover({ roles, review, showSaved }: Actions & { roles: Role[]
                     </button>
                   ))}
                   {all.length > 0 && (
-                    <button type="button" className="tlink" onClick={() => update(defaults)}>
+                    <button type="button" className="tlink" onClick={() => update(searchDefaults)}>
                       Show all {all.length} roles
                     </button>
                   )}

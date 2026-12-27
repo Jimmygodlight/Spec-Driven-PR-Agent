@@ -139,3 +139,38 @@ describe("artifact links", () => {
     expect(validUrl(url)).toBe(false);
   });
 });
+
+it("plans only for open Saved roles marked Consider through the local closing day", () => {
+  const legacy = sampleRoles[0];
+  const due = {
+    ...legacy,
+    id: "due",
+    tracking: {
+      stage: "Saved" as const,
+      eligibility: "Consider" as const,
+      deadline: "2028-02-29",
+      notes: "",
+      history: [],
+    },
+  };
+  const roles: Role[] = [
+    legacy,
+    due,
+    ...(["Applied", "Interview", "Offer", "Closed"] as const).map((stage) => ({
+      ...due,
+      id: stage,
+      tracking: { ...due.tracking, stage },
+    })),
+    ...(["Unsure", "Exclude"] as const).map((eligibility) => ({
+      ...due,
+      id: eligibility,
+      tracking: { ...due.tracking, eligibility },
+    })),
+  ];
+  const data = { version: 2 as const, profile: [], roles, evidence: [] };
+  const lastDay = planFor(data, "2028-02-29");
+  expect(lastDay.roles).toEqual([legacy, due]);
+  expect(lastDay.recommendations[0].roles).toEqual([legacy, due]);
+  expect(planFor(data, "2028-03-01").roles).toEqual([legacy]);
+  expect(data.roles).toHaveLength(8);
+});

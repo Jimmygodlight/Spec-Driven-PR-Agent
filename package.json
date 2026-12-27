@@ -13,8 +13,8 @@
     "icons": "node scripts/icons.mjs",
     "lint": "biome lint src tests scripts public/sw.js",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test:unit": "vitest run tests/ranking.test.ts tests/storage.test.ts tests/workspace.test.ts tests/architecture.test.ts tests/feed.test.ts tests/offline-feed.test.ts && node --test tests/*.test.mjs",
-    "test:integration": "vitest run --environment jsdom --testTimeout=15000 tests/app.test.tsx tests/discover.test.tsx tests/app-install.test.tsx",
+    "test:unit": "vitest run tests/ranking.test.ts tests/storage.test.ts tests/workspace.test.ts tests/architecture.test.ts tests/feed.test.ts tests/offline-feed.test.ts tests/explore.test.ts && node --test tests/*.test.mjs",
+    "test:integration": "vitest run --environment jsdom --testTimeout=15000 tests/app.test.tsx tests/discover.test.tsx tests/app-install.test.tsx tests/track.test.tsx tests/explore-ui.test.tsx",
     "test": "npm run test:unit && npm run test:integration"
   },
   "dependencies": {

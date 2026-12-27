@@ -1,10 +1,10 @@
 # Overlap
 
-[**Install Overlap**](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#install) · [Browse Australian roles](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#discover/australia) · [Worldwide internships](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#discover) · [Plan a project](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#plan) · [Progress diary](PROGRESS.md) · [Download the offline planner](https://github.com/Jimmygodlight/Spec-Driven-PR-Agent/blob/feat/overlap-first-project/docs/index.html)
+[**Install Overlap**](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#install) · [Browse Australian roles](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#discover/australia) · [Worldwide roles](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#discover) · [My roles](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#internships) · [Plan a project](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#plan) · [Progress diary](PROGRESS.md) · [Download the offline planner](https://github.com/Jimmygodlight/Spec-Driven-PR-Agent/blob/feat/overlap-first-project/docs/index.html)
 
-For uni students and graduates chasing their first IT role in Australia or the U.S. Search worldwide, save roles and choose a project that demonstrates the skills employers mention. No account required.
+For uni students and graduates chasing their first IT role in Australia or the U.S. Find openings that mention your skills, track applications and choose a project that demonstrates what you can do. No account required.
 
-![Overlap’s Australian job search and role types](docs/discover.png)
+![Australian search with skill matching, employer and field filters, quick review and numbered pages](docs/discover.png)
 
 ## Get the app
 
@@ -16,11 +16,13 @@ For uni students and graduates chasing their first IT role in Australia or the U
 
 Open **Discover** in the installed app while online once. On supported devices, Overlap keeps the latest validated job list for offline searches and checks for updates when you reconnect. Online access is required to view employer sites and apply. Installed apps can have separate local storage, so save roles in the copy you plan to use. There is no account sync.
 
-## From a posting to a project
+## From a search to an application
 
-1. In **Discover**, search by keyword or city. Use the **Worldwide** menu to choose a country. The U.S. and Australia buttons show counts across the full list. **Past 7 days** uses the publication date supplied by the employer.
-2. Check the excerpt and select **View posting** for full terms and the official application. **Save** opens an editable draft. Uncheck irrelevant skill mentions and confirm to add it to **My search**. The original link stays in **My roles** even if the listing leaves the feed.
-3. Open **Plan**. Overlap counts confirmed SQL, Python, Excel and React mentions once per role and suggests a project for the most common skill without an example. Break ties by time required, then alphabetically. You can also add a manual posting and record coursework you already did.
+1. Open [Australian roles](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#discover/australia) or choose a country in **Discover**. Look under **Fields**, **Companies** or **In-demand skills** to see counts for your current search. On a phone, tap **Explore** first. Choose a row to filter the results. Fields are estimated from job titles.
+2. Choose **Match my skills** (**My skills** on mobile). Select skills or paste résumé text and tap **Find skills**. Review the selections and choose **Show matches first**. **Best match** ranks by how many selected skills appear in each excerpt. **My matches** hides roles with no overlap. A mention can be optional or even negated.
+3. Use **Quick review** to read one role at a time, starting on the current page. Tap **Skip** or swipe left to move on. Tap **Save** or swipe right to open an editable draft. Review any closing date and the suggested project skills before choosing **Save role**. **Back** revisits the previous role.
+4. Use **View posting** to confirm eligibility and apply on the linked site. Overlap never sends an application. In [My roles](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#internships), choose **Applied**, **Interview**, **Offer** or **Closed** as things change. **Details & notes** holds your deadline, stage history and follow-up notes. Set eligibility to **Unsure** to add a role to **Needs review**.
+5. Open **Plan** to pick a project for the roles you still want to apply for. Only **Saved** roles marked **Consider** with no deadline or a deadline of today or later count. Overlap counts confirmed SQL, Python, Excel and React mentions once per role and suggests a project for the most common skill without an example. Ties favor shorter projects, then alphabetical order. You can also add a posting manually and record coursework you already did.
 
 ![Example project recommendation and the three postings that support it](docs/preview.png)
 
@@ -39,10 +41,10 @@ Discover shows 12 roles per page. Choose a numbered button beside the listings, 
 A scheduled Codex agent checks public employer boards, reviews the results and publishes a snapshot on GitHub Pages. Sources include Greenhouse, Ashby, Lever, SmartRecruiters, Workday, Workable, Amazon Jobs, TikTok, WTW and Prosple Australia. Cards marked **via Prosple** link to its public job pages. Other cards link to employer postings. The browser filters the published file locally. Reload fetches the latest snapshot. The planner uses fixed, inspectable rules and never predicts hiring outcomes.
 
 - Coverage is limited to [the configured sources](src/boards.ts). A job may count in several countries. Unrecognized locations stay in Worldwide. Remote roles can have geographic restrictions.
-- Each update replaces the previous discovery list. Posted deadlines with exact timestamps are enforced in the browser. Employers can still close jobs early. Always confirm availability, eligibility and dates on the employer’s site.
+- Each update replaces the previous discovery list. Posted deadlines with exact timestamps are enforced in the browser. My roles copies the local calendar date when available. Check the exact closing time on the original posting. Employers can still close jobs early. Always confirm availability, eligibility and dates on the employer’s site.
 - Missing boards are flagged. After eight days the list shows a warning. At fourteen days it hides the old openings. Changes to the public list never delete saved roles.
 
-**Privacy.** Search terms, saved postings and notes stay in this browser. Other people using the same profile and other sites on the same GitHub Pages origin can access that storage. Avoid sensitive information. Clearing site data removes saved work. The fictional example resets on reload. For offline planning, choose **Download raw file** on the HTML page and open the downloaded file in a browser that allows it. The separate HTML download is a planner only. Use the installed app to search cached listings.
+**Privacy.** Résumé scanning uses local keyword rules. Overlap clears the pasted text after scanning and stores only the skill names you confirm. Search terms stay on the device. Saved postings, application history, notes and evidence stay in this browser. Other people using the same profile and other sites on the same GitHub Pages origin can access that storage. Avoid sensitive information. Clearing site data removes saved work. The fictional example resets on reload. For offline planning, choose **Download raw file** on the HTML page and open the downloaded file in a browser that allows it. The separate HTML download is a planner only. Use the installed app to search cached listings.
 
 ## Develop locally
 

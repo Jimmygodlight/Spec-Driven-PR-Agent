@@ -40,6 +40,13 @@ Help students find actual internships on public employer boards and use the exis
 - [x] AC18. Replace “Show more” with numbered pages of 12 roles in Discover. Show the current page, direct page selection and previous and next buttons. Keep them within reach beside the list on wide screens and in a compact row on narrow screens. Hide paging when there is at most one page.
 - [x] AC19. Switch to the start of the chosen page without losing filters, ordering or saved states. Return to page one for filter and sort changes. Clamp the page when listings expire or refresh. Support keyboard use, screen reader labels, offline browsing and the installed phone layout. Verify, publish and record the update without changing the job feed.
 
+### Student job search and application tracker
+
+- [x] AC20. Let students pick skills or detect them from pasted résumé text on device. Save only the selected skills. Show which posting skills match, order by overlap, filter for matches and never imply an eligibility or hiring prediction.
+- [x] AC21. Make employers, fields and in-demand skills browsable from the real filtered jobs. Show counts and let students drill into the matching roles. Offer a focused one-role-at-a-time review with skip, back, verified employer link and reviewed saves. Preserve numbered browsing and offline use.
+- [x] AC22. Turn My roles into a searchable, filterable tracker with Saved, Applied, Interview, Offer and Closed stages, counts, date sorting, deadline labels, notes, stage history and a manual Consider, Unsure or Exclude decision. Import known closing dates on save. Only Saved roles still open and set to Consider drive Plan. Preserve all evidence, links and editable postings.
+- [ ] AC23. Keep existing v1 data and sample isolation. Validate tracker data and selected skills, migrate only on an intentional edit, retain conflict handling and reset controls. Test on desktop and mobile widths including offline. Publish and verify the update without changing the weekly data, sending applications or transmitting private text.
+
 ## Target Files
 
 The architect maintains the three current specs plus `specs/planner.md`. Original workflow files and skills stay unchanged.
@@ -78,6 +85,12 @@ The architect maintains the three current specs plus `specs/planner.md`. Origina
 - `scripts/workday.mjs`
 - `scripts/wtw.mjs`
 - `src/Discover.tsx`
+- `src/SearchTools.tsx`
+- `src/explore.css`
+- `src/explore.ts`
+- `src/Tracker.tsx`
+- `src/tracker.css`
+- `src/ranking.ts`
 - `src/discover.css`
 - `src/App.tsx`
 - `src/Dialogs.tsx`
@@ -94,6 +107,10 @@ The architect maintains the three current specs plus `specs/planner.md`. Origina
 
 ### Test Files
 
+- `tests/ranking.test.ts`
+- `tests/track.test.tsx`
+- `tests/explore-ui.test.tsx`
+- `tests/explore.test.ts`
 - `tests/app-install.test.tsx`
 - `tests/service-worker.test.mjs`
 - `tests/offline-feed.test.ts`
@@ -140,6 +157,10 @@ Source `8b9bd8c` and Pages `399e1e4` ship a self-contained planner and fetch the
 
 The published app at `0cf799a` appends up to 12 more results on each click at the bottom of the list. A student cannot skip ahead or return to an earlier page. The validated feed already includes all matching jobs. Page changes can be local and never need a network request. This update targets `src/Discover.tsx`, `src/discover.css`, `tests/discover.test.tsx`, the portable build, README and progress diary. Publish just the rebuilt HTML and fingerprinted worker to Pages.
 
+### Student job search baseline
+
+Source `1087668` stores v1 roles and evidence. The public list already supplies job IDs, employer, title, deadline and excerpt. Use those for local matching and a tracker. Sprout presents individual jobs and application tracking. Internship.sg offers employer, category and skill discovery. There is no reliable pay field or authenticated application service in this project.
+
 ## Verification
 
 - The first 19 boards had no Australian postings. Adding nine employers and the SmartRecruiters Australia adapter expanded the checked set to 28 boards. A nominally active job with a July closing date was excluded. ISO deadlines are shown in UTC with a date and time.
@@ -184,3 +205,11 @@ The published app at `0cf799a` appends up to 12 more results on each click at th
 - AC18. `npm run lint`, `npm run typecheck`, `npm test` and `npm run build:standalone` passed. The 184 checks include 85 unit, 63 Node and 36 integration tests. Added tests for keyboard paging, distinct slices, one-page results, saved jobs, filters, sorting, a jump past skipped numbers and clamping after a shorter refresh.
 - AC19 local verification. Chromium exercised the production build at 15 widths from 320 to 1637 pixels. Checked the sticky desktop controls and the horizontal row in a simulated standalone mobile app. Across nine pages all 106 Australian links were distinct. Checked the worldwide page selector, last three roles on page 47, ordering, keyboard jumps, filters, saved state, empty search and offline navigation. Switching pages made no additional feed requests. The install guide, offline restart, reconnect and portable planner also passed.
 - AC19 production verification. [GitHub Pages deployment 52068531497](https://github.com/Jimmygodlight/Spec-Driven-PR-Agent/actions/runs/52068531497) published `19592c4` from source `e41c688`. The live root, HTML, worker and unchanged feed matched the tested files. On the public site the desktop and simulated phone checks again visited all nine Australian pages, found 106 unique links and confirmed that jumps, saved state, keyboard controls and offline paging work. Checked the positioning at all 15 widths.
+
+### Student job search and application tracker · 27 December 2026
+
+- AC20. Exercised the production build in Chromium at 1440, 390 and 320 pixels, with New York and Sydney time zones. Selected four skills from a five-skill pasted sample. The input emptied on detection. Storage held only the four selected skill names and no pasted text. No network requests occurred while scanning, sorting, reviewing or saving. The 54 Australian matches ranked by mention count, with the strongest first. Clearing the profile retained the application.
+- AC21. Verified drill-downs to 27 estimated software engineering roles, 24 TikTok roles and 34 Python mentions in the Australian snapshot. Tested button navigation, touch events for skip and save, cancellation, focus return, confirmation and disabled duplicate saves. The earlier pagination check still visited 106 unique Australian listings across nine pages in a desktop and simulated installed mobile browser.
+- AC22. Saved the Early Careers IT & Digital Internships role with its local closing date. Marked it Applied, set eligibility to Unsure, recorded a follow-up and verified exclusion from Plan and the updated stage in Discover. Reopened offline, searched notes and checked eligibility. A prior v1 role opened without a write. Changing its stage upgraded the record and preserved the original excerpt and evidence across reload.
+- AC23 local verification. Tested the installable build under the Pages subpath. Chromium reported no manifest errors. Verified offline load and reopen, reconnection, mobile standalone navigation and the separate single-file planner at 1280 and 390 pixels. The portable planner test selects a role by name because the tracker now shows newest saves first. Mobile testing used browser emulation.
+- Automated verification. `npm run lint`, `npm run typecheck`, `npm run build:standalone` and `npm test` passed with 102 unit, 63 Node and 42 integration checks. The staged paths passed whitespace and secret checks. The release feed matched the previous Pages snapshot byte for byte.

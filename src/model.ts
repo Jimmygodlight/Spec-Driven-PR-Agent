@@ -1,6 +1,47 @@
 export const skills = ["SQL", "Python", "Excel", "React"] as const;
 export type Skill = (typeof skills)[number];
 
+// The collector's pattern table is checked against this list of approved skill names.
+export const profileSkills = [
+  ...skills,
+  "AWS",
+  "Azure",
+  "C++",
+  "C#",
+  "Cybersecurity",
+  "Docker",
+  "Git",
+  "Java",
+  "JavaScript",
+  "Kubernetes",
+  "Linux",
+  "Machine learning",
+  "Power BI",
+  "Tableau",
+  "TypeScript",
+] as const;
+
+export function isProfile(value: unknown): value is string[] {
+  return (
+    Array.isArray(value) &&
+    value.length <= profileSkills.length &&
+    [...value].every((name) => profileSkills.includes(name)) &&
+    new Set(value).size === value.length
+  );
+}
+
+export const stages = ["Saved", "Applied", "Interview", "Offer", "Closed"] as const;
+export type Stage = (typeof stages)[number];
+export const eligibilityOptions = ["Consider", "Unsure", "Exclude"] as const;
+
+export type Tracking = {
+  stage: Stage;
+  deadline: string;
+  eligibility: (typeof eligibilityOptions)[number];
+  notes: string;
+  history: { stage: Stage; date: string }[];
+};
+
 export type Role = {
   id: string;
   company: string;
@@ -8,6 +49,7 @@ export type Role = {
   text: string;
   skills: Skill[];
   source?: { url: string; location: string };
+  tracking?: Tracking;
 };
 
 export type Evidence = {
@@ -18,7 +60,46 @@ export type Evidence = {
   url: string;
 };
 
-export type Workspace = { version: 1; roles: Role[]; evidence: Evidence[] };
+export type Workspace = { roles: Role[]; evidence: Evidence[] } & (
+  | { version: 1; profile?: never }
+  | { version: 2; profile: string[] }
+);
+
+export function trackingFor(role: Role): Tracking {
+  return (
+    role.tracking ?? {
+      stage: "Saved",
+      deadline: "",
+      eligibility: "Consider",
+      notes: "",
+      history: [],
+    }
+  );
+}
+
+// Deadlines are calendar days. Formatting UTC midnight could select a different local day.
+export function localDate(date = new Date()): string {
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${String(date.getFullYear()).padStart(4, "0")}-${month}-${day}`;
+}
+
+export function calendarDay(value: unknown): value is string {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value) || value.startsWith("0000"))
+    return false;
+  const date = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(date.valueOf()) && date.toISOString().slice(0, 10) === value;
+}
+
+export function trackingError(fields: Record<keyof Omit<Tracking, "history">, unknown>) {
+  if (!stages.some((stage) => stage === fields.stage)) return "Choose an application stage.";
+  if (!eligibilityOptions.some((choice) => choice === fields.eligibility))
+    return "Choose an eligibility setting.";
+  if (fields.deadline !== "" && !calendarDay(fields.deadline)) return "Enter a valid closing date.";
+  if (typeof fields.notes !== "string" || fields.notes.length > 4000)
+    return "Use up to 4,000 characters for notes.";
+  return "";
+}
 
 export function emptyWorkspace(): Workspace {
   return { version: 1, roles: [], evidence: [] };
