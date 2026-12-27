@@ -2,7 +2,7 @@
 // shared across an origin, so isolate builds by their full Pages project URL.
 const scope = self.registration.scope;
 const prefix = `overlap-shell:${scope}:`;
-const cacheName = `${prefix}cf51e9f6ff7c581d`;
+const cacheName = `${prefix}8243c1f034a6a1db`;
 const index = new URL("index.html", scope).href;
 const manifest = new URL("app.webmanifest", scope).href;
 const assets = new Set([
