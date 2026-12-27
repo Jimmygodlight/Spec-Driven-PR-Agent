@@ -113,6 +113,12 @@ All 181 automated checks passed. We exercised the browser layout at 14 widths, i
 
 [GitHub Pages published the app](https://github.com/Jimmygodlight/Spec-Driven-PR-Agent/actions/runs/51773023557) from [the installable build](https://github.com/Jimmygodlight/Spec-Driven-PR-Agent/commit/381c0db8664fe4cfd73f50375d6ba06210dc03c2). We repeated the offline and reconnect checks at the public address. All seven app files matched the tested build. The weekly feed stayed unchanged at 555 roles worldwide, including 106 in Australia and 347 in the U.S.
 
+## 27 December 2026 · Jump between pages of jobs
+
+Students can now jump to a page in [Australian results](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#discover/australia) without scrolling through every earlier listing. The numbered buttons stay on the right as you scroll on desktop and above the listings on a phone. The **Page** menu beside the role count reaches any page, including the last of 47 worldwide.
+
+We checked that all 106 Australian jobs appeared exactly once across nine pages. Switching pages kept the chosen filters, sort order and saved jobs, including offline. Changing a filter or sort started a fresh list on page one. All 184 automated checks passed.
+
 ## What to check next
 
 - Check the first unattended refresh against the public snapshot and record missing sources.

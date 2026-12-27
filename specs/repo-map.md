@@ -10,7 +10,7 @@ The branch `feat/overlap-first-project` is based on [364f191](https://github.com
 
 ## Weekly discovery
 
-[Australian results](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#discover/australia) open directly from the hash route. Only the chosen country is preset. No private search terms are sent. The v1 feed accepts an optional `careerType` of `graduate`, `entry` or `oneYear`. An absent value means internship. The role tabs count jobs after applying all other filters. Existing planner storage and the `#internships` bookmark for **My roles** are unchanged.
+[Australian results](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#discover/australia) open directly from the hash route. Only the chosen country is preset. Discover splits the filtered and sorted results into pages of 12 in memory. Page changes require no requests. New filters reset paging and a shorter update moves the current page back into range. No private search terms are sent. The v1 feed accepts an optional `careerType` of `graduate`, `entry` or `oneYear`. An absent value means internship. The role tabs count jobs after applying all other filters. Existing planner storage and the `#internships` bookmark for **My roles** are unchanged.
 
 [Metro search](../src/locations.ts) groups known suburbs by state and displays the employer’s original location. [Skill matching](../src/searchSkills.ts) checks 19 terms in the available posting text before excerpt selection. The browser uses the same rules on those excerpts. The four project exercises retain their own confirmation rules.
 

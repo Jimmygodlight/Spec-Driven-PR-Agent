@@ -26,6 +26,8 @@ Open **Discover** in the installed app while online once. On supported devices, 
 
 ## Find more relevant roles
 
+Discover shows 12 roles per page. Choose a numbered button beside the listings, or above them on a phone. Use the **Page** menu next to the result count to jump directly to any page. Changing filters or the sort order takes you back to the first page.
+
 - Open [Australia](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#discover/australia) for internships, graduate jobs and other paths into IT. **Entry level** includes cadets, trainees and junior hires. **1+ year** separates postings with a stated one-year experience minimum. Check each full posting for eligibility, required skills and work rights.
 - Use **Internships** to keep only placements and internships. Role counts update as you change city, skill and other filters. Country shortcuts show totals for the entire feed.
 - Try **Sydney** with **Cybersecurity**, or **Australia** with **Python**. The city field includes known suburbs of Sydney, Melbourne, Brisbane and Perth. Overlap keeps the original address beside the metro label.

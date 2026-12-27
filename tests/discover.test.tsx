@@ -222,6 +222,72 @@ it("starts worldwide and switches between Australia, the US and the country menu
   expect(screen.getAllByRole("article")).toHaveLength(3);
 });
 
+const pagedJobs = Array.from({ length: 25 }, (_, index) => ({
+  ...located(String(500 + index), index < 12 ? "Perth, Australia" : "Sydney, Australia"),
+  title: `Internship ${index + 1}`,
+}));
+
+it("switches between distinct pages of 12 roles locally and keeps saved jobs", async () => {
+  const user = userEvent.setup();
+  const fetch = requests().mockResolvedValueOnce(snapshot(pagedJobs));
+  render(<App />);
+  await screen.findByRole("navigation", { name: "Results pages" });
+  expect(button("Previous page").hasAttribute("disabled")).toBe(true);
+  expect(screen.getAllByRole("article")).toHaveLength(12);
+  button("Page 2").focus();
+  await user.keyboard("{Enter}");
+  expect(button("Page 2").getAttribute("aria-current")).toBe("page");
+  expect(screen.getAllByText(/^Internship \d+$/).map((el) => el.textContent?.trim())).toEqual(
+    pagedJobs.slice(12, 24).map((job) => job.title),
+  );
+  await user.click(button("Next page"));
+  expect(screen.getByText("Internship 25")).toBeTruthy();
+  expect(button("Next page").hasAttribute("disabled")).toBe(true);
+  await user.click(button("Save"));
+  await user.click(button("Save role"));
+  await user.click(button("Previous page"));
+  expect(button("Page 2").getAttribute("aria-current")).toBe("page");
+  await user.selectOptions(screen.getByLabelText("Go to page"), "3");
+  expect(button("Saved")).toBeTruthy();
+  expect(fetch).toHaveBeenCalledTimes(1);
+});
+
+it("resets on sorting or filtering and hides the controls for a single page", async () => {
+  const user = userEvent.setup();
+  requests().mockResolvedValueOnce(snapshot([stripe, ...pagedJobs]));
+  render(<App />);
+  await user.click(await screen.findByRole("button", { name: "Page 2" }));
+  await user.selectOptions(screen.getByLabelText("Country"), "Australia");
+  expect(button("Page 1").getAttribute("aria-current")).toBe("page");
+  await user.click(button("Page 2"));
+  await user.selectOptions(screen.getByLabelText("Sort results"), "closing");
+  expect(button("Page 1").getAttribute("aria-current")).toBe("page");
+  await user.click(button("Page 3"));
+  expect(screen.getByDisplayValue("Australia")).toBeTruthy();
+  expect(screen.getByDisplayValue("Closing soon")).toBeTruthy();
+  fireEvent.change(screen.getByLabelText("City or location"), { target: { value: "Perth" } });
+  expect(screen.getAllByRole("article")).toHaveLength(12);
+  expect(screen.queryByRole("navigation", { name: "Results pages" })).toBeNull();
+  expect(screen.queryByLabelText("Go to page")).toBeNull();
+});
+
+it("jumps across gaps and clamps to the last remaining page after a shorter refresh", async () => {
+  const user = userEvent.setup();
+  const many = Array.from({ length: 120 }, (_, i) => located(String(700 + i), "Sydney, Australia"));
+  requests()
+    .mockResolvedValueOnce(snapshot(many, 1))
+    .mockResolvedValueOnce(snapshot(pagedJobs.slice(0, 13)));
+  render(<App />);
+  await user.selectOptions(await screen.findByLabelText("Go to page"), "6");
+  expect(button("Page 6").getAttribute("aria-current")).toBe("page");
+  expect(button("Page 1")).toBeTruthy();
+  expect(button("Page 10")).toBeTruthy();
+  await user.click(button("Reload listings"));
+  await screen.findByText("Internship 13");
+  expect(button("Page 2").getAttribute("aria-current")).toBe("page");
+  expect(screen.getAllByRole("article")).toHaveLength(1);
+});
+
 it("recovers a Sydney search one filter at a time and saves the employer’s address and excerpt", async () => {
   const user = userEvent.setup();
   const role = {

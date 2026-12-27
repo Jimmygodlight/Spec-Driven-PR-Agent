@@ -35,6 +35,11 @@ Help students find actual internships on public employer boards and use the exis
 - [x] AC16. After a successful online visit, reopen the app offline, use the local planner and consult the most recent validated public listings with a clear connection or cached status. Maintain the expiration rules. Prefer live data on reconnect. Do not cache private notes, arbitrary requests or application destinations. Keep the single-file planner functional.
 - [x] AC17. Make installed phone navigation easy to reach and account for device safe areas. Exercise phone and desktop layouts, install affordances, offline launch, saved roles and live updates. Check production packaging and the deployed manifest and service worker. Push to the existing source and Pages branches, preserve the public feed and schedule, and record the release.
 
+### Numbered result pages
+
+- [x] AC18. Replace “Show more” with numbered pages of 12 roles in Discover. Show the current page, direct page selection and previous and next buttons. Keep them within reach beside the list on wide screens and in a compact row on narrow screens. Hide paging when there is at most one page.
+- [ ] AC19. Switch to the start of the chosen page without losing filters, ordering or saved states. Return to page one for filter and sort changes. Clamp the page when listings expire or refresh. Support keyboard use, screen reader labels, offline browsing and the installed phone layout. Verify, publish and record the update without changing the job feed.
+
 ## Target Files
 
 The architect maintains the three current specs plus `specs/planner.md`. Original workflow files and skills stay unchanged.
@@ -131,6 +136,10 @@ The published snapshot `3de3b2c` has 466 openings, including 17 Australian inter
 
 Source `8b9bd8c` and Pages `399e1e4` ship a self-contained planner and fetch the public feed on Discover. There is no app manifest, install flow or service worker. Production has an inline CSP that needs explicit allowances for same-origin app resources. Keep the reviewed weekly publisher independent of the app shell.
 
+### Discover paging baseline
+
+The published app at `0cf799a` appends up to 12 more results on each click at the bottom of the list. A student cannot skip ahead or return to an earlier page. The validated feed already includes all matching jobs. Page changes can be local and never need a network request. This update targets `src/Discover.tsx`, `src/discover.css`, `tests/discover.test.tsx`, the portable build, README and progress diary. Publish just the rebuilt HTML and fingerprinted worker to Pages.
+
 ## Verification
 
 - The first 19 boards had no Australian postings. Adding nine employers and the SmartRecruiters Australia adapter expanded the checked set to 28 boards. A nominally active job with a July closing date was excluded. ISO deadlines are shown in UTC with a date and time.
@@ -169,3 +178,8 @@ Source `8b9bd8c` and Pages `399e1e4` ship a self-contained planner and fetch the
 - AC16. Loaded 555 roles, filtered to 106 in Australia, saved one, disconnected and reloaded, opened another offline tab and reconnected. Verified role persistence, planner access, the offline notice and the network refresh. Cache Storage contained one validated public feed, the HTML, the manifest and four icons. The portable planner passed offline journeys at 390 and 1280 pixels.
 - AC17. Checked the header at 14 widths from 320 to 1280 pixels and simulated standalone mode at 320, 390 and 768 pixels. Exercised all four tabs and checked that the last content cleared the navigation. Search, role types, saved links, planner and network privacy checks passed in the production build.
 - AC15–17 production verification. Pushed source `381c0db` and Pages `0cf799a`. [Pages run 51773023557](https://github.com/Jimmygodlight/Spec-Driven-PR-Agent/actions/runs/51773023557) succeeded. Checked the root, HTML, worker, manifest, icons and feed byte for byte. Chromium verified the live manifest and project ID, service worker control, offline reload and fresh tab, saved role and network refresh after reconnect. Repeated the layout, simulated standalone phone and planner checks. Live counts were 555 worldwide, 106 in Australia and 347 in the U.S. Existing weekly task, published JSON and default branch remained unchanged.
+
+### Numbered Discover pages · 27 December 2026
+
+- AC18. `npm run lint`, `npm run typecheck`, `npm test` and `npm run build:standalone` passed. The 184 checks include 85 unit, 63 Node and 36 integration tests. Added tests for keyboard paging, distinct slices, one-page results, saved jobs, filters, sorting, a jump past skipped numbers and clamping after a shorter refresh.
+- AC19 local verification. Chromium exercised the production build at 15 widths from 320 to 1637 pixels. Checked the sticky desktop controls and the horizontal row in a simulated standalone mobile app. Across nine pages all 106 Australian links were distinct. Checked the worldwide page selector, last three roles on page 47, ordering, keyboard jumps, filters, saved state, empty search and offline navigation. Switching pages made no additional feed requests. The install guide, offline restart, reconnect and portable planner also passed.

@@ -5,12 +5,14 @@ import {
   CalendarDays,
   Check,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   CircleAlert,
   MapPin,
   RefreshCw,
   Search,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { employers, type Feed, type Opening } from "./boards";
 import {
   alternatives,
@@ -34,7 +36,7 @@ import "./discover.css";
 const localFile =
   window.location.protocol === "file:" ||
   (import.meta.env.PROD && !document.querySelector('link[rel="manifest"]'));
-const batch = 12;
+const pageSize = 12;
 const types = {
   "": "All roles",
   internship: "Internships",
@@ -248,6 +250,60 @@ function Listing({ job, review, showSaved, saved }: Actions & { job: Opening; sa
   );
 }
 
+function ResultPages({
+  page,
+  total,
+  goTo,
+}: {
+  page: number;
+  total: number;
+  goTo: (number: number) => void;
+}) {
+  // Keep seven slots at most, including the first and last page and any gaps.
+  const start = Math.max(1, Math.min(page - 3, total - 6));
+  return (
+    <nav aria-label="Results pages" className="result-pages">
+      <button
+        type="button"
+        aria-label="Previous page"
+        disabled={page === 1}
+        onClick={() => goTo(page - 1)}
+      >
+        <ChevronLeft />
+      </button>
+      {Array.from({ length: Math.min(7, total) }, (_, i) => {
+        if ((i === 1 && start > 1) || (i === 5 && start + 6 < total)) {
+          return (
+            <span key={i === 1 ? "before" : "after"} aria-hidden="true">
+              …
+            </span>
+          );
+        }
+        const number = i === 0 ? 1 : i === 6 ? total : start + i;
+        return (
+          <button
+            type="button"
+            key={number}
+            aria-label={`Page ${number}`}
+            aria-current={number === page ? "page" : undefined}
+            onClick={() => goTo(number)}
+          >
+            {number}
+          </button>
+        );
+      })}
+      <button
+        type="button"
+        aria-label="Next page"
+        disabled={page === total}
+        onClick={() => goTo(page + 1)}
+      >
+        <ChevronRight />
+      </button>
+    </nav>
+  );
+}
+
 export function Discover({ roles, review, showSaved }: Actions & { roles: Role[] }) {
   const { feed, loading, failed, offline, now, reload } = useListings();
   const [filters, setFilters] = useState(() =>
@@ -255,10 +311,11 @@ export function Discover({ roles, review, showSaved }: Actions & { roles: Role[]
       ? { ...defaults, country: "Australia" }
       : defaults,
   );
-  const [limit, setLimit] = useState(batch);
+  const [requestedPage, setPage] = useState(1);
+  const results = useRef<HTMLDivElement>(null);
   const update = (changes: Partial<Filters>) => {
     setFilters((current) => ({ ...current, ...changes }));
-    setLimit(batch);
+    setPage(1);
   };
   const age = feed ? now - Date.parse(feed.checkedAt) : 0;
   const missing = feed && totalBoards - feed.boards.length;
@@ -268,6 +325,19 @@ export function Discover({ roles, review, showSaved }: Actions & { roles: Role[]
   const byType = (type: string) =>
     type ? matching.filter((job) => (job.careerType ?? "internship") === type) : matching;
   const jobs = byType(filters.careerType);
+  const pages = Math.ceil(jobs.length / pageSize);
+  const page = Math.min(requestedPage, Math.max(1, pages));
+  const offset = (page - 1) * pageSize;
+  // A refresh or deadline can remove the page the student was reading.
+  useEffect(() => {
+    if (page !== requestedPage) setPage(page);
+  }, [page, requestedPage]);
+
+  function goTo(next: number) {
+    setPage(next);
+    results.current?.scrollIntoView?.({ block: "start" });
+  }
+
   const saved = new Set(roles.map((r) => r.id));
   const changed = (Object.keys(filters) as (keyof Filters)[]).some(
     (key) => filters[key] !== defaults[key],
@@ -454,10 +524,27 @@ export function Discover({ roles, review, showSaved }: Actions & { roles: Role[]
               );
             })}
           </fieldset>
-          <div className="results-bar">
+          <div className="results-bar" ref={results}>
             <h2 aria-live="polite">
               {jobs.length} {jobs.length === 1 ? "role" : "roles"}
             </h2>
+            {pages > 1 && (
+              <select
+                className="page-picker"
+                aria-label="Go to page"
+                value={page}
+                onChange={(event) => goTo(Number(event.target.value))}
+              >
+                {Array.from({ length: pages }, (_, i) => {
+                  const number = i + 1;
+                  return (
+                    <option key={number} value={number}>
+                      Page {number} of {pages}
+                    </option>
+                  );
+                })}
+              </select>
+            )}
             <select
               aria-label="Sort results"
               value={filters.order}
@@ -475,19 +562,22 @@ export function Discover({ roles, review, showSaved }: Actions & { roles: Role[]
             checks.
           </p>
           {jobs.length ? (
-            <div className="card listings">
-              {jobs.slice(0, limit).map((job) => {
-                const id = postingId(job);
-                return (
-                  <Listing
-                    key={id}
-                    job={job}
-                    saved={saved.has(id)}
-                    review={review}
-                    showSaved={showSaved}
-                  />
-                );
-              })}
+            <div className="results-layout">
+              {pages > 1 && <ResultPages page={page} total={pages} goTo={goTo} />}
+              <div className="card listings">
+                {jobs.slice(offset, offset + pageSize).map((job) => {
+                  const id = postingId(job);
+                  return (
+                    <Listing
+                      key={id}
+                      job={job}
+                      saved={saved.has(id)}
+                      review={review}
+                      showSaved={showSaved}
+                    />
+                  );
+                })}
+              </div>
             </div>
           ) : (
             <section className="card empty">
@@ -513,15 +603,6 @@ export function Discover({ roles, review, showSaved }: Actions & { roles: Role[]
                 </div>
               )}
             </section>
-          )}
-          {limit < jobs.length && (
-            <button
-              type="button"
-              className="btn light more"
-              onClick={() => setLimit(limit + batch)}
-            >
-              Show {Math.min(jobs.length - limit, batch)} more <ChevronDown />
-            </button>
           )}
         </>
       )}

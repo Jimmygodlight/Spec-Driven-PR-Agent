@@ -156,6 +156,9 @@
   margin-bottom: 16px;
   flex-wrap: wrap;
 }
+.results-bar {
+  scroll-margin-top: 14px;
+}
 .results-bar h2 {
   font-size: 24px;
 }
@@ -301,9 +304,107 @@
   margin: 5px 0;
   white-space: pre-line;
 }
-.more {
-  display: flex;
-  margin: 20px auto;
+.results-bar .page-picker {
+  color: var(--sub);
+  font-size: 13px;
+  padding: 0 3px;
+  margin-right: auto;
+  font-variant-numeric: tabular-nums;
+}
+.results-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.listings {
+  grid-area: 1 / 1;
+}
+.result-pages {
+  grid-area: 1 / 2;
+  align-self: start;
+  position: sticky;
+  top: 22px;
+  margin-left: 16px;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  font-variant-numeric: tabular-nums;
+}
+.discover .result-pages button {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  background: white;
+  border-radius: 11px;
+  border: 1px solid #cfddd5;
+  color: var(--forest);
+  font-size: 14px;
+}
+.result-pages button:disabled {
+  cursor: default;
+  color: #98a7a1;
+  border-color: var(--line);
+  background: var(--soft);
+}
+.result-pages button:hover:not(:disabled) {
+  background: #e6f5e1;
+  border-color: var(--accent);
+}
+.result-pages button[aria-current],
+.result-pages button[aria-current]:hover {
+  color: white;
+  background: var(--forest);
+  border-color: var(--forest);
+  font-weight: 750;
+}
+.result-pages span {
+  line-height: 42px;
+  color: var(--sub);
+}
+@media (min-width: 1360px) and (min-height: 520px) {
+  .result-pages {
+    margin-right: -58px;
+  }
+}
+@media (max-width: 890px), (max-height: 519px) {
+  .results-layout {
+    display: block;
+  }
+  .result-pages {
+    flex-direction: row;
+    justify-content: center;
+    width: 100%;
+    height: auto;
+    top: 0;
+    z-index: 2;
+    margin: -6px 0 5px;
+    padding-block: 8px;
+    background: #f7f8f5;
+    gap: clamp(4px, 1.3vw, 8px);
+  }
+  .result-pages button {
+    min-width: 0;
+    border-radius: 10px;
+  }
+  .result-pages span {
+    min-width: 15px;
+    text-align: center;
+  }
+  .listings :focus-visible {
+    scroll-margin-top: 68px;
+  }
+}
+@media (max-width: 370px) {
+  .results-bar {
+    gap: 4px;
+  }
+  .discover .results-bar h2 {
+    font-size: 18px;
+  }
+  .discover .results-bar select {
+    font-size: 12px;
+    padding-inline: 0;
+  }
 }
 .posting-link {
   margin-bottom: 14px;
