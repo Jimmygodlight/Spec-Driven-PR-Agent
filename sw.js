@@ -2,7 +2,7 @@
 // shared across an origin, so isolate builds by their full Pages project URL.
 const scope = self.registration.scope;
 const prefix = `overlap-shell:${scope}:`;
-const cacheName = `${prefix}a2966ee0d5edf9a9`;
+const cacheName = `${prefix}1d8470a108d6ab78`;
 const index = new URL("index.html", scope).href;
 const manifest = new URL("app.webmanifest", scope).href;
 const assets = new Set([
@@ -15,7 +15,7 @@ const assets = new Set([
 
 // Filled with the SHA-256 hashes of the six packaged assets. The weekly job
 // list is validated separately by the page and never enters this cache.
-const pins = {"index.html":"89b5409a93d8443690d2368544118567063469ca187438bbfc29a5280ea5ce19","app.webmanifest":"28e5962ea9d6d4cb30b1dc0dd1ca84ef088825829d597dc2b1f51b35c857374b","icons/overlap-192.png":"d526e98cac8e9b0893f0d1e641150fa5d3bc91b822a7fab33f2cbe027e7f7cef","icons/overlap-512.png":"edd1595b4bc0e1a443a3a8f5d312ec21ca75f30025e5266c1f35bd1e6e3e5248","icons/overlap-maskable.png":"0e35a37ef03b21c7a9dca5166766e7399f4d0e5c72d7ebecf5f39d8de7997f45","icons/apple-touch-icon.png":"1dcf9a64e910b971d50b0b074d4ec4af372ec8e88c82c9a3c00c9c426cd60335"};
+const pins = {"index.html":"c166b3b5c370bf6cd3b5de7b76c89dbe5f82cc7de3c82d5331ead63a55449cbe","app.webmanifest":"28e5962ea9d6d4cb30b1dc0dd1ca84ef088825829d597dc2b1f51b35c857374b","icons/overlap-192.png":"d526e98cac8e9b0893f0d1e641150fa5d3bc91b822a7fab33f2cbe027e7f7cef","icons/overlap-512.png":"edd1595b4bc0e1a443a3a8f5d312ec21ca75f30025e5266c1f35bd1e6e3e5248","icons/overlap-maskable.png":"0e35a37ef03b21c7a9dca5166766e7399f4d0e5c72d7ebecf5f39d8de7997f45","icons/apple-touch-icon.png":"1dcf9a64e910b971d50b0b074d4ec4af372ec8e88c82c9a3c00c9c426cd60335"};
 
 async function inspect(url, response) {
   if (
