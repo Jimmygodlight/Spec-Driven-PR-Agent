@@ -13,6 +13,7 @@ const suites = [
   "student",
   "security",
   "privacy",
+  "journeys",
   "planner",
   "backup",
   "outages",

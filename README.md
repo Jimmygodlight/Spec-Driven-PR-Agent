@@ -18,15 +18,16 @@ Open [Australia](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#discover/
 - Choose **Save search → Save this search** to keep up to eight searches in this browser. Return to **Discover → Saved searches** for new matches. Review them and choose **Mark as seen** when ready. Alerts appear on the site only, with no email or push notifications.
 - **Title first** prioritises matches in job titles during keyword searches. You can also sort by posting date, closing date or your saved skills. A highlighted excerpt explains a match when the word is missing from the visible card.
 - **Tech roles** narrows the list to likely software, data, AI, cybersecurity, IT and cloud positions. This is an estimate based on titles. Turn it off to include adjacent roles with less obvious titles.
-- The **Overlap** logo returns to Discover. On a results page it scrolls back to your search without resetting the page or filters.
+- The **Overlap** logo returns to the last discovery view. Your filters, current results page and **View new only** choice stay in memory as you move between tabs. Use **Back to search** at the bottom of a long list to focus the search box.
 
 ## From a search to an application
 
 1. Open [Australian roles](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#discover/australia) or choose a country in **Discover**. Look under **Fields**, **Companies** or **In-demand skills** to see counts for your current search. On a phone, tap **Explore** first. Choose a row to filter the results. Fields are estimated from job titles.
 2. Choose **Match my skills** (**My skills** on mobile). Select skills or paste résumé text and tap **Find skills**. Review the selections and choose **Show matches first**. **Best match** ranks by how many selected skills appear in each excerpt. **My matches** hides roles with no overlap. A mention can be optional or even negated.
 3. Use **Quick review** to read one role at a time, starting on the current page. Tap **Skip** or swipe left to move on. Tap **Save** or swipe right to open an editable draft. Review any closing date and the suggested project skills before choosing **Save role**. **Back** revisits the previous role.
-4. Use **View posting** to confirm eligibility and apply on the linked site. Overlap never sends an application. In [My roles](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#internships), choose **Applied**, **Interview**, **Offer** or **Closed** as things change. **Details & notes** holds your deadline, stage history and follow-up notes. Set eligibility to **Unsure** to add a role to **Needs review**.
+4. Use **View posting** to confirm eligibility and apply on the linked site. Overlap never sends an application. In [My roles](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#internships), choose **Applied**, **Interview**, **Offer** or **Closed** as things change. **Details & notes** holds your deadline, stage history and follow-up notes. Set eligibility to **Unsure** to add a role to **Needs review**. Select a listing’s saved stage in Discover to jump to its application card. **Due soon** shows saved applications due today or in the next seven calendar days, earliest first. It includes roles needing review and leaves out excluded roles. Check exact deadlines on the posting.
 5. Open **Plan** to pick a project for the roles you still want to apply for. Only **Saved** roles marked **Consider** with no deadline or a deadline of today or later count. Overlap counts confirmed SQL, Python, Excel and React mentions once per role and suggests a project for the most common skill without an example. Ties favor shorter projects, then alphabetical order. You can also add a posting manually and record coursework you already did.
+6. In [Evidence](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#evidence), check which confirmed skills your examples cover. Choose **View project** for a practice brief or **Add work** to describe an example and how you checked it. The role counts use the same eligibility rules as Plan.
 
 ![Example project recommendation and the three postings that support it](docs/preview.png)
 
@@ -42,7 +43,7 @@ Discover shows 12 roles per page. Choose a numbered button beside the listings, 
 - Use **Internships** to keep only placements and internships. Role counts update as you change city, skill and other filters. Country shortcuts show totals for the entire feed.
 - Try **Sydney** with **Cybersecurity**, or **Australia** with **Python**. The city field includes known suburbs of Sydney, Melbourne, Brisbane and Perth. Overlap keeps the original address beside the metro label.
 - The 19 skill filters match terms in the posting text available from the employer. A mention can be optional. The planner offers exercises for SQL, Python, Excel and React.
-- When a search returns zero, choose a suggestion to change one filter. Each button shows how many roles that change would return. The list also includes non-IT internships.
+- When a search returns zero, check the suggested changes. Each button previews the exact number of matches. If no single change helps, Overlap looks for pairs of filters you could relax together. Your other criteria stay in place.
 
 ## How the weekly update works
 

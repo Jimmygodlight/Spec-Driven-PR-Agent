@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.3 · 30 December 2026
+
+- Recover from an empty search with counted suggestions that change one or two filters.
+- Return to the same Discover view and page, including new matches. Jump from a saved posting to the matching application.
+- Find upcoming applications with **Due soon** in My roles. Use **Clear search** to keep the current stage or deadline filter.
+- See how many skills in your plan have examples. Open a project brief or record your work directly from Evidence.
+- Use **Back to search** from the footer and identify each view by its browser tab title. No changes to the feed, saved data format or hosting.
+
 ## 0.3.2 · 27 December 2026
 
 - Read the [privacy policy](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#privacy) online or offline. See how GitHub Pages logs visits, what stays in your browser and how to delete saved records.

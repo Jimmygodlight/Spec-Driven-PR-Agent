@@ -31,6 +31,12 @@ On Monday mornings in Sydney, a scheduled Codex agent runs the reviewed collecto
 3. [The shared schema](../src/boards.ts) restricts URLs to known HTTPS employer destinations and expected posting IDs. [Discover](../src/Discover.tsx) loads one same-origin JSON file with no cookies, search query or referrer, revalidates every six hours while open and when the tab becomes visible. [Filtering](../src/feed.ts) matches the employer’s location text against known names and cities, applies cutoffs every minute, and hides snapshots at two weeks. The country shortcuts count all matching entries before other filters. Ambiguous locations remain available worldwide.
 4. Only the review dialog can turn a listing into a personal role. Its stable ID uses provider board and posting ID. The optional source stores a link and location. A restored source can be active only when its board, ID and URL are compatible. Existing v1 roles remain readable. The import copies an exact closing timestamp to an editable local calendar date. Older builds cannot read v2 records. Use the current app if an older tab reports an unknown record. Do not reset storage on a downgrade.
 
+## Moving between views
+
+[App](../src/App.tsx) remembers the last discovery route while the tab is open. Each route retains its own filters, page and new-match restriction. Only a saved search persists its criteria. A saved listing sends its role ID through the view props once to focus the corresponding application. Tab titles use fixed labels. No search text, personal work or role identity goes into the URL.
+
+[Discover](../src/Discover.tsx) uses the same eligibility and listing tests to count useful changes when a search is empty. [Tracker](../src/Tracker.tsx) compares local calendar days for the upcoming week. [Plan and Evidence](../src/Views.tsx) share the ordered skills from [ranking](../src/ranking.ts) and only count eligible roles. The [cross-view tests](../tests/browser/journeys.mjs) follow one student across all four views and back to a cleared workspace.
+
 ## Optional installation and offline browsing
 
 The website logo returns to Discover and the optional install guide is in the footer. The portable planner logo returns to Plan. The [manifest](../public/app.webmanifest) uses the project URL for its scope and launches Discover. The browser derives the identity from that start URL, excluding the fragment. The [install guide](../src/InstallApp.tsx) handles deferred browser prompts and platform instructions. In standalone mode, small screens use bottom navigation.
@@ -154,7 +160,7 @@ Run from the repository root. On a machine with a read-only home, set `npm_confi
 ├── specs/                      Active PR, repository map and roadmap
 ├── src/
 │   ├── main.tsx                Browser entry
-│   ├── App.tsx, Views.tsx, Dialogs.tsx, Artwork.tsx, styles.css
+│   ├── App.tsx, Views.tsx, Dialogs.tsx, Artwork.tsx, styles.css, plan.css
 │   ├── InstallApp.tsx, install.css, offlineFeed.ts, Recovery.tsx
 │   ├── Backup.tsx, backup.css, Privacy.tsx, privacy.css
 │   ├── Discover.tsx, discover.css, feed.ts, boards.ts, locations.ts, searchSkills.ts

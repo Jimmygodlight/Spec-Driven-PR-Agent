@@ -14,10 +14,16 @@ export function planFor(data: Workspace, today = localDate()): Plan {
     const { stage, deadline, eligibility } = trackingFor(role);
     return stage === "Saved" && eligibility === "Consider" && (!deadline || deadline >= today);
   });
-  const hasMentions = roles.some((role) => role.skills.length > 0);
+  const targets = rankedSkills(roles);
   const covered = new Set(data.evidence.map((item) => item.skill));
-  const recommendations = skills
-    .filter((skill) => !covered.has(skill))
+  const recommendations = targets.filter(({ skill }) => !covered.has(skill));
+  return { roles, recommendations, hasMentions: targets.length > 0 };
+}
+
+// Both views rank the same confirmed skills. Evidence keeps completed skills
+// in place so recording work never changes a student's position in the list.
+export function rankedSkills(roles: Role[]): Recommendation[] {
+  return skills
     .map((skill) => ({ skill, roles: roles.filter((role) => role.skills.includes(skill)) }))
     .filter((item) => item.roles.length > 0)
     .sort(
@@ -26,5 +32,4 @@ export function planFor(data: Workspace, today = localDate()): Plan {
         projects[a.skill].minutes - projects[b.skill].minutes ||
         a.skill.localeCompare(b.skill, "en"),
     );
-  return { roles, recommendations, hasMentions };
 }

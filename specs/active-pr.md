@@ -10,6 +10,8 @@ Release 0.3.1 focused on defensive checks for untrusted content, local recovery,
 
 The 0.3.2 privacy release gives students a public, readable account of data collection and control before they save anything. Preserve ordinary searches, offline access, existing data and release security controls.
 
+The 0.3.3 review covers the existing website end to end. Improve practical student workflows without changing network access, dependency versions, shared data schemas, public job data, scheduled publication or any existing saved records. Preserve the current static website, portable planner, palette and privacy guarantees.
+
 ## Acceptance Criteria
 
 - [x] AC1. Fetch public Greenhouse, Ashby and SmartRecruiters board APIs. Identify internships and co-ops, exclude obvious staff roles, expired deadlines, unlisted and malformed entries. Preserve distinct employer identifiers, dates, locations, brief plain-text excerpts and trustworthy application links. No inferred requirements or invented dates.
@@ -93,11 +95,29 @@ The 0.3.2 privacy release gives students a public, readable account of data coll
 - [x] AC46. Enforce the existing read-only public network boundary and inert display text. Add tests for browser capabilities, unsupported routes, local import validation, isolation of user data and text handling. Keep existing URLs, forms, offline access and controls working.
 - [x] AC47. Explain which of the 14 requested safeguards apply today, which services are absent and the controls needed before expanding. Verify against the local build, review the publication and preserve the job data.
 
+### Website review and student workflows · 0.3.3
+
+- [x] AC48. Verify Discover, saved searches, skills, directories, paging and review. When no roles match, use the real matching logic to offer useful, accurately counted ways to loosen filters. Keep unrelated criteria intact and handle a combination of constraints.
+- [x] AC49. Verify My roles, editing, notes and stage transitions. Provide an actionable approaching-deadline view of saved roles with reliable local date handling and useful empty states.
+- [x] AC50. Verify Plan, project details and Evidence. Make it clear which skills across eligible target roles are covered by work examples, and let a student act on a gap. Keep examples and personal data separate.
+- [x] AC51. Check cross-page navigation, keyboard focus, form behaviour, privacy, reset, backup, install and offline use. Address verified issues, preserve local sessions, and protect against regressions. Run build and release gates and document results.
+
+Use existing folders and public interfaces. The four existing workspace tabs, route hashes, existing integrations, workspace key, sample isolation, posting IDs, feed v1, workspace v1/v2 and backup format remain unchanged. No new environment variables, endpoints or third-party libraries. Use only derived data and transient React state for new controls. No direct storage access from views. Styling belongs to the owning feature. Workers run focused checks and leave packaging, browser suites, documentation, integration and publication to the lead.
+
+For AC51, Discover calls `showSaved(id: string)` with the clicked saved role's existing ID. The lead passes a transient optional `targetRoleId?: string` through Contents to Tracker. Focus and scroll the matching article on arrival in My roles. Do not put IDs into URLs, DOM attributes or storage. All other public component contracts stay the same.
+
 ## Target Files
 
 The architect maintains the three current specs plus `specs/planner.md`. Original workflow files and skills stay unchanged.
 
 ### Production Files
+
+0.3.3 exclusive ownership
+
+- Discover worker owns `src/Discover.tsx`, `src/discover.css`, `src/feed.ts`, `src/savedSearches.ts`, `src/explore.ts`, `src/SearchTools.tsx`, `src/explore.css`, `src/Watchlist.tsx`, `src/watch.css`.
+- Tracker worker owns `src/Tracker.tsx`, `src/tracker.css`.
+- Plan and Evidence worker owns `src/Views.tsx`, `src/plan.css`, `src/ranking.ts`, `src/Dialogs.tsx`.
+- Lead owns `src/App.tsx`, `src/styles.css`, `src/Privacy.tsx`, `src/privacy.css`, `src/Backup.tsx`, `src/backup.css`, `src/useWorkspace.ts`, `src/InstallApp.tsx`, `src/install.css`, `src/Recovery.tsx`, `package.json`, `package-lock.json`, `docs/index.html`, `README.md`, `CHANGELOG.md`, `PROGRESS.md`, `docs/controls.md` and the three active specs. Only the generated `index.html` and `sw.js` may change on gh-pages for the app release.
 
 For AC45–47 allow `vite.config.mjs`, `.githooks/pre-commit`, `.gitignore`, `scripts/check-release.mjs`, `scripts/standalone.mjs`, `src/main.tsx`, `src/App.tsx`, `src/model.ts`, `src/storage.ts`, `src/Backup.tsx`, `src/offlineFeed.ts`, `src/Privacy.tsx`, `src/discover.css`, `src/Discover.tsx`, `public/sw.js`, `index.html`, `SECURITY.md`, `README.md` and the privacy release targets below.
 
@@ -163,6 +183,13 @@ Additional release targets: `package-lock.json`, `SECURITY.md`, `CHANGELOG.md`, 
 
 ### Test Files
 
+0.3.3 exclusive test ownership
+
+- Discover owns `tests/discover.test.tsx`, `tests/explore-ui.test.tsx`, `tests/student.test.tsx`, `tests/feed.test.ts`, `tests/savedSearches.test.ts`, `tests/explore.test.ts`.
+- Tracker owns `tests/track.test.tsx`.
+- Plan and Evidence owns `tests/app.test.tsx` and `tests/ranking.test.ts`.
+- Lead owns `tests/browser/*.mjs` including `tests/browser/journeys.mjs`, `tests/app-install.test.tsx` and `tests/workspace.test.ts`.
+
 For AC45–47 allow `tests/site.test.mjs`, `tests/release.test.mjs`, `tests/architecture.test.ts`, `tests/security.test.ts`, `tests/storage.test.ts`, `tests/browser/security.mjs`, `tests/browser/privacy.mjs`, `tests/browser/backup.mjs` and the existing security tests listed below.
 
 Privacy checks cover `tests/browser/discover.mjs`, `tests/browser/run.mjs`, `tests/browser/privacy.mjs`, `tests/browser/platform.mjs`, `tests/browser/accessibility.mjs`, `tests/browser/security.mjs`, `tests/app.test.tsx`, `tests/explore-ui.test.tsx`, `tests/track.test.tsx`.
@@ -203,6 +230,8 @@ Security checks cover `tests/storage.test.ts`, `tests/workspace.test.ts`, `tests
 Accounts, paid API calls, credentials in the app, scraping private content, emailing employers, automatic applications, remote storage of personal data, generating fake jobs or modifying workflow code. The only default branch change in 0.3.2 is the privacy link and disclosure in the existing `README.md`. No claim of complete coverage or second-by-second status.
 
 ## Findings
+
+- AC48–51. Baseline 4cccaa1 matches the existing website build. Discover offers some single-field suggestions that operate on an already narrowed list. Tracker offers stage and review filters but no dedicated urgent queue. Evidence has no summary of skills required by open roles. Review all workflows together, including modal return, session persistence and accessibility.
 
 - AC45–47. The site has no accounts, administrator interface, cart, payment processing, login codes, model endpoints, photo uploads or database. Untrusted content enters the UI via job listings, form text, local storage and backup JSON. Existing release scans recognise common credentials by value, but should also reject credential files by name and run before a commit.
 
@@ -326,3 +355,13 @@ Source `1087668` stores v1 roles and evidence. The public list already supplies 
 - AC45–46. The missing-page test initially failed on a made-up route. Unknown fragments now show a fixed page. Form text resembling markup survived a save and reload as literal text. Restoring a backup rejects duplicate fields and excessive nesting. Disposable repositories verified forced credential additions, staged content and redacted diagnostics. A synthetic prefixed environment value was absent from Vite’s resolved client variables for development and production.
 - `npm audit --audit-level=low` reported zero known vulnerabilities. `npm run verify` passed lint, type checks, 259 unit, 120 Node and 54 integration tests, both builds, the release scan, 190 Chromium checks and 19 automated accessibility scans. Five screens were checked at five widths. The privacy test now waits for the first list to finish loading before leaving the page. `BROWSER=webkit node tests/browser/run.mjs security privacy backup` and the Firefox equivalent each passed 16 checks.
 - AC47. Repeated policy, search, save, reset, restore and offline reload against the current job file at 320, 390, 1024 and 1440 pixels on loopback. Verified the proposed Pages changes are limited to matching HTML and worker files. The current feed, icons and manifest are byte-identical. See [the security checklist](../SECURITY.md#security-checklist-for-the-current-site). The pre-commit hook is opt-in. GitHub’s separate repository push protection setting could not be confirmed with the available integration.
+
+### 0.3.3 verification · 30 December 2026
+
+- AC48. Empty searches offer up to three changes with counts drawn from the same filters as the result list. Regression checks cover pairs of filters, expired listings and typed role types. Returning from My roles previously lost the new-only alert filter. The test now passes and marking the alert as seen clears the filter.
+- AC49. The tracker tests cover today through seven local calendar days ahead, the midnight boundary, deadline order, search, eligibility and application changes. Selecting the older of two saved postings in Discover focuses its own card in My roles.
+- AC50. The project and example tests cover role counts, eligibility, gaps and completed examples. Practice data remains separate. A browser check follows a role from Discover to a project and saved evidence.
+- AC51. The original phone workflow lost the Australian search after visiting Plan. A regression test now verifies page two, terms, country and listing order across navigation. Reset clears remembered filters. A local upgrade from the previous Pages build preserved the saved role, notes and application history byte for byte through an offline reload.
+- `npm audit --audit-level=low` found no known vulnerabilities. `npm run verify` passed lint, type checks, 261 unit, 120 Node and 60 integration tests, both builds, release checks, 197 Chromium checks and 23 automated accessibility scans. Five screens were checked at five widths. Desktop and mobile performance checks passed.
+- Checked the unchanged 572-role snapshot on loopback at 320, 390, 1024 and 1440 pixels. Verified search, saved filters, eligibility text, deadlines, export, reset, restore, privacy and offline restart with isolated test records. The [website checklist](../docs/controls.md) explains the limits of this review.
+- WebKit 27.2 and Firefox 162.0.1 each passed the 20 checks in `node tests/browser/run.mjs journeys student privacy` with the corresponding `BROWSER` setting.

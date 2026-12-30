@@ -1,7 +1,7 @@
 import type { Feed, Opening } from "./boards";
 import { eligibility } from "./eligibility";
 import { isTechRole, jobField, matchedSkills } from "./explore";
-import { postingId, roleSearch, visibleOpenings } from "./feed";
+import { postingId, roleSearch, type SearchRule, visibleOpenings } from "./feed";
 import { type Criteria, type SavedSearch, rightsLabels } from "./model";
 
 const week = 7 * 86400000;
@@ -53,19 +53,47 @@ export function effective(input: Criteria, profile: string[]) {
 }
 
 // The list, the counters and alert comparisons share the same restrictions.
+export function scopeRules(filters: Criteria, profile: string[], now: number) {
+  const rules: SearchRule[] = [];
+  if (filters.company)
+    rules.push({
+      label: "Any company",
+      patch: { company: "" },
+      matches: (job) => job.company === filters.company,
+    });
+  if (filters.field)
+    rules.push({
+      label: "Any field",
+      patch: { field: "" },
+      matches: (job) => jobField(job) === filters.field,
+    });
+  if (filters.matchesOnly)
+    rules.push({
+      label: "Turn off My matches",
+      patch: { matchesOnly: false },
+      matches: (job) => matchedSkills(job, profile).length > 0,
+    });
+  if (filters.techOnly)
+    rules.push({ label: "Include other fields", patch: { techOnly: false }, matches: isTechRole });
+  if (filters.soon)
+    rules.push({
+      label: "Any closing date",
+      patch: { soon: false },
+      matches: (job) => closesSoon(job, now),
+    });
+  if (filters.rights)
+    rules.push({
+      label: "All work rights",
+      patch: { rights: "" },
+      matches: (job) => rightsFor(job).kind === filters.rights,
+    });
+  return rules;
+}
+
 export function inScope(feed: Feed, filters: Criteria, profile: string[], now: number): Feed {
-  return {
-    ...feed,
-    jobs: feed.jobs.filter(
-      (job) =>
-        (!filters.company || job.company === filters.company) &&
-        (!filters.field || jobField(job) === filters.field) &&
-        (!filters.matchesOnly || matchedSkills(job, profile).length > 0) &&
-        (!filters.techOnly || isTechRole(job)) &&
-        (!filters.soon || closesSoon(job, now)) &&
-        (!filters.rights || rightsFor(job).kind === filters.rights),
-    ),
-  };
+  const rules = scopeRules(filters, profile, now);
+  if (!rules.length) return feed;
+  return { ...feed, jobs: feed.jobs.filter((job) => rules.every((rule) => rule.matches(job))) };
 }
 
 export function matchesFor(feed: Feed, input: Criteria, profile: string[], now: number) {

@@ -154,6 +154,22 @@ export default async function student({ page, url, check, requests }) {
   );
   await check(
     "Alerts",
+    "Return from My roles",
+    "Retain the new-only view across navigation without marking a result as read",
+    async () => {
+      const before = await state();
+      await click("My roles");
+      await click("Discover");
+      await selected(added);
+      assert.equal(page.url(), `${url}#discover/australia`);
+      assert.equal(await query.inputValue(), "SWE internship in Sydney");
+      assert(await btn("View all matches").isVisible());
+      assert.deepEqual(await state(), before);
+      return "Returned to the one unread result without changing the saved search";
+    },
+  );
+  await check(
+    "Alerts",
     "Mark as seen",
     "Keep prior matches during board outages and recovery",
     async () => {

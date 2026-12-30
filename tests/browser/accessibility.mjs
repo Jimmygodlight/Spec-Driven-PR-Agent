@@ -5,8 +5,10 @@ import { createRequire } from "node:module";
 const axe = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
 export default async function accessibility({ page, url }) {
   const failures = [];
+  let scans = 0;
   const button = (name) => page.getByRole("button", { name, exact: true }).first();
   const shot = async (name) => {
+    scans++;
     await page.evaluate(() => document.fonts.ready);
     await page.waitForTimeout(180);
     const issues = await page.evaluate(async () => {
@@ -21,6 +23,8 @@ export default async function accessibility({ page, url }) {
       }));
     });
     if (issues.length) failures.push({ name, issues });
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    if (overflow > 0) failures.push({ name, overflow });
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${name}.png` });
   };
   await page.addInitScript({ content: axe });
@@ -62,6 +66,24 @@ export default async function accessibility({ page, url }) {
       if (w === 390) await shot(`${name}-mobile`);
     }
   }
+  await page.setViewportSize({ width: 320, height: 740 });
+  await button("Add work for SQL").click();
+  await shot("Record work");
+  await page.keyboard.press("Escape");
+  await button("My roles").click();
+  await button("Due soon 0").click();
+  await shot("Deadline queue");
+  await button("My search").click();
+  await button("Backup").click();
+  await shot("Restore workspace");
+  await page.keyboard.press("Escape");
+  await button("Discover").click();
+  await page.locator(".opening").first().waitFor();
+  await page.getByLabel("Country", { exact: true }).selectOption("Australia");
+  await page.getByLabel("City or location").fill("No matching city");
+  await button("Remote").click();
+  await page.locator(".alternatives button").first().scrollIntoViewIfNeeded();
+  await shot("Broaden search");
   await page.locator('footer a[href="#privacy"]').click();
   await page.getByRole("heading", { name: "Privacy policy" }).waitFor();
   for (const w of [320, 390, 768, 1024, 1440]) {
@@ -72,5 +94,5 @@ export default async function accessibility({ page, url }) {
   }
   for (const failure of failures) console.log(JSON.stringify(failure));
   assert.equal(failures.length, 0, "Accessibility or overflow failures");
-  console.log("19 WCAG scans and five screens at five widths passed");
+  console.log(`${scans} WCAG scans and five screens at five widths passed`);
 }

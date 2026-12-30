@@ -42,7 +42,7 @@ import {
   type Role,
 } from "./model";
 import { Explore, RoleTag } from "./SearchTools";
-import { byMatch, isTechRole, matchedSkills } from "./explore";
+import { byMatch, matchedSkills } from "./explore";
 import { loadListings } from "./offlineFeed";
 import { searchSkills } from "./searchSkills";
 import { metroAreas } from "./locations";
@@ -55,6 +55,7 @@ import {
   inScope,
   matchesFor,
   rightsFor,
+  scopeRules,
   types,
   unread,
 } from "./savedSearches";
@@ -65,7 +66,7 @@ const pageSize = 12;
 const searchDefaults = searchSchema;
 type SearchRoute = "world" | "australia";
 export type SearchMemory = Partial<
-  Record<SearchRoute, { filters: typeof searchDefaults; page: number }>
+  Record<SearchRoute, { filters: typeof searchDefaults; page: number; onlyNew: boolean }>
 >;
 const headerDate = new Intl.DateTimeFormat("en-US", {
   dateStyle: "medium",
@@ -212,7 +213,7 @@ function Illustration() {
   );
 }
 
-type Actions = { review: (draft: Role) => void; showSaved: () => void };
+type Actions = { review: (draft: Role) => void; showSaved: (id: string) => void };
 function Listing({
   job,
   query,
@@ -317,7 +318,7 @@ function Listing({
         <button
           type="button"
           className={saved ? "btn light saved" : "btn light"}
-          onClick={saved ? showSaved : () => review(draftFor(job))}
+          onClick={() => (saved ? showSaved(saved.id) : review(draftFor(job)))}
         >
           {saved ? (
             <>
@@ -425,11 +426,11 @@ export function Discover({
     return last;
   });
   const [requestedPage, setPage] = useState(() => memory.current[route]?.page ?? 1);
+  const [onlyNew, setOnlyNew] = useState(() => memory.current[route]?.onlyNew ?? false);
   useEffect(() => {
-    memory.current[route] = { filters: input, page: requestedPage };
-  }, [input, requestedPage, memory, route]);
+    memory.current[route] = { filters: input, page: requestedPage, onlyNew };
+  }, [input, requestedPage, onlyNew, memory, route]);
   const [watchOpen, setWatchOpen] = useState(false);
-  const [onlyNew, setOnlyNew] = useState(false);
   const filters = effective(input, profile);
   const hasKeywords = !!filters.query.trim();
   const currentFeed = feed && now - Date.parse(feed.checkedAt) < hideAfter ? feed : undefined;
@@ -445,13 +446,21 @@ export function Discover({
   const active = alerts.find((item) => searchKey(item.search.filters) === searchKey(input));
   const newCount = new Set(alerts.flatMap((item) => [...item.fresh])).size;
   const showNew = onlyNew && !!active && active.fresh.size > 0;
+  // On return, wait for the feed before deciding that a search has no unread
+  // matches. A removed or acknowledged alert must not hide future results.
+  useEffect(() => {
+    if (onlyNew && (!active || (feed && !active.fresh.size))) {
+      setOnlyNew(false);
+      setPage(1);
+    }
+  }, [active, feed, onlyNew]);
   const results = useRef<HTMLDivElement>(null);
   const update = (changes: Partial<typeof searchDefaults>) => {
     setOnlyNew(false);
     setFilters((current) => ({ ...current, ...changes }));
     setPage(1);
   };
-  function adjustResults(patch: Partial<typeof defaults>) {
+  function adjustResults(patch: Partial<typeof searchDefaults>) {
     // Switching the type or clearing a keyword should remove only that part
     // of a typed phrase and retain the rest of the search.
     if ("careerType" in patch || "query" in patch) {
@@ -470,9 +479,7 @@ export function Discover({
       })),
     [all],
   );
-  const scoped = feed && inScope(feed, { ...filters, techOnly: false }, profile, now);
-  const narrowed =
-    filters.techOnly && scoped ? { ...scoped, jobs: scoped.jobs.filter(isTechRole) } : scoped;
+  const narrowed = feed && inScope(feed, filters, profile, now);
   const matching = narrowed ? visibleOpenings(narrowed, { ...filters, careerType: "" }, now) : [];
   const byType = (type: string) =>
     type ? matching.filter((job) => (job.careerType ?? "internship") === type) : matching;
@@ -481,8 +488,13 @@ export function Discover({
     filters.order === "match" && profile.length ? byMatch(filtered, profile) : filtered;
   const jobs = showNew ? sorted.filter((job) => active.fresh.has(postingId(job))) : sorted;
   const closingCount = sorted.filter((job) => closesSoon(job, now)).length;
-  const otherFields =
-    !jobs.length && filters.techOnly && scoped ? visibleOpenings(scoped, filters, now).length : 0;
+  const changed = (Object.keys(filters) as (keyof typeof searchDefaults)[]).some(
+    (key) => input[key] !== reset[key],
+  );
+  const suggestions =
+    !jobs.length && changed && currentFeed && all.length
+      ? alternatives(currentFeed, filters, now, scopeRules(filters, profile, now))
+      : [];
   const pages = Math.ceil(jobs.length / pageSize);
   const page = Math.min(requestedPage, Math.max(1, pages));
   const offset = (page - 1) * pageSize;
@@ -508,9 +520,6 @@ export function Discover({
     requestAnimationFrame(jumpToResults);
   }
   const saved = new Map(roles.map((r) => [r.id, r]));
-  const changed = (Object.keys(filters) as (keyof typeof searchDefaults)[]).some(
-    (key) => input[key] !== reset[key],
-  );
   const clear = (
     <button type="button" className="tlink" onClick={() => update(reset)}>
       Clear filters
@@ -957,53 +966,43 @@ export function Discover({
             </div>
           ) : (
             <section className="card empty">
-              <h2>{changed ? "No matching roles" : "No current openings"}</h2>
-              {changed && <p>Try a broader search. We’ll keep your other filters.</p>}
-              {changed && (
-                <div className="alternatives">
-                  {filters.soon && (
-                    <button
-                      className="btn light"
-                      type="button"
-                      onClick={() => update({ soon: false, order: "auto" })}
-                    >
-                      Any closing date
-                    </button>
-                  )}
-                  {filters.rights && (
-                    <button
-                      className="btn light"
-                      type="button"
-                      onClick={() => update({ rights: "" })}
-                    >
-                      All work rights
-                    </button>
-                  )}
-                  {otherFields > 0 && (
-                    <button
-                      type="button"
-                      className="btn light"
-                      onClick={() => update({ techOnly: false })}
-                    >
-                      Include other fields · {otherFields} {otherFields === 1 ? "role" : "roles"}
-                    </button>
-                  )}
-                  {alternatives(narrowed ?? feed, filters, now).map(({ label, patch, count }) => (
+              <h2>{all.length ? "No matching roles" : "No current openings"}</h2>
+              {changed && all.length > 0 && (
+                <>
+                  <p>
+                    {suggestions.length
+                      ? "Choose a broader search. Only the filters shown will change."
+                      : "Try removing a few filters or start again with all available roles."}
+                  </p>
+                  <div className="alternatives">
+                    {suggestions.map(({ label, patch, count }) => (
+                      <button
+                        type="button"
+                        className="btn light"
+                        key={label}
+                        onClick={() => {
+                          adjustResults(patch);
+                          jumpToResults();
+                        }}
+                      >
+                        {label}{" "}
+                        <span>
+                          · {count} {count === 1 ? "role" : "roles"}
+                        </span>
+                      </button>
+                    ))}
                     <button
                       type="button"
-                      className="btn light"
-                      key={label}
-                      onClick={() => adjustResults(patch)}
+                      className="tlink"
+                      onClick={() => {
+                        update(reset);
+                        jumpToResults();
+                      }}
                     >
-                      {label} · {count} {count === 1 ? "role" : "roles"}
+                      Show all {all.length} {all.length === 1 ? "role" : "roles"}
                     </button>
-                  ))}
-                  {all.length > 0 && (
-                    <button type="button" className="tlink" onClick={() => update(reset)}>
-                      Show all {all.length} roles
-                    </button>
-                  )}
-                </div>
+                  </div>
+                </>
               )}
             </section>
           )}

@@ -15,7 +15,8 @@ import { Artwork, CompanyMark } from "./Artwork";
 import { projects } from "./catalog";
 import { type Open, Quote } from "./Dialogs";
 import { skills, type Workspace, type Role } from "./model";
-import type { Plan, Recommendation as Suggestion } from "./ranking";
+import { type Plan, rankedSkills, type Recommendation as Suggestion } from "./ranking";
+import "./plan.css";
 
 export type Page = "Discover" | "Plan" | "Internships" | "Evidence";
 type SectionProps = { data: Workspace; open: Open };
@@ -194,14 +195,77 @@ function Recommendation({ item, total, open }: { item: Suggestion; total: number
   );
 }
 
-function Examples({ data, open }: SectionProps) {
+function PlanSkills({
+  plan,
+  data,
+  open,
+  add,
+}: SectionProps & { plan: Plan; add: ReactNode }) {
+  const targets = rankedSkills(plan.roles);
+  const covered = new Set(data.evidence.map((entry) => entry.skill));
+  const count = targets.filter(({ skill }) => covered.has(skill)).length;
+  return (
+    <section className="card plan-skills" aria-label="Skills in your plan">
+      <div className="row spread">
+        <div>
+          <h2>{data.evidence.length ? "Skills in your plan" : "What have you already done?"}</h2>
+          <p className="muted">
+            Examples for {count} of {targets.length} {targets.length === 1 ? "skill" : "skills"}
+            {!data.evidence.length && " in your plan"}
+          </p>
+        </div>
+        {add}
+      </div>
+      <ul>
+        {targets.map(({ skill, roles }) => {
+          const saved = covered.has(skill);
+          return (
+            <li key={skill} data-covered={saved}>
+              <div className="row spread">
+                <strong>{skill}</strong>
+                <small>
+                  {roles.length} {roles.length === 1 ? "role" : "roles"}
+                </small>
+              </div>
+              <div className="row spread">
+                <button
+                  type="button"
+                  className="tlink"
+                  aria-label={saved ? `Review ${skill} example` : `Add work for ${skill}`}
+                  onClick={() => open({ type: "evidence", skill })}
+                >
+                  {saved ? <FolderCheck /> : <Plus />}
+                  {saved ? "Review" : "Add work"}
+                </button>
+                {saved ? (
+                  <span className="pill">Example added</span>
+                ) : (
+                  <button
+                    type="button"
+                    className="tlink"
+                    aria-label={`View project for ${skill}`}
+                    onClick={() => open({ type: "project", skill })}
+                  >
+                    View project <ArrowRight />
+                  </button>
+                )}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+function Examples({ data, open, plan }: SectionProps & { plan: Plan }) {
   const add = (
     <button type="button" className="btn" onClick={() => open({ type: "choose" })}>
       <Plus />
       Add example
     </button>
   );
-  if (!data.evidence.length)
+  if (!data.evidence.length && !plan.hasMentions)
     return (
       <Empty title="What have you already done?" action={add}>
         A class project, volunteer assignment or personal experiment can be useful. Save what you
@@ -210,7 +274,11 @@ function Examples({ data, open }: SectionProps) {
     );
   return (
     <div className="stack">
-      <div>{add}</div>
+      {plan.hasMentions ? (
+        <PlanSkills data={data} open={open} plan={plan} add={add} />
+      ) : (
+        <div>{add}</div>
+      )}
       {data.evidence.map((e) => {
         const roles = data.roles.filter((r) => r.skills.includes(e.skill));
         return (
@@ -278,14 +346,16 @@ export function Contents({
   navigate,
   update,
   today,
+  targetRoleId,
 }: SectionProps & {
   plan: Plan;
   page: Page;
   navigate: (page: Page) => void;
   update: (action: Change) => string;
   today: string;
+  targetRoleId?: string;
 }) {
-  if (page === "Evidence") return <Examples data={data} open={open} />;
+  if (page === "Evidence") return <Examples data={data} open={open} plan={plan} />;
   if (!data.roles.length)
     return (
       <Empty
@@ -302,7 +372,15 @@ export function Contents({
       </Empty>
     );
   if (page === "Internships")
-    return <Tracker roles={data.roles} open={open} update={update} today={today} />;
+    return (
+      <Tracker
+        roles={data.roles}
+        open={open}
+        update={update}
+        today={today}
+        targetRoleId={targetRoleId}
+      />
+    );
   if (!plan.roles.length)
     return (
       <Empty

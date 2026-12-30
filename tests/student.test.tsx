@@ -107,7 +107,8 @@ it("lets students inspect quoted conditions and recover from combined filters", 
   expect(screen.getByText("1 hr left ·")).toBeTruthy();
   parts("unknown");
   expect(screen.queryByRole("article")).toBeNull();
-  click("Any closing date");
+  expect(button("All work rights · 1 role")).toBeTruthy();
+  click("Any closing date · 1 role");
   expect(screen.getByText("Software Engineer Intern")).toBeTruthy();
   click("Clear filters");
   expect(screen.getAllByRole("article")).toHaveLength(2);
@@ -123,4 +124,24 @@ it("supports switching back to title priority while the seven-day view is active
   expect(sort.value).toBe("title");
   fireEvent.change(keyword, { target: { value: "" } });
   expect(sort.value).toBe("closing");
+});
+
+it("offers a counted way to change two constraints without losing a typed role or location", async () => {
+  const { request } = await discover();
+  const query = screen.getByLabelText("Search roles") as HTMLInputElement;
+  const country = screen.getByLabelText("Country") as HTMLSelectElement;
+  fireEvent.change(query, { target: { value: "SWE internship in Sydney" } });
+  fireEvent.change(country, { target: { value: "Australia" } });
+  click("Remote");
+  click("Past 7 days");
+  expect(screen.getByText("No matching roles")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: /^Include on-site ·/ })).toBeNull();
+  click("All posting dates + Include on-site · 2 roles");
+  expect(screen.getAllByRole("article")).toHaveLength(2);
+  expect(document.activeElement).toBe(screen.getByRole("heading", { name: "2 roles" }));
+  expect(button("Internships").getAttribute("aria-pressed")).toBe("true");
+  expect(query.value).toBe("SWE internship in Sydney");
+  expect(country.value).toBe("Australia");
+  expect(request).toHaveBeenCalledTimes(1);
+  expect(localStorage.getItem(key)).toBeNull();
 });

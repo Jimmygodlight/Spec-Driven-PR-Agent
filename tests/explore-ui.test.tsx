@@ -227,3 +227,22 @@ it("narrows to tech titles and restores all roles without losing other filters",
   expect(titles()).toEqual([finance.title]);
   expect(tech.getAttribute("aria-pressed")).toBe("false");
 });
+
+it("offers precise recovery from a company or field selected through Explore", async () => {
+  await discover();
+  fireEvent.click(button("Australia 2"));
+  fireEvent.click(screen.getByText("Companies"));
+  const directory = () => panel("Explore this search");
+  fireEvent.click(directory().getByRole("button", { name: /^Affirm\s*1$/ }));
+  const query = screen.getByLabelText("Search roles");
+  fireEvent.change(query, { target: { value: "software internship" } });
+  fireEvent.click(button("Any company · 1 role"));
+  expect(titles()).toEqual([software.title]);
+  fireEvent.click(screen.getByText("Fields"));
+  fireEvent.click(directory().getByRole("button", { name: /^Software engineering\s*1$/ }));
+  fireEvent.change(query, { target: { value: "data" } });
+  fireEvent.click(button("Any field · 1 role"));
+  expect(titles()).toEqual([data.title]);
+  expect(button("Australia 2").getAttribute("aria-pressed")).toBe("true");
+  expect(localStorage.getItem(key)).toBeNull();
+});

@@ -51,15 +51,25 @@
   border-radius: 8px;
 }
 .track-tools {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 380px) auto 1fr;
   align-items: center;
   margin: 22px 0 16px;
   gap: 14px;
 }
 .track-tools search {
   position: relative;
-  margin-right: auto;
-  flex: 0 1 380px;
+  min-width: 0;
+}
+.track-queues {
+  display: flex;
+  gap: 8px;
+  justify-self: end;
+}
+.track-window {
+  color: var(--sub);
+  margin: -2px 0 14px;
+  font-size: 13px;
 }
 .track-tools search :where(svg) {
   position: absolute;
@@ -80,6 +90,9 @@
   font-size: 13px;
   gap: 6px;
   flex: none;
+}
+.track-queues strong {
+  font-variant-numeric: tabular-nums;
 }
 .track-tools button[aria-pressed="true"],
 .track-skills .track-eligibility {
@@ -107,6 +120,12 @@
   align-items: center;
   gap: 13px 24px;
   padding: 24px 26px;
+}
+.tracked-role:focus {
+  outline: 3px solid var(--accent);
+  outline-offset: -3px;
+  border-radius: 12px;
+  background: #f4faf2;
 }
 .tracked-role + .tracked-role {
   border-top: 1px solid var(--line);
@@ -299,15 +318,19 @@
     margin-left: 0;
   }
 }
-@media (max-width: 710px) {
+@media (max-width: 800px) {
   .track-tools {
-    flex-wrap: wrap;
+    grid-template-columns: minmax(0, 1fr) auto;
     margin: 16px 0 12px;
     gap: 8px;
-    justify-content: space-between;
   }
-  .track-tools search {
-    flex: 1 0 100%;
+  .track-queues {
+    grid-column: 1 / -1;
+    justify-self: stretch;
+  }
+  .track-queues button {
+    flex: 1;
+    justify-content: center;
   }
 }
 @media (max-width: 560px) {
@@ -317,6 +340,7 @@
   .track-filters button {
     padding: 9px 8px;
     gap: 2px;
+    flex-wrap: wrap;
     font-size: clamp(11px, 3.2vw, 13px);
   }
   .track-filters strong {
@@ -332,7 +356,7 @@
   }
   .track-tools button {
     min-height: 40px;
-    padding: 7px 10px;
+    padding: 7px;
   }
   .tracked-role {
     padding: 18px 16px;
@@ -383,6 +407,9 @@
   }
   .track-tools button {
     font-size: 12px;
+  }
+  .track-queues svg {
+    display: none;
   }
   .track-stage {
     width: 116px;

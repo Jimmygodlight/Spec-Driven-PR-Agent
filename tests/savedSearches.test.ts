@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
 import type { Feed, Opening } from "../src/boards";
+import { alternatives, hideAfter } from "../src/feed";
 import { isSavedSearches, searchSchema, emptyWorkspace, searchKey, watchLimit } from "../src/model";
 import {
   capture,
@@ -7,6 +8,7 @@ import {
   deadlineLabel,
   effective,
   matchesFor,
+  scopeRules,
   unread,
 } from "../src/savedSearches";
 import { decodeBackup, hasRecords } from "../src/storage";
@@ -123,4 +125,29 @@ it.each(
   expect(
     decodeBackup(JSON.stringify({ version: 2, profile: [], roles: [], evidence: [], searches })),
   ).toBeNull();
+});
+
+it("offers only real recoveries for profile, employer and location restrictions", () => {
+  const profile = ["React"];
+  const search = { ...filters, company: "Missing employer", matchesOnly: true };
+  const suggestions = (time: number) => {
+    const current = effective(search, profile);
+    return alternatives(data, current, time, scopeRules(current, profile, time));
+  };
+  const patch = { company: "", matchesOnly: false };
+  const label = "Any company + Turn off My matches";
+  expect(suggestions(now)).toEqual([{ label, patch, count: 2 }]);
+  expect(matchesFor(data, { ...search, ...patch }, profile, now)).toEqual([b, a]);
+  expect(suggestions(now + day)).toEqual([{ label, patch, count: 1 }]);
+  expect(suggestions(now + hideAfter)).toEqual([]);
+  const current = { ...filters, matchesOnly: true };
+  expect(alternatives(data, current, now, scopeRules(current, [], now))).toEqual([
+    { label: "Turn off My matches", patch: { matchesOnly: false }, count: 2 },
+  ]);
+});
+
+it("prefers a single change even if a pair would return more roles", () => {
+  const search = { ...searchSchema, rights: "unknown", field: "Design & UX" };
+  const options = alternatives(data, search, now, scopeRules(search, [], now));
+  expect(options).toEqual([{ label: "Any field", patch: { field: "" }, count: 1 }]);
 });

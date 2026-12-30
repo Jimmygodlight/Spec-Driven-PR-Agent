@@ -336,3 +336,69 @@ it("shows every source from the same plan when more than three roles support a s
   const list = screen.getByRole("dialog").textContent;
   for (const company of ["Birch", "Elm", "Cedar", "Fir"]) expect(list).toContain(company);
 });
+
+it("shows work examples against plan skills and opens the right project and editor", async () => {
+  const { click, fill } = start();
+  await click("Evidence");
+  const region = () => screen.getByRole("region", { name: "Skills in your plan" });
+  expect(region().textContent).toContain("Examples for 0 of 4 skills");
+  const items = within(region()).getAllByRole("listitem");
+  expect(items.map((el) => el.querySelector("strong")?.textContent)).toEqual([
+    "SQL",
+    "Python",
+    "Excel",
+    "React",
+  ]);
+  expect(items[0].textContent).toContain("3 roles");
+  await click("View project for SQL");
+  expect(heading("Find the checkout drop-off")).toBeTruthy();
+  await click("Close");
+  expect(document.activeElement).toBe(button("View project for SQL"));
+  await click("Add work for SQL");
+  expect(heading("SQL evidence")).toBeTruthy();
+  await fill(/personally do/, "Grouped the rows.");
+  await fill(/check your work/, "Recounted by hand.");
+  await click("Save example");
+  expect(region().textContent).toContain("Examples for 1 of 4 skills");
+  expect(document.activeElement).toBe(button("Review SQL example"));
+  await click("Review SQL example");
+  expect(screen.getByDisplayValue("Grouped the rows.")).toBeTruthy();
+  await click("Remove");
+  await click("Confirm removal");
+  expect(region().textContent).toContain("Examples for 0 of 4 skills");
+  await click("My search");
+  expect(screen.queryByRole("region", { name: "Skills in your plan" })).toBeNull();
+  expect(button("Add example")).toBeTruthy();
+  expect(localStorage.getItem(key)).toBeNull();
+});
+
+it("counts only skills in the current plan and keeps examples for past roles accessible", async () => {
+  const posting = (skill: string, deadline: string, eligibility = "Consider") => ({
+    company: skill,
+    id: skill,
+    title: "Intern",
+    text: `Use ${skill}.`,
+    skills: [skill],
+    tracking: { stage: "Saved", deadline, eligibility, notes: "", history: [] },
+  });
+  const raw = JSON.stringify({
+    version: 2,
+    profile: [],
+    roles: [
+      posting("Python", ""),
+      posting("Excel", "2001-01-01"),
+      posting("SQL", "", "Unsure"),
+      posting("React", "", "Exclude"),
+    ],
+    evidence: [{ skill: "Excel", did: "Charted sales", check: "Verified totals", ai: "", url: "" }],
+  });
+  localStorage.setItem(key, raw);
+  const { click } = start();
+  await click("Evidence");
+  const region = screen.getByRole("region", { name: "Skills in your plan" });
+  expect(region.textContent).toContain("Examples for 0 of 1 skill");
+  expect(within(region).getAllByRole("listitem")).toHaveLength(1);
+  expect(button("Add work for Python")).toBeTruthy();
+  expect(screen.getByText("Charted sales")).toBeTruthy();
+  expect(localStorage.getItem(key)).toBe(raw);
+});

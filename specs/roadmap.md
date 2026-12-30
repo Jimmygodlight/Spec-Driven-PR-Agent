@@ -28,6 +28,7 @@
 | PR 2d | Student search, eligibility, more employers, saved searches, deadlines and custom domains | `feat/overlap-first-project` | PR 2c | in-review | [Discover](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#discover/australia) |
 | PR 2e | Secure job links, browser startup and the weekly publisher | `feat/overlap-first-project` | PR 2d | in-review | [Security](../SECURITY.md) |
 | PR 2f | Privacy policy, data collection notices and security guardrails | `feat/overlap-first-project` | PR 2e | in-review | [Privacy policy](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#privacy) · [Security](../SECURITY.md) |
+| PR 2g | Website verification, search recovery, deadlines and project evidence | `feat/overlap-first-project` | PR 2f | in-review | [Website checks](../docs/controls.md) |
 | PR 3 | Put the project brief and checks to work | `feat/practice-lab` | PR 2b | planned | — |
 | PR 4 | Share the right work with each application | `feat/evidence-packets` | PR 3 | planned | — |
 | PR 5 | Rehearse an interview with an AI reviewer | `feat/defend-your-work` | PR 4 | planned | — |

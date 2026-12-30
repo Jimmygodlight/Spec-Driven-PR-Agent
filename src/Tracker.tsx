@@ -1,6 +1,7 @@
 import {
   ArrowUpRight,
   Bookmark,
+  CalendarClock,
   CalendarDays,
   CheckCheck,
   ChevronDown,
@@ -14,7 +15,7 @@ import {
   Send,
   X,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { type RefObject, useEffect, useRef, useState } from "react";
 import { PrivacyLink } from "./Privacy";
 import { CompanyMark } from "./Artwork";
 import { savedPostingUrl } from "./boards";
@@ -32,12 +33,13 @@ import "./tracker.css";
 
 type TrackerProps = {
   roles: Role[];
+  targetRoleId?: string;
   today: string;
   open: Open;
   update: (action: Change) => string;
 };
 type Details = Omit<Tracking, "history">;
-type Filter = Stage | "All roles" | "Needs review";
+type Filter = Stage | "All roles" | "Needs review" | "Due soon";
 const icons = {
   "All roles": Layers,
   Saved: Bookmark,
@@ -53,6 +55,18 @@ const formatter = new Intl.DateTimeFormat("en-AU", {
   timeZone: "UTC",
 });
 
+// ISO calendar dates represent local days. Subtracting their UTC midnights
+// keeps the labels and filter aligned even across daylight saving changes.
+function daysUntil(date: string, today: string) {
+  return (Date.parse(date) - Date.parse(today)) / 86_400_000;
+}
+
+function dueSoon({ deadline, stage, eligibility }: Tracking, today: string) {
+  if (!deadline || stage !== "Saved" || eligibility === "Exclude") return false;
+  const days = daysUntil(deadline, today);
+  return days >= 0 && days <= 7;
+}
+
 function deadlineLabel(days: number) {
   if (days < 0) return "Deadline passed";
   if (days === 0) return "Due today";
@@ -61,8 +75,7 @@ function deadlineLabel(days: number) {
 }
 
 function Deadline({ date, today }: { date: string; today: string }) {
-  // Compare calendar dates without daylight saving offsets.
-  const days = (Date.parse(date) - Date.parse(today)) / 86_400_000;
+  const days = daysUntil(date, today);
   return (
     <div className="track-deadline" data-urgent={days <= 7}>
       <CalendarDays />
@@ -205,14 +218,24 @@ function ApplicationDetails({
   );
 }
 
-function Application({ role, today, open, update }: Omit<TrackerProps, "roles"> & { role: Role }) {
+type ApplicationProps = Omit<TrackerProps, "roles" | "targetRoleId"> & {
+  role: Role;
+  targetRef?: RefObject<HTMLElement | null>;
+};
+
+function Application({ role, today, open, update, targetRef }: ApplicationProps) {
   const [details, setDetails] = useState(false);
   const [error, setError] = useState("");
   const { stage, eligibility, deadline, notes } = trackingFor(role);
   const postingUrl = savedPostingUrl(role);
   const save = (fields: Details) => update({ type: "trackRole", id: role.id, fields });
   return (
-    <article className="tracked-role" aria-label={`${role.company} · ${role.title}`}>
+    <article
+      className="tracked-role"
+      ref={targetRef}
+      tabIndex={targetRef ? -1 : undefined}
+      aria-label={`${role.company} · ${role.title}`}
+    >
       <div className="track-identity">
         <CompanyMark role={role} />
         <div>
@@ -290,11 +313,22 @@ function Application({ role, today, open, update }: Omit<TrackerProps, "roles"> 
   );
 }
 
-export function Tracker({ roles, ...props }: TrackerProps) {
+export function Tracker({ roles, targetRoleId, ...props }: TrackerProps) {
   const [filter, setFilter] = useState<Filter>("All roles");
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState("recent");
+  const [dueSort, setDueSort] = useState("deadline");
+  const inQueue = filter === "Due soon";
+  const order = inQueue ? dueSort : sort;
   const filters = useRef<HTMLDivElement>(null);
+  const allRoles = useRef<HTMLButtonElement>(null);
+  const search = useRef<HTMLInputElement>(null);
+  const target = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!targetRoleId) return;
+    target.current?.focus({ preventScroll: true });
+    target.current?.scrollIntoView?.({ block: "center" });
+  }, [targetRoleId]);
   const edited = useRef<string | null>(null);
   const terms = query.toLowerCase().trim().split(/\s+/);
   const matching = roles.filter((role) => {
@@ -313,6 +347,7 @@ export function Tracker({ roles, ...props }: TrackerProps) {
     if (name === "All roles") return matching;
     return matching.filter((role) => {
       const item = trackingFor(role);
+      if (name === "Due soon") return dueSoon(item, props.today);
       return name === "Needs review" ? item.eligibility === "Unsure" : item.stage === name;
     });
   }
@@ -323,7 +358,7 @@ export function Tracker({ roles, ...props }: TrackerProps) {
     }
     edited.current = null;
   }, [visible]);
-  if (sort === "deadline") {
+  if (order === "deadline") {
     visible.sort((left, right) => {
       const a = trackingFor(left).deadline || "9999-12-31";
       const b = trackingFor(right).deadline || "9999-12-31";
@@ -339,6 +374,7 @@ export function Tracker({ roles, ...props }: TrackerProps) {
             <button
               type="button"
               key={name}
+              ref={name === "All roles" ? allRoles : undefined}
               data-stage={name}
               aria-pressed={filter === name}
               onClick={() => setFilter(name)}
@@ -352,34 +388,54 @@ export function Tracker({ roles, ...props }: TrackerProps) {
         <search>
           <Search />
           <input
+            ref={search}
             type="search"
             aria-label="Search my roles"
             spellCheck={false}
             maxLength={200}
             autoComplete="off"
-            placeholder="Search roles, companies or notes"
+            placeholder="Search my roles"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
         </search>
-        <button
-          type="button"
-          aria-pressed={filter === "Needs review"}
-          onClick={() => setFilter(filter === "Needs review" ? "All roles" : "Needs review")}
+        <select
+          aria-label="Sort my roles"
+          value={order}
+          onChange={(e) => (inQueue ? setDueSort : setSort)(e.target.value)}
         >
-          <CircleHelp /> Needs review <strong>{byFilter("Needs review").length}</strong>
-        </button>
-        <select aria-label="Sort my roles" value={sort} onChange={(e) => setSort(e.target.value)}>
           <option value="recent">Last saved</option>
           <option value="deadline">Deadline first</option>
         </select>
+        <div className="track-queues">
+          <button
+            type="button"
+            aria-pressed={inQueue}
+            onClick={() => setFilter(inQueue ? "All roles" : "Due soon")}
+          >
+            <CalendarClock /> Due soon <strong>{byFilter("Due soon").length}</strong>
+          </button>
+          <button
+            type="button"
+            aria-pressed={filter === "Needs review"}
+            onClick={() => setFilter(filter === "Needs review" ? "All roles" : "Needs review")}
+          >
+            <CircleHelp /> Needs review <strong>{byFilter("Needs review").length}</strong>
+          </button>
+        </div>
       </div>
+      {inQueue && visible.length > 0 && (
+        <p className="track-window">
+          Saved roles due today or in the next 7 days. Check the posting for the exact closing time.
+        </p>
+      )}
       {visible.length ? (
         <div className="card">
           {visible.map((role) => (
             <Application
               key={role.id}
               role={role}
+              targetRef={targetRoleId === role.id ? target : undefined}
               {...props}
               update={(change) => {
                 edited.current = role.id;
@@ -393,25 +449,46 @@ export function Tracker({ roles, ...props }: TrackerProps) {
           <h2>
             {query.trim()
               ? "No matching roles"
-              : filter === "Needs review"
-                ? "No roles to review"
-                : `No roles in ${filter}`}
+              : inQueue
+                ? "No applications due soon"
+                : filter === "Needs review"
+                  ? "No roles to review"
+                  : `No roles in ${filter}`}
           </h2>
           <p>
-            {filter === "Needs review"
-              ? "Choose Unsure under Eligibility in Details & notes to keep track of requirements you need to check."
-              : "Try another stage or clear your search."}
+            {query.trim()
+              ? "Try another company, role, skill or word from your notes."
+              : inQueue
+                ? "Use Details & notes to set a deadline. Saved roles due today or in the next 7 days appear here unless you exclude them."
+                : filter === "Needs review"
+                  ? "Choose Unsure under Eligibility in Details & notes to keep track of requirements you need to check."
+                  : "Try another stage or clear your search."}
           </p>
-          <button
-            type="button"
-            className="btn"
-            onClick={() => {
-              setQuery("");
-              setFilter("All roles");
-            }}
-          >
-            Show all roles
-          </button>
+          <div className="row">
+            {query.trim() && filter !== "All roles" && (
+              <button
+                type="button"
+                className="btn light"
+                onClick={() => {
+                  setQuery("");
+                  search.current?.focus();
+                }}
+              >
+                Clear search
+              </button>
+            )}
+            <button
+              type="button"
+              className="btn"
+              onClick={() => {
+                setQuery("");
+                setFilter("All roles");
+                allRoles.current?.focus();
+              }}
+            >
+              Show all roles
+            </button>
+          </div>
         </div>
       )}
     </div>

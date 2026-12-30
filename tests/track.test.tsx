@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import App from "../src/App";
-import { localDate, type Role } from "../src/model";
+import { localDate, type Role, type Tracking } from "../src/model";
 
 const key = "overlap:v1";
 const role: Role = {
@@ -35,9 +35,92 @@ beforeAll(() => {
 beforeEach(() => window.history.replaceState(null, "", "#internships"));
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   vi.restoreAllMocks();
   localStorage.clear();
   window.history.replaceState(null, "", "/");
+});
+
+function dated(company: string, deadline: string, fields: Partial<Tracking> = {}): Role {
+  const stage = fields.stage ?? "Saved";
+  return {
+    ...role,
+    id: company,
+    company,
+    tracking: {
+      stage,
+      deadline,
+      eligibility: "Consider",
+      notes: "",
+      history: stage === "Saved" ? [] : [{ stage, date: "2027-10-01" }],
+      ...fields,
+    },
+  };
+}
+
+function startDated(roles: Role[]) {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2027, 9, 2, 23, 59));
+  localStorage.setItem(key, JSON.stringify({ version: 2, roles, profile: [], evidence: [] }));
+  render(<App />);
+}
+
+it("lists actionable deadlines through day seven, ordered by date and updated at local midnight", () => {
+  startDated([
+    role,
+    dated("Today", "2027-10-02"),
+    dated("Yesterday", "2027-10-01"),
+    dated("Unsure", "2027-10-03", { eligibility: "Unsure" }),
+    dated("Last day", "2027-10-09"),
+    dated("Later", "2027-10-10"),
+    dated("Excluded", "2027-10-04", { eligibility: "Exclude" }),
+    dated("Sent", "2027-10-04", { stage: "Applied" }),
+    dated("Done", "2027-10-04", { stage: "Closed" }),
+  ]);
+  const saved = localStorage.getItem(key);
+  const companies = () => screen.getAllByRole("article").map((el) => el.getAttribute("aria-label"));
+  fireEvent.click(button("Due soon 3"));
+  expect(companies()).toEqual(["Today", "Unsure", "Last day"].map((c) => `${c} · Cloud Intern`));
+  expect(screen.getByText("Due in 7 days")).toBeTruthy();
+  expect(screen.getByDisplayValue("Deadline first")).toBeTruthy();
+  vi.setSystemTime(new Date(2027, 9, 3, 0, 1));
+  fireEvent(document, new Event("visibilitychange"));
+  expect(companies()).toEqual(["Unsure", "Last day", "Later"].map((c) => `${c} · Cloud Intern`));
+  fireEvent.click(button("Due soon 3"));
+  expect(screen.getAllByRole("article")).toHaveLength(9);
+  expect(screen.getByDisplayValue("Last saved")).toBeTruthy();
+  expect(localStorage.getItem(key)).toBe(saved);
+});
+
+it("updates the deadline queue with search, stage changes and notes edits, and restores focus", () => {
+  startDated([
+    dated("Campus", "2027-10-03", { notes: "Check transcript" }),
+    dated("Lab", "2027-10-04"),
+  ]);
+  const search = screen.getByLabelText("Search my roles");
+  fireEvent.change(search, { target: { value: "transcript" } });
+  fireEvent.click(button("Due soon 1"));
+  expect(screen.getAllByRole("article")).toHaveLength(1);
+  fireEvent.click(button("Details & notes"));
+  fireEvent.change(screen.getByLabelText("Application notes"), { target: { value: "Done" } });
+  fireEvent.click(button("Save details"));
+  expect(document.activeElement).toBe(button("Due soon 0"));
+  expect(screen.getByText("No matching roles")).toBeTruthy();
+  fireEvent.click(button("Clear search"));
+  expect(button("Due soon 2").getAttribute("aria-pressed")).toBe("true");
+  expect(document.activeElement).toBe(search);
+  fireEvent.change(screen.getByLabelText(/Stage for Campus/), { target: { value: "Applied" } });
+  expect(document.activeElement).toBe(button("Due soon 1"));
+  fireEvent.click(button("Details & notes"));
+  fireEvent.change(screen.getByLabelText("Application deadline"), { target: { value: "" } });
+  fireEvent.click(button("Save details"));
+  expect(screen.getByText("No applications due soon")).toBeTruthy();
+  expect(document.activeElement).toBe(button("Due soon 0"));
+  fireEvent.click(button("Show all roles"));
+  expect(screen.getAllByRole("article")).toHaveLength(2);
+  expect(document.activeElement).toBe(button("All roles 2"));
+  expect(screen.getByText("Done")).toBeTruthy();
+  expect(screen.getByDisplayValue("Applied")).toBeTruthy();
 });
 
 it("tracks stage changes after reload and excludes applied roles from planning", async () => {

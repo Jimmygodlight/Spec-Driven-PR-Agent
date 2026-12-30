@@ -59,12 +59,7 @@ function BackupDialog({ workspace, dismiss }: Props & { dismiss: () => void }) {
     dialog.current?.close();
     dismiss();
   }
-  const hasData = !!(
-    data.roles.length ||
-    data.evidence.length ||
-    data.profile?.length ||
-    data.searches?.length
-  );
+  const hasData = workspace.hasPersonalData;
   function download() {
     setError("");
     setMessage("");

@@ -171,6 +171,12 @@ A visitor can open the [privacy policy](https://jimmygodlight.github.io/Spec-Dri
 
 An unsupported link now stops at a missing-page message. We tested that a saved role containing markup still reads as text after a reload. Backup import rejects duplicate fields and excessive nesting. Build and Git checks guard against publishing credentials or a personal backup. The [security checklist](SECURITY.md#security-checklist-for-the-current-site) records what must change if Overlap adds accounts, payments or a backend.
 
+## 30 December 2026 · Following a job from search to application
+
+A phone test reproduced a frustrating detour. A student on page two of Australian results could open Plan, tap Discover and land back in worldwide results. The website now remembers which search to reopen. A saved posting takes the student straight to the right application card. The URL contains no personal search terms or role IDs.
+
+Discover can suggest a pair of changes when adjusting one filter would still leave an empty list. My roles puts upcoming deadlines in one place. Evidence uses the same roles as Plan to show where an example would help. We tested the whole sequence with two fictional postings, then checked that clearing personal data also clears the remembered filters.
+
 ## What to check next
 
 - Check the first unattended refresh against the public snapshot and record missing sources.

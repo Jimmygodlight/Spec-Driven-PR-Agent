@@ -117,6 +117,7 @@ export function useWorkspace() {
     canRestore,
     restore,
     data,
+    hasPersonalData: hasRecords(personal),
     personalRoles: personal.roles,
     personalSearches: personal.searches ?? [],
     personalSkills: personal.profile ?? [],

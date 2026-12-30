@@ -1,4 +1,5 @@
 import {
+  ArrowUp,
   BriefcaseBusiness,
   Compass,
   FolderCheck,
@@ -85,6 +86,10 @@ function Workspace({ view }: { view: ReturnType<typeof routeState>["view"] }) {
   const [route, setRoute] = useState<Route>(() => requestedPage() ?? homeRoute);
   const page = route === "DiscoverAustralia" ? "Discover" : route;
   const discovering = page === "Discover";
+  const [targetRoleId, setTargetRoleId] = useState<string>();
+  const main = useRef<HTMLElement>(null);
+  const lastSearch = useRef<"Discover" | "DiscoverAustralia">("Discover");
+  const previousRoute = useRef(route);
   const [panel, setPanel] = useState<Panel | null>(null);
   // Keep each discovery route's search for Back/Forward in memory only.
   const searches = useRef<SearchMemory>({});
@@ -106,6 +111,16 @@ function Workspace({ view }: { view: ReturnType<typeof routeState>["view"] }) {
     ],
     Evidence: ["Your evidence", "Save your work and prepare to explain how you checked it."],
   };
+  useEffect(() => {
+    if (view !== "app") return;
+    if (route === "Discover" || route === "DiscoverAustralia") lastSearch.current = route;
+    // Use static labels only. Private filters and saved roles never belong in tab titles.
+    document.title = `${page === "Internships" ? "My roles" : page} · Overlap`;
+    if (previousRoute.current !== route && !targetRoleId && location.hash !== "#install")
+      main.current?.focus({ preventScroll: true });
+    previousRoute.current = route;
+  }, [page, route, view, targetRoleId]);
+
   useEffect(() => {
     if (!announcement) return;
     const timer = setTimeout(() => setAnnouncement(""), 3500);
@@ -130,7 +145,9 @@ function Workspace({ view }: { view: ReturnType<typeof routeState>["view"] }) {
     const followHash = () => {
       opener.current = null;
       setPanel(null);
-      if (!location.hash || requestedPage()) setRoute(requestedPage() ?? homeRoute);
+      setTargetRoleId(undefined);
+      const next = requestedPage();
+      if (!location.hash || next) setRoute(next ?? homeRoute);
       setAnnouncement("");
       document.documentElement.scrollTop = 0;
     };
@@ -138,13 +155,18 @@ function Workspace({ view }: { view: ReturnType<typeof routeState>["view"] }) {
     return () => window.removeEventListener("hashchange", followHash);
   }, [homeRoute]);
 
-  function navigate(next: Page) {
-    const hash = `#${next.toLowerCase()}`;
+  function navigate(next: Page, roleId?: string) {
+    // A return from another tab resumes the last search. Direct URLs still
+    // open their own view, with independent worldwide and Australian filters.
+    const destination = next === "Discover" && !discovering ? lastSearch.current : next;
+    const hash =
+      destination === "DiscoverAustralia" ? "#discover/australia" : `#${next.toLowerCase()}`;
     if (!window.location.hash) {
       window.history.replaceState(null, "", `#${page.toLowerCase()}`);
     }
     if (window.location.hash !== hash) window.history.pushState(null, "", hash);
-    setRoute(next);
+    setTargetRoleId(roleId);
+    setRoute(destination);
     setAnnouncement("");
     document.documentElement.scrollTop = 0;
   }
@@ -169,6 +191,7 @@ function Workspace({ view }: { view: ReturnType<typeof routeState>["view"] }) {
     setPanel(null);
     if (cleared) {
       searches.current = {};
+      lastSearch.current = "Discover";
       navigate("Plan");
     }
     setAnnouncement(
@@ -228,7 +251,7 @@ function Workspace({ view }: { view: ReturnType<typeof routeState>["view"] }) {
           )}
         </div>
       )}
-      <main className="wrap" tabIndex={-1}>
+      <main className="wrap" ref={main} tabIndex={-1}>
         {discovering ? (
           <Discover
             key={route}
@@ -240,9 +263,9 @@ function Workspace({ view }: { view: ReturnType<typeof routeState>["view"] }) {
             updateWatches={(items) => update({ type: "updateSearches", searches: items })}
             saveSkills={(skills) => update({ type: "saveProfile", skills })}
             review={(draft) => open({ type: "role", draft })}
-            showSaved={() => {
+            showSaved={(id) => {
               setScope("personal");
-              navigate("Internships");
+              navigate("Internships", id);
             }}
           />
         ) : (
@@ -257,6 +280,7 @@ function Workspace({ view }: { view: ReturnType<typeof routeState>["view"] }) {
                   type="button"
                   aria-pressed={demo}
                   onClick={() => {
+                    setTargetRoleId(undefined);
                     setScope("sample");
                     setAnnouncement("");
                   }}
@@ -268,6 +292,7 @@ function Workspace({ view }: { view: ReturnType<typeof routeState>["view"] }) {
                   type="button"
                   aria-pressed={!demo}
                   onClick={() => {
+                    setTargetRoleId(undefined);
                     setScope("personal");
                     setAnnouncement("");
                   }}
@@ -279,6 +304,7 @@ function Workspace({ view }: { view: ReturnType<typeof routeState>["view"] }) {
             </div>
             <Contents
               key={scope}
+              targetRoleId={targetRoleId}
               today={workspace.today}
               update={update}
               plan={plan}
@@ -302,12 +328,22 @@ function Workspace({ view }: { view: ReturnType<typeof routeState>["view"] }) {
                 : "Saved in this browser. Clearing browser data removes your work."}
         </div>
         <div className="row footer-actions">
+          {discovering && !portablePlanner && (
+            <button
+              className="tlink"
+              type="button"
+              onClick={() => {
+                document.documentElement.scrollTop = 0;
+                main.current
+                  ?.querySelector<HTMLInputElement>(".search-tools input")
+                  ?.focus({ preventScroll: true });
+              }}
+            >
+              <ArrowUp /> Back to search
+            </button>
+          )}
           {!discovering && !demo && <Backup workspace={workspace} />}
-          {((!discovering && !demo) ||
-            (discovering &&
-              (workspace.personalSkills.length > 0 ||
-                workspace.personalSearches.length > 0 ||
-                workspace.personalRoles.length > 0))) && (
+          {((!discovering && !demo) || (discovering && workspace.hasPersonalData)) && (
             <button type="button" className="tlink danger" onClick={() => open({ type: "clear" })}>
               Clear my data
             </button>

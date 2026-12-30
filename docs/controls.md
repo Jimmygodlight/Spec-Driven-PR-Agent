@@ -1,4 +1,23 @@
-# Overlap 0.2.0 interaction checklist
+# Overlap website checks
+
+## 0.3.3 · 30 December 2026
+
+The current checks follow what a student does across the website. [Run them locally](../README.md#develop-locally) with `npm run verify`. To rerun just the workflows added in this release, build with `npm run build:standalone`, then run `node tests/browser/run.mjs journeys student accessibility`.
+
+| Area | What to verify | Automated checks |
+| --- | --- | --- |
+| Discover | Country, metro area, career stage and skill selections agree with the cards. Every suggested way out of an empty search returns its advertised count. Paging and quick review follow the same order. | [Discover](../tests/browser/discover.mjs) · [Search logic](../tests/savedSearches.test.ts) |
+| Saved searches | The unread filter survives a trip to My roles. Opening an alert leaves it unread until the student marks it as seen. A missing board cannot generate false alerts when it recovers. | [Student workflows](../tests/browser/student.mjs) |
+| Navigation | From page two of Australian results, open Plan or Evidence and return. The same posting should be in the same position. Choosing a saved stage focuses that exact application. No role IDs or private terms appear in the URL. | [Cross-page workflows](../tests/browser/journeys.mjs) |
+| My roles | Due soon includes today through seven days ahead using local dates. An application leaves the view on submission, exclusion or expiry. Deadline, eligibility and notes edits update filters. | [Tracker](../tests/track.test.tsx) |
+| Plan and Evidence | Only eligible postings count. Inspect a source, open a project brief, record a checked example, and see the next uncovered skill. Example mode stays separate from personal work. | [Planner](../tests/browser/planner.mjs) · [Skill coverage](../tests/app.test.tsx) |
+| Privacy and recovery | Open the policy before reading personal records. Preserve drafts. Reject invalid files and conflicting writes. Export, clear and restore an isolated test workspace. | [Privacy](../tests/browser/privacy.mjs) · [Security](../tests/browser/security.mjs) · [Backups](../tests/browser/backup.mjs) |
+| Install and offline | Check install guidance, successive feed versions, offline restart, expiry, network recovery and portable HTML. | [Platform](../tests/browser/platform.mjs) · [Outages](../tests/browser/outages.mjs) |
+| Accessibility and layout | Check important screens and dialogs with axe, keyboard focus, mobile navigation and overflow at 320, 390, 768, 1024 and 1440 pixels. | [Accessibility](../tests/browser/accessibility.mjs) · [Timing](../tests/browser/performance.mjs) |
+
+The browser suites use synthetic records and intercept external links. Physical-device installation, manual screen-reader review and the availability of individual employer listings require separate checks. Automated tests alone cannot verify them.
+
+## Archived 0.2.0 interaction checklist
 
 Counts describe distinct actions by purpose and context. All instances of a repeated job row, page number, skill choice, stage selector or daily date field share one action. Different screens with different results have separate entries. Browser history and gestures count. A device-level installation is a separate manual gate, recorded below. Network scenarios, responsive widths and accessibility scans are additional tests rather than additional controls.
 

@@ -1,7 +1,7 @@
 import type { Feed, Opening } from "./boards";
 import { australia, australianOffice, locationMatches, metroAreas } from "./locations";
 import { findSkills } from "./searchSkills";
-import { localDate, mentions, type Role, skills, trackingFor } from "./model";
+import { type Criteria, localDate, mentions, type Role, skills, trackingFor } from "./model";
 
 const day = 86_400_000;
 export const staleAfter = 8 * day;
@@ -260,24 +260,77 @@ export function excerptMatch(job: Opening, query: string) {
   };
 }
 
-export function visibleOpenings(feed: Feed, filters: Filters, now: number) {
-  if (now - Date.parse(feed.checkedAt) >= hideAfter) return [];
+// The same rules filter listings and identify exactly what would need to
+// change to find a match. Expired jobs and stale snapshots are never options.
+export type SearchRule = {
+  label: string;
+  patch: Partial<Criteria>;
+  matches: (job: Opening) => boolean;
+};
+
+function listingRules(filters: Filters, now: number) {
   const { query, careerType } = roleSearch(filters);
   const terms = keywords(query);
   const location = filters.location.trim().toLowerCase();
-  const result = feed.jobs.filter((job) => {
-    if (job.deadline && Date.parse(job.deadline) <= now) return false;
-    if (filters.recent && (!job.publishedAt || Date.parse(job.publishedAt) < now - 7 * day))
-      return false;
-    if (careerType && (job.careerType ?? "internship") !== careerType) return false;
-    if (filters.remote && !/\bremote\b/i.test(job.location)) return false;
-    if (filters.country && !matchesCountry(job.location, filters.country)) return false;
-    if (!locationMatches(job.location, location)) return false;
-    if (filters.skill && !openingSkills(job).includes(filters.skill)) return false;
-    if (!terms.length) return true;
-    const text = searchableText(job);
-    return terms.every((term) => matchWeight(text, term));
-  });
+  const rules: SearchRule[] = [];
+  if (careerType)
+    rules.push({
+      label: "All role types",
+      patch: { careerType: "" },
+      matches: (job) => (job.careerType ?? "internship") === careerType,
+    });
+  if (filters.skill)
+    rules.push({
+      label: `Remove ${filters.skill}`,
+      patch: { skill: "" },
+      matches: (job) => openingSkills(job).includes(filters.skill),
+    });
+  if (location)
+    rules.push({
+      label: "Any city",
+      patch: { location: "" },
+      matches: (job) => locationMatches(job.location, location),
+    });
+  if (filters.country)
+    rules.push({
+      label: "All countries",
+      patch: { country: "" },
+      matches: (job) => matchesCountry(job.location, filters.country),
+    });
+  if (filters.recent)
+    rules.push({
+      label: "All posting dates",
+      patch: { recent: false },
+      matches: (job) => !!job.publishedAt && Date.parse(job.publishedAt) >= now - 7 * day,
+    });
+  if (filters.remote)
+    rules.push({
+      label: "Include on-site",
+      patch: { remote: false },
+      matches: (job) => /\bremote\b/i.test(job.location),
+    });
+  if (terms.length)
+    rules.push({
+      label: "Clear keyword",
+      patch: { query: "" },
+      matches: (job) => {
+        const text = searchableText(job);
+        return terms.every((term) => matchWeight(text, term));
+      },
+    });
+  return { terms, rules };
+}
+
+function available(job: Opening, now: number) {
+  return !job.deadline || Date.parse(job.deadline) > now;
+}
+
+export function visibleOpenings(feed: Feed, filters: Filters, now: number) {
+  if (now - Date.parse(feed.checkedAt) >= hideAfter) return [];
+  const { terms, rules } = listingRules(filters, now);
+  const result = feed.jobs.filter(
+    (job) => available(job, now) && rules.every((rule) => rule.matches(job)),
+  );
 
   if (filters.order === "title" && terms.length) {
     return result
@@ -298,21 +351,27 @@ export function visibleOpenings(feed: Feed, filters: Filters, now: number) {
   return result;
 }
 
-// Only suggest changes with actual results. Never remove a filter silently.
-export function alternatives(feed: Feed, filters: Filters, now: number) {
-  const options: { label: string; patch: Partial<Filters> }[] = [];
-  if (filters.careerType) options.push({ label: "All role types", patch: { careerType: "" } });
-  if (filters.skill) options.push({ label: `Remove ${filters.skill}`, patch: { skill: "" } });
-  if (filters.location) options.push({ label: "Any city", patch: { location: "" } });
-  if (filters.country) options.push({ label: "All countries", patch: { country: "" } });
-  if (filters.recent) options.push({ label: "All posting dates", patch: { recent: false } });
-  if (filters.remote) options.push({ label: "Include on-site", patch: { remote: false } });
-  if (filters.query) options.push({ label: "Clear keyword", patch: { query: "" } });
-  return options
-    .map((option) => ({
-      ...option,
-      count: visibleOpenings(feed, { ...filters, ...option.patch }, now).length,
-    }))
-    .filter((option) => option.count > 0)
-    .slice(0, 3);
+// Offer the smallest change first. If no single change works, count pairs
+// of blocking filters in one pass instead of running every pair of searches.
+export function alternatives(feed: Feed, filters: Filters, now: number, scope: SearchRule[] = []) {
+  if (now - Date.parse(feed.checkedAt) >= hideAfter) return [];
+  const rules = [...listingRules(filters, now).rules, ...scope];
+  const counts = new Map<string, { label: string; patch: Partial<Criteria>; count: number }>();
+  let limit = 2;
+  for (const job of feed.jobs) {
+    if (!available(job, now)) continue;
+    const blocked = rules.filter((rule) => !rule.matches(job));
+    if (blocked.length === 0) return [];
+    if (blocked.length > limit) continue;
+    if (blocked.length < limit) {
+      counts.clear();
+      limit = blocked.length;
+    }
+    const label = blocked.map((rule) => rule.label).join(" + ");
+    const existing = counts.get(label);
+    if (existing) existing.count++;
+    else
+      counts.set(label, { label, patch: { ...blocked[0].patch, ...blocked[1]?.patch }, count: 1 });
+  }
+  return [...counts.values()].sort((a, b) => b.count - a.count).slice(0, 3);
 }
