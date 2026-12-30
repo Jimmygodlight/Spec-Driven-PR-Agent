@@ -46,6 +46,7 @@ function testRepo(t) {
     "scripts/publish-feed.mjs",
     "scripts/site.mjs",
     "src/boards.ts",
+    "src/workdayBoards.ts",
     "src/locations.ts",
   ]) {
     mkdirSync(join(cwd, dirname(file)), { recursive: true });

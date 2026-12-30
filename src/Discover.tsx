@@ -60,6 +60,7 @@ import {
   unread,
 } from "./savedSearches";
 import "./discover.css";
+import { Companies, Upcoming, ExploreLinks, type Section } from "./DirectoryView";
 import "./watch.css";
 
 const pageSize = 12;
@@ -213,7 +214,10 @@ function Illustration() {
   );
 }
 
-type Actions = { review: (draft: Role) => void; showSaved: (id: string) => void };
+type Actions = {
+  review: (draft: Role) => void;
+  showSaved: (id: string) => void;
+};
 function Listing({
   job,
   query,
@@ -392,6 +396,7 @@ function ResultPages({
 }
 
 export function Discover({
+  section,
   memory,
   route,
   roles,
@@ -402,6 +407,7 @@ export function Discover({
   updateWatches,
   saveSkills,
 }: Actions & {
+  section?: Section;
   memory: RefObject<SearchMemory>;
   route: SearchRoute;
   roles: Role[];
@@ -428,8 +434,8 @@ export function Discover({
   const [requestedPage, setPage] = useState(() => memory.current[route]?.page ?? 1);
   const [onlyNew, setOnlyNew] = useState(() => memory.current[route]?.onlyNew ?? false);
   useEffect(() => {
-    memory.current[route] = { filters: input, page: requestedPage, onlyNew };
-  }, [input, requestedPage, onlyNew, memory, route]);
+    if (!section) memory.current[route] = { filters: input, page: requestedPage, onlyNew };
+  }, [input, requestedPage, onlyNew, memory, route, section]);
   const [watchOpen, setWatchOpen] = useState(false);
   const filters = effective(input, profile);
   const hasKeywords = !!filters.query.trim();
@@ -464,7 +470,11 @@ export function Discover({
     // Switching the type or clearing a keyword should remove only that part
     // of a typed phrase and retain the rest of the search.
     if ("careerType" in patch || "query" in patch) {
-      update({ query: filters.query, careerType: filters.careerType, ...patch });
+      update({
+        query: filters.query,
+        careerType: filters.careerType,
+        ...patch,
+      });
     } else update(patch);
   }
   const age = feed ? now - Date.parse(feed.checkedAt) : 0;
@@ -526,8 +536,64 @@ export function Discover({
     </button>
   );
 
+  const australia = route === "australia";
+  const links = !localFile && <ExploreLinks section={section} australia={australia} />;
+  if (section) {
+    const listing = (job: Opening) => (
+      <Listing
+        key={postingId(job)}
+        job={job}
+        now={now}
+        isNew={false}
+        query=""
+        saved={saved.get(postingId(job))}
+        profile={profile}
+        review={review}
+        showSaved={showSaved}
+      />
+    );
+    return (
+      <div className="discover">
+        {links}
+        {!currentFeed && (
+          <p role="status" className="feed-note">
+            {loading
+              ? "Loading current listings…"
+              : "Current listings unavailable. You can still explore the directory and program calendar."}{" "}
+            {!loading && (
+              <button type="button" className="tlink" onClick={reload}>
+                Reload
+              </button>
+            )}
+          </p>
+        )}
+        {section === "Companies" ? (
+          <Companies
+            checked={currentFeed?.boards ?? []}
+            jobs={all}
+            listing={listing}
+            australia={australia}
+          />
+        ) : (
+          <Upcoming jobs={all} listing={listing} now={now} australia={australia} />
+        )}
+        {currentFeed && (
+          <p className="directory-note">
+            Listings checked {headerDate.format(Date.parse(currentFeed.checkedAt))} UTC ·{" "}
+            {currentFeed.boards.length} of {totalBoards} boards.{" "}
+            {offline
+              ? "Offline. Reconnect to open links."
+              : age >= staleAfter
+                ? "The weekly update is overdue."
+                : ""}
+          </p>
+        )}
+      </div>
+    );
+  }
   return (
     <div className="discover">
+      {links}
       <section className="finder">
         <div className="finder-top">
           <div>

@@ -1,3 +1,7 @@
+import { setTimeout as delay } from "node:timers/promises";
+import { workdayBoards } from "../src/workdayBoards.ts";
+import { internshipFilters, internshipLocation, internshipTitle } from "./workday-extra.mjs";
+
 // The public Workday location IDs differ by employer. Resolve them at each
 // refresh and check the country again on the individual posting.
 const sites = {
@@ -131,56 +135,67 @@ function closingTime(html) {
 }
 
 export async function workdayJobs(board, fetcher = fetch, now = new Date()) {
-  if (!Object.hasOwn(sites, board)) throw new Error("Unknown Workday board");
-  const { cluster, site, careers } = sites[board];
-  const host = `https://${board}.${cluster}.myworkdayjobs.com`;
+  const expanded = Object.hasOwn(workdayBoards, board);
+  if (!expanded && !Object.hasOwn(sites, board)) throw new Error("Unknown Workday board");
+  const config = expanded ? workdayBoards[board] : sites[board];
+  const site = config.site.split("/").at(-1);
+  const host = expanded
+    ? `https://${board === "wf" ? "wf.wd1.myworkdayjobs.com" : config.host}`
+    : `https://${board}.${config.cluster}.myworkdayjobs.com`;
+  const careers = expanded ? `https://${config.host}/${config.site}` : config.careers;
   const base = `${host}/wday/cxs/${board}/${site}`;
-  const timeLimit = AbortSignal.timeout(65_000);
+  const timeLimit = AbortSignal.timeout(expanded ? 140_000 : 65_000);
   async function request(path, payload) {
-    const response = await fetcher(base + path, {
-      ...(payload ? { method: "POST", body: JSON.stringify(payload) } : {}),
-      headers: {
-        Accept: "application/json",
-        "Accept-Language": "en-US",
-        "Content-Type": "application/json",
-        "User-Agent": "Overlap/1.0 internship directory",
-      },
-      redirect: "error",
-      signal: AbortSignal.any([timeLimit, AbortSignal.timeout(15_000)]),
-    });
+    const send = () =>
+      fetcher(base + path, {
+        ...(payload ? { method: "POST", body: JSON.stringify(payload) } : {}),
+        headers: {
+          Accept: "application/json",
+          "Accept-Language": "en-US",
+          "Content-Type": "application/json",
+          "User-Agent": "Overlap/1.0 internship directory",
+        },
+        redirect: "error",
+        signal: AbortSignal.any([timeLimit, AbortSignal.timeout(15_000)]),
+      });
+    // All requests here are read-only, including Workday's POST search. A
+    // large intake can need dozens of detail requests. Retry a transient
+    // transport failure once within the same total budget, never a 4xx.
+    let response;
+    try {
+      response = await send();
+    } catch (error) {
+      if (
+        !expanded ||
+        timeLimit.aborted ||
+        (error?.name !== "TimeoutError" && !(error instanceof TypeError))
+      )
+        throw error;
+    }
+    if (expanded && (!response || response.status >= 500)) {
+      await delay(300, undefined, { signal: timeLimit });
+      response = await send();
+    }
     if (!response.ok) throw new Error(`Workday HTTP ${response.status}`);
     return response.json();
   }
-  const page = (appliedFacets, offset = 0) =>
+  const page = (appliedFacets, offset = 0, searchText = "") =>
     request("/jobs", {
       appliedFacets,
       limit: 20,
       offset,
-      searchText: "",
+      searchText,
     });
-  const initial = await page({});
+  const initial = await page({}, 0, expanded ? "intern" : "");
   if (initial?.total === 0 && initial.jobPostings?.length === 0) return [];
-  const facets = initial?.facets?.find((f) => f.facetParameter === "locationMainGroup")?.values;
-  const country =
-    facets?.find((f) => f.facetParameter === "locationCountry") ??
-    initial?.facets?.find((f) => f.facetParameter === "Location_Country");
-  const choices = (country ?? facets?.find((f) => f.facetParameter === "locations"))?.values;
-  if (!Array.isArray(choices) || !choices.length) throw new Error("Missing Workday locations");
-  const locations = choices
-    .filter((v) => (country ? v.descriptor === "Australia" : australian.test(v.descriptor)))
-    .map((v) => v.id);
-  if (!locations.length) return [];
-  if (
-    locations.length > 100 ||
-    locations.some((id) => typeof id !== "string" || !/^[a-f0-9]{32}$/i.test(id))
-  )
-    throw new Error("Invalid Workday location IDs");
-
+  const query = expanded ? internshipFilters(board, initial) : australiaFilters(initial);
+  if (!query) return [];
+  const stageFor = expanded ? (title) => internshipTitle(title, now) && "internship" : careerStage;
   let offset = 0;
   let total;
   const paths = new Set();
   do {
-    const result = await page({ [country?.facetParameter ?? "locations"]: locations }, offset);
+    const result = await page(query.filters, offset, query.search);
     total ??= result.total;
     const rows = result.jobPostings;
     if (
@@ -193,7 +208,7 @@ export async function workdayJobs(board, fetcher = fetch, now = new Date()) {
       throw new Error("Incomplete Workday results");
     for (const row of rows) {
       if (typeof row?.title !== "string") throw new Error("Invalid Workday title");
-      if (!careerStage(row.title)) continue;
+      if (!stageFor(row.title)) continue;
       if (
         typeof row.externalPath !== "string" ||
         !/^\/job\/[a-z0-9-]+\/[a-z0-9-]+_[a-z0-9-]{1,36}$/i.test(row.externalPath)
@@ -204,9 +219,8 @@ export async function workdayJobs(board, fetcher = fetch, now = new Date()) {
     offset += rows.length;
   } while (offset < total);
 
-  if (paths.size > 30) throw new Error("Unexpected Workday detail count");
-  const jobs = [];
-  for (const path of paths) {
+  if (paths.size > (expanded ? 125 : 30)) throw new Error("Unexpected Workday detail count");
+  async function load(path) {
     const { jobPostingInfo: info } = await request(path);
     if (
       !info ||
@@ -214,14 +228,14 @@ export async function workdayJobs(board, fetcher = fetch, now = new Date()) {
       info.externalUrl !== (careers ?? `${host}/${site}`) + path
     )
       throw new Error("Mismatched Workday posting");
-    const stage = careerStage(info.title);
-    if (
-      info.posted !== true ||
-      info.canApply !== true ||
-      info.country?.descriptor !== "Australia" ||
-      !stage
-    )
-      continue;
+    const stage = stageFor(info.title);
+    if (info.posted !== true || info.canApply !== true || !stage) return null;
+    const primary = expanded
+      ? internshipLocation(board, info)
+      : info.country?.descriptor === "Australia"
+        ? info.location
+        : null;
+    if (primary === null) return null;
     if (
       typeof info.location !== "string" ||
       !info.location.trim() ||
@@ -229,30 +243,64 @@ export async function workdayJobs(board, fetcher = fetch, now = new Date()) {
       !info.jobDescription.trim()
     )
       throw new Error("Incomplete Workday detail");
-    if (stage !== "internship" && !earlyTechRole(info.title, info.jobDescription)) continue;
+    if (stage !== "internship" && !earlyTechRole(info.title, info.jobDescription)) return null;
     const deadline = closingTime(info.jobDescription);
-    if (deadline && Date.parse(deadline) <= now.getTime()) continue;
+    if (deadline && Date.parse(deadline) <= now.getTime()) return null;
     if (
       info.endDate != null &&
       (!validDate(info.endDate) || info.endDate < now.toISOString().slice(0, 10))
     )
-      continue;
-    if (info.startDate != null && !validDate(info.startDate)) continue;
-    let location = stage === "internship" ? info.location : australianOffices(info);
+      return null;
+    if (
+      info.startDate != null &&
+      (!validDate(info.startDate) || Date.parse(info.startDate) > now.getTime())
+    )
+      return null;
+    let location = stage === "internship" ? primary : australianOffices(info);
     if (board === "uq" && location === "St Lucia Campus") location += ", Brisbane, QLD";
     if (board === "usyd" && location === "Camperdown Campus") location += ", Sydney, NSW";
-    jobs.push({
+    return {
       id: info.jobPostingId.split("_").at(-1),
       title: info.title,
       absolute_url: info.externalUrl,
       location: {
-        name: /\bAustralia\b/i.test(location) ? location : `${location}, Australia`,
+        name: expanded || /\bAustralia\b/i.test(location) ? location : `${location}, Australia`,
       },
       ...(stage === "internship" ? {} : { careerType: stage }),
       content: info.jobDescription,
       first_published: info.startDate ? new Date(info.startDate).toISOString() : null,
       application_deadline: deadline,
-    });
+    };
+  }
+  const jobs = [];
+  const batch = expanded ? 2 : 1;
+  const items = [...paths];
+  for (let i = 0; i < items.length; i += batch) {
+    const details = await Promise.all(items.slice(i, i + batch).map(load));
+    jobs.push(...details.filter(Boolean));
   }
   return jobs;
+}
+
+function australiaFilters(initial) {
+  const facets = initial?.facets?.find((f) => f.facetParameter === "locationMainGroup")?.values;
+  const country =
+    facets?.find((f) => f.facetParameter === "locationCountry") ??
+    initial?.facets?.find((f) => f.facetParameter === "Location_Country");
+  const choices = (country ?? facets?.find((f) => f.facetParameter === "locations"))?.values;
+  if (!Array.isArray(choices) || !choices.length) throw new Error("Missing Workday locations");
+  const locations = choices
+    .filter((v) => (country ? v.descriptor === "Australia" : australian.test(v.descriptor)))
+    .map((v) => v.id);
+  if (!locations.length) return null;
+  if (
+    locations.length > 100 ||
+    locations.some((id) => typeof id !== "string" || !/^[a-f0-9]{32}$/i.test(id))
+  )
+    throw new Error("Invalid Workday location IDs");
+
+  return {
+    filters: { [country?.facetParameter ?? "locations"]: locations },
+    search: "",
+  };
 }

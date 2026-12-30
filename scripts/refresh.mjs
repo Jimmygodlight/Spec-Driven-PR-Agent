@@ -11,6 +11,7 @@ import { tiktokJobs } from "./tiktok.mjs";
 import { workableJobs } from "./workable.mjs";
 import { australianTechJobs } from "./australia.mjs";
 import { heroJobs, withoutHeroDuplicates } from "./au-extra.mjs";
+import { jpmorganJobs } from "./jpmorgan.mjs";
 import { wtwJobs } from "./wtw.mjs";
 
 const entities = {
@@ -200,7 +201,7 @@ function posting(board, job, now) {
       title,
       !!careerType ||
         (ashby && job.employmentType === "Intern") ||
-        (provider === "lever" && job.classified === true),
+        ((provider === "lever" || provider === "jpmorgan") && job.classified === true),
     )
   )
     return null;
@@ -242,7 +243,10 @@ function posting(board, job, now) {
 async function requestJson(fetcher, url, boardSignal) {
   const request = () =>
     fetcher(url, {
-      headers: { Accept: "application/json", "User-Agent": "Overlap/1.0 internship directory" },
+      headers: {
+        Accept: "application/json",
+        "User-Agent": "Overlap/1.0 internship directory",
+      },
       signal: boardSignal
         ? AbortSignal.any([boardSignal, AbortSignal.timeout(25_000)])
         : AbortSignal.timeout(25_000),
@@ -353,10 +357,14 @@ async function australianJobs(fetcher, slug, now) {
   }
 }
 
-// The full SpaceX JSON exceeds the per-response cap. Fetch only details
+// The largest Greenhouse boards exceed the per-response cap. Fetch only details
 // for relevant titles, always under the fixed employer endpoint.
-export async function spaceXJobs(fetcher, wait = delay) {
-  const base = "https://boards-api.greenhouse.io/v1/boards/spacex/jobs";
+export function spaceXJobs(fetcher, wait = delay) {
+  return indexedJobs("spacex", fetcher, wait);
+}
+
+async function indexedJobs(board, fetcher, wait) {
+  const base = `https://boards-api.greenhouse.io/v1/boards/${board}/jobs`;
   const budget = AbortSignal.timeout(90_000);
   const { jobs, meta } = await requestJson(fetcher, base, budget);
   if (
@@ -364,17 +372,14 @@ export async function spaceXJobs(fetcher, wait = delay) {
     jobs.length > 15000 ||
     ((jobs.length || meta) && meta?.total !== jobs.length)
   )
-    throw new Error("Incomplete SpaceX index");
+    throw new Error("Incomplete Greenhouse index");
   const targets = jobs.filter((job) => supportedTitle(label(job?.title)));
   if (targets.length > 80 || (jobs.length && !jobs.some((job) => job?.title && job?.id)))
-    throw new Error("Unexpected SpaceX index");
+    throw new Error("Unexpected Greenhouse index");
   const details = [];
   for (const job of targets) {
-    if (
-      !Number.isSafeInteger(job.id) ||
-      !matchesPosting(job.absolute_url, "spacex", String(job.id))
-    )
-      throw new Error("Unexpected SpaceX posting");
+    if (!Number.isSafeInteger(job.id) || !matchesPosting(job.absolute_url, board, String(job.id)))
+      throw new Error("Unexpected Greenhouse posting");
     await wait(150);
     const item = await requestJson(fetcher, `${base}/${job.id}`, budget);
     if (
@@ -383,7 +388,7 @@ export async function spaceXJobs(fetcher, wait = delay) {
       item.absolute_url !== job.absolute_url ||
       !label(item.content)
     )
-      throw new Error("Mismatched SpaceX detail");
+      throw new Error("Mismatched Greenhouse detail");
     details.push(item);
   }
   return details;
@@ -393,10 +398,12 @@ async function readBoard(fetcher, board, now, wait, applications) {
   const employer = employers[board];
   let jobs;
   const read = (url) => requestJson(fetcher, url);
-  if (board === "spacex") {
-    jobs = await spaceXJobs(fetcher, wait);
+  if (board === "spacex" || board === "andurilindustries") {
+    jobs = await indexedJobs(board, fetcher, wait);
   } else if (employer.provider === "workday") {
     jobs = await workdayJobs(board, fetcher, now);
+  } else if (employer.provider === "jpmorgan") {
+    jobs = await jpmorganJobs(fetcher, now);
   } else if (employer.provider === "amazon") {
     jobs = [...(await amazonJobs(read)), ...(await amazonEarlyJobs(read, now))];
   } else if (employer.provider === "employmenthero") {

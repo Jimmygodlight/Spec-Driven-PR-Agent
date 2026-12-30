@@ -1,5 +1,11 @@
 # Overlap website checks
 
+## 0.4.0 · 30 December 2026
+
+- [Directory checks](../tests/browser/directory.mjs) reach the last position in each 500-company list, verify a matching role, restore Australian search state and ensure typed text stays out of external links. [Matching tests](../tests/directory.test.ts) cover aliases and the two Fortune ties.
+- [Program checks](../tests/programs.test.ts) cover expiry, two-year placements and graduation-year exclusions. The browser suite saves a future placement to the correct application card. Accessibility and layout checks include both new sections.
+- Public listing checks include the [Workday](../tests/workday-extra.test.mjs) and [JPMorgan Chase](../tests/jpmorgan.test.mjs) adapters. A successful check means the configured public search completed. It does not establish that every opening at a given company has been found.
+
 ## 0.3.3 · 30 December 2026
 
 The current checks follow what a student does across the website. [Run them locally](../README.md#develop-locally) with `npm run verify`. To rerun just the workflows added in this release, build with `npm run build:standalone`, then run `node tests/browser/run.mjs journeys student accessibility`.

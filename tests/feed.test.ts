@@ -359,8 +359,11 @@ it("puts title hits ahead of excerpt hits while respecting explicit date sorting
     job("3", "Sydney", { title: "Software engineer" }),
   ];
   const orderBy = (order: string) =>
-    visibleOpenings({ ...feed, jobs }, { ...defaults, query: "software internship", order }, now)
-      .map(j => j.id);
+    visibleOpenings(
+      { ...feed, jobs },
+      { ...defaults, query: "software internship", order },
+      now,
+    ).map((j) => j.id);
   expect(orderBy("title")).toEqual(["2", "3", "1"]);
   expect(orderBy("latest")).toEqual(["1", "2", "3"]);
   expect(jobs[0].id).toBe("1");
@@ -449,4 +452,17 @@ it("keeps engineering, sales and incidental mentions out of software title alias
   expect(ids("software", "latest")).toEqual(["1", "3", "4", "7", "8"]);
   expect(ids("software")).toEqual(["4", "8", "7", "1", "3"]);
   expect(excerptMatch(jobs[0], "software")?.match).toBe("Software");
+});
+
+it("offers the new international locations without confusing cities across countries", () => {
+  for (const [location, country] of [
+    ["Athens, Greece", "Greece"],
+    ["Budapest, Hungary", "Hungary"],
+    ["Milan, Italy", "Italy"],
+    ["Metro Manila, National Capital Region, Philippines", "Philippines"],
+    ["Riyadh, Saudi Arabia", "Saudi Arabia"],
+  ])
+    expect(matchesCountry(location, country)).toBe(true);
+  expect(matchesCountry("Athens, GA, United States", "Greece")).toBe(false);
+  expect(matchesCountry("Milan, Michigan", "Italy")).toBe(false);
 });

@@ -51,7 +51,7 @@ export default async function privacy({ page, url, requests, check, context }) {
           true,
         );
         await page.getByRole("link", { name: "Open Overlap", exact: true }).click();
-        await page.locator("nav").waitFor();
+        await page.getByRole("navigation", { name: "Workspace" }).waitFor();
         // Let the website finish its initial cache operation before navigating
         // away to the separate portable document, which has no feed.
         if (!version) await page.locator(".opening").first().waitFor();

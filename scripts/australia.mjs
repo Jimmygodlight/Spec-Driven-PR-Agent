@@ -7,6 +7,11 @@ import { isHeroUrl, isProspleUrl } from "../src/boards.ts";
 
 const base = "https://au.prosple.com";
 const categories = [
+  "computer-science-graduate-jobs-programs-in-australia-317340",
+  "technology-internships-in-australia-340349",
+  "data-internships-in-australia-323003",
+  "fintech-internships-in-australia-325644",
+  "product-design-internships-in-australia-326706",
   "information-technology-it-graduate-jobs-programs-australia-174588",
   "information-technology-it-internships-australia-178432",
   "software-engineering-graduate-jobs-programs-australia-169306",
@@ -135,7 +140,11 @@ function posting(html, id, url, now) {
     id,
     title: job.title,
     company: job.parentEmployer.title,
-    ...(internship ? {} : { careerType: /\bgraduates?\b/i.test(job.title) ? "graduate" : "entry" }),
+    ...(internship
+      ? {}
+      : {
+          careerType: /\bgraduates?\b/i.test(job.title) ? "graduate" : "entry",
+        }),
     location: { name: locations.join("; ") },
     absolute_url: url,
     content: eligibility + job.overview.fullText,

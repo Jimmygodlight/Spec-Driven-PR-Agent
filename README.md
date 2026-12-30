@@ -45,9 +45,19 @@ Discover shows 12 roles per page. Choose a numbered button beside the listings, 
 - The 19 skill filters match terms in the posting text available from the employer. A mention can be optional. The planner offers exercises for SQL, Python, Excel and React.
 - When a search returns zero, check the suggested changes. Each button previews the exact number of matches. If no single change helps, Overlap looks for pairs of filters you could relax together. Your other criteria stay in place.
 
+## Top 500 companies and upcoming intakes
+
+[Find an employer](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#companies) by company name or rank, for example `#42`. Choose the [US Fortune 500 or Fortune Global 500](docs/fortune.md) for 2026 revenue rankings, or the [ASX top 500](docs/australia500.md) for a 30 December 2026 market-value snapshot. Firms can appear in more than one list. ASX issuers include some overseas companies and exclude private firms.
+
+**With roles only** shows companies with matching listings worldwide. A checked board can return no matching roles. A directory entry alone indicates no direct check. Some roles come from Australian job directories. A company can have openings outside the sources we check. Where an employer page is unavailable, **Search Google** runs a search for the public company name and standard career terms only when clicked.
+
+[Upcoming programs](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#upcoming) separates a calendar of employer notices from the weekly listings. Filter by intake year and location. **Interest only** means an employer offers registration for updates. It does not submit an application. A program spanning two years appears in both year filters. Open the employer page for exact timing and eligibility.
+
+The calendar was checked on 30 December 2026. Notices have a review cutoff so an old announcement drops out. The listings below them update with each weekly feed and can be saved to My roles. They rely on explicit intake years in titles and omit common graduation-year references.
+
 ## How the weekly update works
 
-A scheduled Codex agent checks public employer boards, reviews the results and publishes a snapshot on GitHub Pages. Sources include Greenhouse, Ashby, Lever, SmartRecruiters, Workday, Workable, Amazon Jobs, TikTok, WTW, Employment Hero and Prosple Australia. Cards marked **via Prosple** link to its public job pages. Other cards link to employer postings. The browser filters the published file locally. Reload fetches the latest snapshot. The planner uses fixed, inspectable rules and never predicts hiring outcomes.
+A scheduled Codex agent checks public employer boards, reviews the results and publishes a snapshot on GitHub Pages. Sources include Greenhouse, Ashby, Lever, SmartRecruiters, Workday, Workable, JPMorgan Chase campus recruiting, Amazon Jobs, TikTok, WTW, Employment Hero and Prosple Australia. Cards marked **via Prosple** link to its public job pages. Other cards link to employer postings. The browser filters the published file locally. Reload fetches the latest snapshot. The planner uses fixed, inspectable rules and never predicts hiring outcomes.
 
 - Coverage is limited to [the configured sources](src/boards.ts). A job may count in several countries. Unrecognized locations stay in Worldwide. Remote roles can have geographic restrictions.
 - Each update replaces the previous discovery list. Posted deadlines with exact timestamps are enforced in the browser. My roles copies the local calendar date when available. Check the exact closing time on the original posting. Employers can still close jobs early. Always confirm availability, eligibility and dates on the employer’s site.

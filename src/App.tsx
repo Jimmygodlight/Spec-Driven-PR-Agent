@@ -27,12 +27,14 @@ const pages = [
   { name: "Evidence", icon: FolderCheck },
 ] as const;
 
-type Route = Page | "DiscoverAustralia";
+type Route = Page | "DiscoverAustralia" | "Upcoming" | "Companies";
 
 // Only named views are addressable. Never use a URL value as a workspace key,
 // record ID or instruction. An unknown link must not load personal records.
 function requestedPage(): Route | undefined {
   if (location.hash === "#discover/australia") return "DiscoverAustralia";
+  if (!portablePlanner && location.hash === "#upcoming") return "Upcoming";
+  if (!portablePlanner && location.hash === "#companies") return "Companies";
   if (location.hash === "#install") return "Discover";
   return pages.find(({ name }) => location.hash === `#${name.toLowerCase()}`)?.name;
 }
@@ -84,7 +86,11 @@ function Workspace({ view }: { view: ReturnType<typeof routeState>["view"] }) {
   const hasWork = !demo && !!(data.roles.length || data.evidence.length);
   const homeRoute = hasWork || portablePlanner ? "Plan" : "Discover";
   const [route, setRoute] = useState<Route>(() => requestedPage() ?? homeRoute);
-  const page = route === "DiscoverAustralia" ? "Discover" : route;
+  const section = route === "Upcoming" || route === "Companies" ? route : undefined;
+  const page =
+    route === "DiscoverAustralia" || route === "Upcoming" || route === "Companies"
+      ? "Discover"
+      : route;
   const discovering = page === "Discover";
   const [targetRoleId, setTargetRoleId] = useState<string>();
   const main = useRef<HTMLElement>(null);
@@ -115,11 +121,11 @@ function Workspace({ view }: { view: ReturnType<typeof routeState>["view"] }) {
     if (view !== "app") return;
     if (route === "Discover" || route === "DiscoverAustralia") lastSearch.current = route;
     // Use static labels only. Private filters and saved roles never belong in tab titles.
-    document.title = `${page === "Internships" ? "My roles" : page} · Overlap`;
+    document.title = `${section === "Upcoming" ? "Upcoming programs" : section === "Companies" ? "Top 500 companies" : page === "Internships" ? "My roles" : page} · Overlap`;
     if (previousRoute.current !== route && !targetRoleId && location.hash !== "#install")
       main.current?.focus({ preventScroll: true });
     previousRoute.current = route;
-  }, [page, route, view, targetRoleId]);
+  }, [page, route, view, targetRoleId, section]);
 
   useEffect(() => {
     if (!announcement) return;
@@ -158,7 +164,8 @@ function Workspace({ view }: { view: ReturnType<typeof routeState>["view"] }) {
   function navigate(next: Page, roleId?: string) {
     // A return from another tab resumes the last search. Direct URLs still
     // open their own view, with independent worldwide and Australian filters.
-    const destination = next === "Discover" && !discovering ? lastSearch.current : next;
+    const destination =
+      next === "Discover" && (!discovering || section) ? lastSearch.current : next;
     const hash =
       destination === "DiscoverAustralia" ? "#discover/australia" : `#${next.toLowerCase()}`;
     if (!window.location.hash) {
@@ -173,7 +180,7 @@ function Workspace({ view }: { view: ReturnType<typeof routeState>["view"] }) {
 
   function home() {
     if (portablePlanner) navigate("Plan");
-    else if (discovering) document.documentElement.scrollTop = 0;
+    else if (discovering && !section) document.documentElement.scrollTop = 0;
     else navigate("Discover");
   }
 
@@ -256,7 +263,10 @@ function Workspace({ view }: { view: ReturnType<typeof routeState>["view"] }) {
           <Discover
             key={route}
             memory={searches}
-            route={route === "DiscoverAustralia" ? "australia" : "world"}
+            section={section}
+            route={
+              (section ? lastSearch.current : route) === "DiscoverAustralia" ? "australia" : "world"
+            }
             roles={workspace.personalRoles}
             profile={workspace.personalSkills}
             watches={workspace.personalSearches}
@@ -335,7 +345,7 @@ function Workspace({ view }: { view: ReturnType<typeof routeState>["view"] }) {
               onClick={() => {
                 document.documentElement.scrollTop = 0;
                 main.current
-                  ?.querySelector<HTMLInputElement>(".search-tools input")
+                  ?.querySelector<HTMLInputElement>(".search-tools input, .directory-fields input")
                   ?.focus({ preventScroll: true });
               }}
             >

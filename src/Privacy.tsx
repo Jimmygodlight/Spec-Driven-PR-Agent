@@ -59,7 +59,7 @@ export function PrivacyPage({ returnTo }: { returnTo?: string }) {
             Overlap keeps your job search in this browser. GitHub Pages hosts the website and logs
             your IP address when you visit.
           </p>
-          <small>Effective 27 December 2026</small>
+          <small>Effective 30 December 2026</small>
         </div>
         <section>
           <h2>
@@ -123,7 +123,9 @@ export function PrivacyPage({ returnTo }: { returnTo?: string }) {
           <p>
             <strong>Other websites.</strong> When you follow a posting, work sample or other
             external link, the destination receives your visit and applies its own privacy policy.
-            You apply directly on the employer’s site. Overlap never submits an application for you.
+            The “Search Google” link sends the public company name and fixed career terms to Google
+            only when you follow it. It leaves out your typed search, profile and saved roles. You
+            apply directly on the employer’s site. Overlap never submits an application for you.
           </p>
           <p>
             Overlap has no user accounts, advertising, analytics trackers or tracking cookies. It

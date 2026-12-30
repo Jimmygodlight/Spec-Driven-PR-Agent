@@ -1,0 +1,347 @@
+.discover:has(.explore-links) {
+  margin-top: 18px;
+}
+.explore-links {
+  height: auto;
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  margin: 0 0 15px;
+  width: fit-content;
+  max-width: 100%;
+  border: 1px solid var(--line);
+  padding: 4px;
+  border-radius: 15px;
+  background: #eaf0eb;
+}
+:where(.explore-links) a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 700;
+  min-height: 40px;
+  padding: 6px 15px;
+  border-radius: 11px;
+  text-decoration: none;
+  color: var(--forest);
+}
+:where(.explore-links) a svg {
+  width: 17px;
+  height: 17px;
+  margin-right: 8px;
+}
+:where(.explore-links) a span {
+  white-space: pre;
+}
+.explore-links :where(a:hover) {
+  background: #f6fcf6;
+}
+.explore-links :where(a[aria-current]) {
+  color: white;
+  background: var(--forest);
+}
+.directory {
+  margin-bottom: 28px;
+}
+.directory .finder {
+  padding: 32px 34px;
+}
+.directory .finder h1 {
+  font-size: clamp(29px, 3.6vw, 42px);
+  letter-spacing: -0.045em;
+  margin: 0 0 6px;
+}
+:where(.directory) .finder p {
+  color: #d9ebe3;
+  font-size: 16px;
+}
+.directory-fields {
+  margin-top: 24px;
+  background: white;
+  display: flex;
+  align-items: center;
+  padding: 8px 0;
+  border-radius: 14px;
+  color: var(--ink);
+}
+.directory-fields label {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  gap: 3px;
+  margin: 0;
+  padding-left: 17px;
+}
+.directory-fields input[type="search"] {
+  font-weight: 500;
+  width: 100%;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  border-radius: 5px;
+}
+.directory-fields label svg {
+  color: var(--sub);
+  flex-shrink: 0;
+}
+.directory-fields select {
+  min-width: 19%;
+  border-left: 1px solid var(--line);
+  padding-right: 24px;
+}
+.directory-tools,
+.directory-pager,
+.company-links,
+:is(.directory-tools, .program, .company-links) a,
+.program-label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.directory-tools {
+  justify-content: space-between;
+  margin: 24px 0 8px;
+  flex-wrap: wrap;
+}
+.directory-tools p,
+.directory-note {
+  font-size: 14px;
+  color: var(--sub);
+  margin: 5px 0 0;
+}
+:is(.directory-tools, .program, .company-links) a {
+  color: var(--accent);
+  font-weight: 700;
+  gap: 5px;
+  text-decoration: none;
+  width: fit-content;
+}
+:where(.directory-tools, .program, .company-links) a:hover {
+  text-decoration: underline;
+}
+:is(.directory-tools, .program, .company-links) a svg {
+  width: 16px;
+  height: 16px;
+}
+.directory .btn[aria-pressed="true"] {
+  background: #dcf5d5;
+  border-color: #6fb68c;
+}
+.directory h2 {
+  scroll-margin-top: 22px;
+  margin: 0;
+}
+.directory h3 {
+  font-size: 18px;
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+.directory-pager select {
+  border-radius: 10px;
+  border: 1px solid var(--line);
+}
+.directory-pager .btn {
+  padding: 0;
+  width: 42px;
+  justify-content: center;
+}
+.company-directory {
+  list-style: none;
+  margin: 16px 0;
+  padding: 0 22px;
+}
+.company-directory li {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 60px 1fr auto;
+  gap: 15px;
+  padding: 18px 0;
+}
+.company-directory li + li {
+  border-top: 1px solid var(--line);
+}
+.company-rank {
+  background: var(--soft);
+  color: var(--forest);
+  text-align: center;
+  padding: 9px 0;
+  border-radius: 10px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 750;
+}
+.company-links {
+  flex-wrap: wrap;
+  gap: 20px;
+}
+.directory .company-links a {
+  min-height: 40px;
+  font-size: 14px;
+}
+.program-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 18px 0;
+}
+.program {
+  padding: 23px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.program h3 {
+  font-size: 21px;
+  line-height: 1.24;
+  margin: 14px 0 6px;
+}
+.program b {
+  color: var(--forest);
+  font-size: 14px;
+}
+.program p {
+  font-size: 14px;
+  color: #455d58;
+  margin: 12px 0 18px;
+}
+.directory .program a {
+  margin-top: auto;
+  min-height: 36px;
+  font-size: 14px;
+}
+.program-label {
+  color: var(--accent);
+  font-weight: 700;
+  font-size: 13px;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.program .program-label span {
+  background: #e4f6c9;
+  border-radius: 8px;
+  padding: 5px 9px;
+  color: var(--forest);
+  font-size: 14px;
+}
+.directory .more-programs {
+  margin: 16px auto;
+}
+.directory .future-heading {
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  margin-top: 26px;
+}
+.directory .listings {
+  margin-top: 14px;
+}
+.calendar-empty {
+  padding: 18px 0;
+  font-weight: 600;
+}
+@media (max-width: 920px) {
+  .program-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .directory-fields select {
+    padding-right: 8px;
+  }
+  .program {
+    padding: 18px;
+  }
+}
+@media (max-width: 720px) {
+  .discover:has(.explore-links) {
+    margin-top: 12px;
+  }
+  .explore-links {
+    margin-bottom: 12px;
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1.14fr 1fr;
+    gap: 2px;
+  }
+  :where(.explore-links) a {
+    padding: 5px 2px;
+    font-size: 13px;
+  }
+  :where(.explore-links) a span {
+    display: none;
+  }
+  :where(.explore-links) a svg {
+    margin-right: 4px;
+    width: 15px;
+    height: 15px;
+  }
+  .directory .finder {
+    padding: 20px;
+  }
+  :where(.directory) .finder p {
+    font-size: 14px;
+  }
+  .directory-fields {
+    margin-top: 17px;
+    flex-wrap: wrap;
+    padding: 4px 8px 6px;
+  }
+  .directory-fields label {
+    flex-basis: 100%;
+    border-bottom: 1px solid var(--line);
+    padding: 0 0 0 6px;
+  }
+  .directory-fields select {
+    flex: 1;
+    min-width: 0;
+    font-size: 14px;
+    padding: 0 4px;
+  }
+  .directory-fields select:first-of-type {
+    border-left: none;
+  }
+  .directory-tools {
+    margin-top: 18px;
+    gap: 9px;
+  }
+  .directory-tools p,
+  .directory-note {
+    font-size: 13px;
+  }
+  .company-directory {
+    padding: 0 16px;
+  }
+  .company-directory li {
+    grid-template-columns: 48px 1fr;
+    gap: 6px 12px;
+  }
+  .company-rank {
+    font-size: 13px;
+  }
+  .company-directory h3 {
+    font-size: 16px;
+  }
+  .company-links {
+    grid-column: 2;
+    gap: 5px 14px;
+  }
+  .program-list {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .program h3 {
+    font-size: 19px;
+  }
+  .directory-pager {
+    gap: 8px;
+  }
+  .company-links .btn {
+    padding: 6px 12px;
+  }
+}
+@media (max-width: 380px) {
+  :where(.explore-links) a svg {
+    display: none;
+  }
+  .directory .finder {
+    padding: 17px 13px;
+  }
+}

@@ -106,11 +106,28 @@ Use existing folders and public interfaces. The four existing workspace tabs, ro
 
 For AC51, Discover calls `showSaved(id: string)` with the clicked saved role's existing ID. The lead passes a transient optional `targetRoleId?: string` through Contents to Tracker. Focus and scroll the matching article on arrival in My roles. Do not put IDs into URLs, DOM attributes or storage. All other public component contracts stay the same.
 
+### Broader internship search and upcoming programs · 0.4.0
+
+- [x] AC52. Include all 500 ranked positions each from a dated US Fortune 500, Fortune Global 500 and Australian companies by market value. Attribute the lists. Provide searchable coverage even with no postings. Distinguish available jobs, checked employers, missing sources and external research links. Never claim automatic coverage from a directory.
+- [x] AC53. Add actual public employer boards. Retain the previous feed contract, bounded fetches, verified posting links, no secrets, location and stage accuracy, freshness and publication checks. Preserve Australia and US search and saved records.
+- [x] AC54. Provide a discoverable upcoming programs section for internships, placements and graduate intakes by year. Distinguish future starts already recruiting from planned programs. Use explicit year evidence and source links, hide outdated dates, avoid inferring recruitment windows.
+- [x] AC55. Verify ranking integrity, postings, search and mobile and desktop operation, run the gates, update documentation, deploy the site and use the reviewed publisher for the wider feed. Keep weekly updates aligned.
+
+Use the existing src, scripts, tests and docs folders. Shared rankings contract in src/{fortune,australia500}.ts exports us500 and global500 (fortune) and au500 (Australia), each a plain object { label: string, asOf: string, source: string, names: string[] } with names in rank order, index zero is first. Production ingestion stays server-side. No API keys, new dependencies, accounts or personal data. Keep the v1 feed. Lead alone integrates, runs release checks and publishes.
+
 ## Target Files
 
 The architect maintains the three current specs plus `specs/planner.md`. Original workflow files and skills stay unchanged.
 
 ### Production Files
+
+0.4.0 exclusive ownership
+
+- Fortune worker owns src/fortune.ts, scripts/fortune.mjs, docs/fortune.md and scripts/jpmorgan.mjs.
+- Australia worker owns src/australia500.ts, scripts/australia500.mjs, docs/australia500.md.
+- Direct sources worker owns scripts/workday.mjs, scripts/workday-extra.mjs and src/workdayBoards.ts. The latter exports workdayBoards, a plain Record with board IDs as keys and values of shape {company: string, host: string, site: string}. Lead adds these to src/boards.ts.
+- Lead owns tsconfig.json, scripts/australia.mjs, src/boards.ts, src/Discover.tsx, src/discover.css, src/DirectoryView.tsx, src/directory.css, src/directory.ts, src/programs.ts, src/App.tsx, src/feed.ts, src/locations.ts, src/offlineFeed.ts, src/Privacy.tsx, src/styles.css, src/SearchTools.tsx, src/explore.css, public/internships.json, public/sw.js, scripts/refresh.mjs, scripts/site.mjs, scripts/standalone.mjs, scripts/check-release.mjs, scripts/sources.mjs, scripts/publish-feed.mjs, scripts/amazon.mjs, package.json, package-lock.json, README.md, SECURITY.md, CHANGELOG.md, PROGRESS.md, docs/controls.md, docs/index.html and the three active specs. Only tested generated site files and the reviewed feed go to Pages.
+
 
 0.3.3 exclusive ownership
 
@@ -183,6 +200,9 @@ Additional release targets: `package-lock.json`, `SECURITY.md`, `CHANGELOG.md`, 
 
 ### Test Files
 
+0.4.0 ownership. Fortune owns tests/fortune.test.mjs and tests/jpmorgan.test.mjs, Australia owns tests/australia500.test.mjs, direct sources owns tests/workday.test.mjs and tests/workday-extra.test.mjs. Lead owns tests/directory.test.ts, tests/programs.test.ts, tests/directory.test.tsx, tests/browser/*.mjs, tests/refresh.test.mjs, tests/expansion.test.mjs, tests/architecture.test.ts, tests/site.test.mjs, tests/security.test.ts, tests/publish-feed.test.mjs, tests/amazon.test.mjs, tests/feed.test.ts, tests/discover.test.tsx, tests/explore-ui.test.tsx, tests/au-extra.test.mjs, tests/australia.test.mjs, tests/sources.test.mjs, tests/tiktok.test.mjs, tests/service-worker.test.mjs, tests/offline-feed.test.ts and tests/release.test.mjs.
+
+
 0.3.3 exclusive test ownership
 
 - Discover owns `tests/discover.test.tsx`, `tests/explore-ui.test.tsx`, `tests/student.test.tsx`, `tests/feed.test.ts`, `tests/savedSearches.test.ts`, `tests/explore.test.ts`.
@@ -230,6 +250,8 @@ Security checks cover `tests/storage.test.ts`, `tests/workspace.test.ts`, `tests
 Accounts, paid API calls, credentials in the app, scraping private content, emailing employers, automatic applications, remote storage of personal data, generating fake jobs or modifying workflow code. The only default branch change in 0.3.2 is the privacy link and disclosure in the existing `README.md`. No claim of complete coverage or second-by-second status.
 
 ## Findings
+
+- AC52–55. The 72-board snapshot held 487 internships. A coverage gap is different from zero visible vacancies. The Fortune lists share 139 names. The Australian benchmark uses listed issuers by market value, including overseas issuers. A graduation year in a Twitch posting does not identify the intake. Keep eligibility, application periods and intake years distinct.
 
 - AC48–51. Baseline 4cccaa1 matches the existing website build. Discover offers some single-field suggestions that operate on an already narrowed list. Tracker offers stage and review filters but no dedicated urgent queue. Evidence has no summary of skills required by open roles. Review all workflows together, including modal return, session persistence and accessibility.
 
@@ -365,3 +387,10 @@ Source `1087668` stores v1 roles and evidence. The public list already supplies 
 - `npm audit --audit-level=low` found no known vulnerabilities. `npm run verify` passed lint, type checks, 261 unit, 120 Node and 60 integration tests, both builds, release checks, 197 Chromium checks and 23 automated accessibility scans. Five screens were checked at five widths. Desktop and mobile performance checks passed.
 - Checked the unchanged 572-role snapshot on loopback at 320, 390, 1024 and 1440 pixels. Verified search, saved filters, eligibility text, deadlines, export, reset, restore, privacy and offline restart with isolated test records. The [website checklist](../docs/controls.md) explains the limits of this review.
 - WebKit 27.2 and Firefox 162.0.1 each passed the 20 checks in `node tests/browser/run.mjs journeys student privacy` with the corresponding `BROWSER` setting.
+
+### 0.4.0 verification · 30 December 2026
+
+- AC52. Verified 500 positions per source, including U.S. ties. The directory uses 190 distinct careers destinations across 250 ranked entries, with a separate public-name search for other employers. In the reviewed snapshot 31 U.S. Fortune 500 entries, 26 Global 500 entries and 5 ASX entries matched checked direct boards. The counts overlap. Partner listings can also appear.
+- AC53. Added 35 Workday sources, 17 Greenhouse and Ashby sources, and the JPMorgan campus board. Public job checks sampled all 25 Workday additions with vacancies, the other new providers, Employment Hero and Prosple. Dropped one new Prosple category after its response failed validation. Reran the collector with five additional validated categories. The second snapshot checked 125 of 125 boards with 1,390 distinct posting URLs. Preflight found 827 additions, nine removals and no missing boards. Australia went from 124 to 123 roles, with 39 internships, 43 graduate, 26 entry-level and 15 one-year roles. The U.S. count rose from 346 to 1,109.
+- AC54. The calendar has 22 employer announcements and editorial retirement dates. At review, 852 postings named the 2027 cohort and five named the 2028 cohort. Two graduation-year labels were excluded. Only verified listings enter the save flow. Covered the 2027/28 crossover, old cohorts, expired applications and registration-only notices.
+- AC55. Lint, typecheck, 267 Vitest unit tests, 138 Node tests, 60 component tests, portable build and release scan passed. No npm advisories. Chromium exercised the new routes, rank 500 on all three lists, outbound search privacy, saving a future role and restoring Australian search state. Corrected accessible link labels and made the policy test target the workspace navigation after adding a second navigation landmark. See [the browser checklist](../docs/controls.md) and the Verify Overlap workflow on the source commit for the full release results. The data-only publisher and weekly cadence stay unchanged.

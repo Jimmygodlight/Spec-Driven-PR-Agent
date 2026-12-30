@@ -61,19 +61,24 @@ const markets: Record<string, RegExp> = {
   Denmark: /\b(denmark|aarhus|copenhagen)\b/i,
   France: /\b(france|paris)\b/i,
   Germany: /\b(germany|berlin|munich|frankfurt)\b/i,
+  Greece: /\bgreece\b/i,
   "Hong Kong": /\bhong kong\b/i,
+  Hungary: /\b(hungary|budapest)\b/i,
   Iceland: /\b(iceland|reykjav[ií]k)\b/i,
   India: /\b(india|bengaluru|bangalore|delhi|hyderabad|mumbai|gurugram|gurgaon|pune|gift city)\b/i,
   Ireland: /\b(ireland|dublin)\b/i,
   Israel: /\b(israel|tel aviv)\b/i,
+  Italy: /\bitaly\b/i,
   Japan: /\b(japan|tokyo)\b/i,
   Mexico: /\bmexico\b/i,
   Netherlands: /\b(netherlands|amsterdam)\b/i,
   "New Zealand": /\b(new zealand|auckland|wellington)\b/i,
+  Philippines: /\b(philippines|metro manila)\b/i,
   Poland: /\b(poland|warsaw|krak[oó]w)\b/i,
   Portugal: /\b(portugal|lisbon)\b/i,
   Qatar: /\b(qatar|doha)\b/i,
   Romania: /\b(romania|bucharest)\b/i,
+  "Saudi Arabia": /\b(saudi arabia|riyadh)\b/i,
   Serbia: /\b(serbia|belgrade)\b/i,
   Singapore: /\bsingapore\b/i,
   "South Korea": /\b(south korea|seoul)\b/i,
@@ -208,8 +213,10 @@ function findTerm({ raw, lower }: ReturnType<typeof indexText>, term: string) {
     // The pronoun "it" is common in posting prose.
     const match = pattern
       ? pattern.exec(lower)
-      : /\bIT\b/.exec(raw) ??
-        /\b(?:information technology|it (?:support|systems|operations|services|technician))\b/i.exec(raw);
+      : (/\bIT\b/.exec(raw) ??
+        /\b(?:information technology|it (?:support|systems|operations|services|technician))\b/i.exec(
+          raw,
+        ));
     return match && { start: match.index, end: match.index + match[0].length };
   }
   const start = lower.indexOf(term);
@@ -225,8 +232,13 @@ function matchWeight(text: ReturnType<typeof indexText>, { term, softwareRole }:
 }
 
 function listingText(job: Opening) {
-  return [job.company, job.title, job.location, ...metroAreas(job.location), ...openingSkills(job)]
-    .join("\n");
+  return [
+    job.company,
+    job.title,
+    job.location,
+    ...metroAreas(job.location),
+    ...openingSkills(job),
+  ].join("\n");
 }
 
 // Openings are immutable for the lifetime of one validated snapshot.

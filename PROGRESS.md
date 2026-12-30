@@ -177,6 +177,14 @@ A phone test reproduced a frustrating detour. A student on page two of Australia
 
 Discover can suggest a pair of changes when adjusting one filter would still leave an empty list. My roles puts upcoming deadlines in one place. Evidence uses the same roles as Plan to show where an example would help. We tested the whole sequence with two fictional postings, then checked that clearing personal data also clears the remembered filters.
 
+## 30 December 2026 · Finding employers before applications open
+
+The first problem was coverage. The previous 72 boards had 487 internships. We expanded to 125 boards and added a separate directory with all 500 entries in each of three rankings. A company whose openings we cannot collect automatically remains searchable. The directory makes that gap visible.
+
+The second problem was timing. One posting mentioned spring 2028 only because that was when applicants needed to graduate. We excluded that pattern from intake matching. The new calendar keeps expressions of interest separate from live postings and links students to the original dates. The program year filter includes both years of a cross-year summer program.
+
+We rejected a first collection because an unrecognised Australian category knocked out Prosple. We removed that new category, kept the validation rules and repeated the collection. All 125 boards responded. The new snapshot has 1,306 internships, with 39 in Australia, and 84 additional Australian early-career roles.
+
 ## What to check next
 
 - Check the first unattended refresh against the public snapshot and record missing sources.

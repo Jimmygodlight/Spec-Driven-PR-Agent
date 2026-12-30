@@ -14,6 +14,7 @@ const suites = [
   "security",
   "privacy",
   "journeys",
+  "directory",
   "planner",
   "backup",
   "outages",

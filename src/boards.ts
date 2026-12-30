@@ -1,10 +1,17 @@
+import { workdayBoards } from "./workdayBoards.ts";
+
 // The collector and the browser accept the same employer, posting ID and URL together.
 function greenhouse(company: string, host: string, path: string) {
   return { provider: "greenhouse" as const, company, host, path };
 }
 
 function ashby(company: string, slug: string) {
-  return { provider: "ashby" as const, company, host: "jobs.ashbyhq.com", path: `/${slug}/:id` };
+  return {
+    provider: "ashby" as const,
+    company,
+    host: "jobs.ashbyhq.com",
+    path: `/${slug}/:id`,
+  };
 }
 
 function smartRecruiters(company: string, slug: string) {
@@ -18,7 +25,12 @@ function smartRecruiters(company: string, slug: string) {
 }
 
 function lever(company: string, slug: string) {
-  return { provider: "lever" as const, company, host: "jobs.lever.co", path: `/${slug}/:id` };
+  return {
+    provider: "lever" as const,
+    company,
+    host: "jobs.lever.co",
+    path: `/${slug}/:id`,
+  };
 }
 
 function workday(company: string, host: string, site: string) {
@@ -44,12 +56,45 @@ type Employer =
       | typeof workable
     >
   | {
-      provider: "amazon" | "wtw" | "tiktok" | "prosple" | "employmenthero";
+      provider: "jpmorgan" | "amazon" | "wtw" | "tiktok" | "prosple" | "employmenthero";
       company: string;
       host: string;
       path: string;
     };
 export const employers: Record<string, Employer> = {
+  ...Object.fromEntries(
+    Object.entries(workdayBoards).map(([key, { company, host, site }]) => [
+      key,
+      workday(company, host, site),
+    ]),
+  ),
+  jumptrading: greenhouse("Jump Trading", "www.jumptrading.com", "/hr/job"),
+  virtu: greenhouse("Virtu Financial", "job-boards.greenhouse.io", "/virtu/jobs/:id"),
+  point72: greenhouse("Point72", "boards.greenhouse.io", "/point72/jobs/:id"),
+  flowtraders: greenhouse("Flow Traders", "job-boards.greenhouse.io", "/flowtraders/jobs/:id"),
+  upstart: greenhouse("Upstart", "careers.upstart.com", "/jobs"),
+  brex: greenhouse("Brex", "www.brex.com", "/careers/:id"),
+  lucidmotors: greenhouse("Lucid Motors", "lucidmotors.com", "/careers/search/:id"),
+  rocketlab: greenhouse("Rocket Lab", "job-boards.greenhouse.io", "/rocketlab/jobs/:id"),
+  astranis: greenhouse("Astranis", "job-boards.greenhouse.io", "/astranis/jobs/:id"),
+  andurilindustries: greenhouse(
+    "Anduril Industries",
+    "boards.greenhouse.io",
+    "/andurilindustries/jobs/:id",
+  ),
+  instacart: greenhouse("Instacart", "instacart.careers", "/job/"),
+  airbnb: greenhouse("Airbnb", "careers.airbnb.com", "/positions/:id"),
+  riotgames: greenhouse("Riot Games", "www.riotgames.com", "/en/work-with-us/job/:id"),
+  applovin: greenhouse("AppLovin", "boards.greenhouse.io", "/applovin/jobs/:id"),
+  benchling: ashby("Benchling", "benchling"),
+  wayve: ashby("Wayve", "wayve"),
+  thoughtworks: ashby("Thoughtworks", "thoughtworks"),
+  jpmorgan: {
+    provider: "jpmorgan",
+    company: "JPMorgan Chase",
+    host: "jpmc.fa.oraclecloud.com",
+    path: "/hcmUI/CandidateExperience/en/sites/CX_1001/job/:id",
+  },
   employmenthero: {
     provider: "employmenthero",
     company: "Employment Hero",
@@ -62,7 +107,12 @@ export const employers: Record<string, Employer> = {
     host: "au.prosple.com",
     path: "/graduate-employers/",
   },
-  tiktok: { provider: "tiktok", company: "TikTok", host: "lifeattiktok.com", path: "/search/:id" },
+  tiktok: {
+    provider: "tiktok",
+    company: "TikTok",
+    host: "lifeattiktok.com",
+    path: "/search/:id",
+  },
   hpe: workday("Hewlett Packard Enterprise", "hpe.wd5.myworkdayjobs.com", "Jobsathpe"),
   jci: workday("Johnson Controls", "jci.wd5.myworkdayjobs.com", "JCI"),
   telstra: workday("Telstra", "telstra.wd3.myworkdayjobs.com", "Telstra_Careers"),
@@ -76,8 +126,18 @@ export const employers: Record<string, Employer> = {
   maincode: ashby("Maincode", "maincode"),
   macquarietechnologygroup: lever("Macquarie Technology Group", "macquarietechnologygroup"),
   sgs: smartRecruiters("SGS", "SGS"),
-  wtw: { provider: "wtw", company: "WTW", host: "careers.wtwco.com", path: "/jobs/" },
-  amazon: { provider: "amazon", company: "Amazon", host: "www.amazon.jobs", path: "/en/jobs/:id/" },
+  wtw: {
+    provider: "wtw",
+    company: "WTW",
+    host: "careers.wtwco.com",
+    path: "/jobs/",
+  },
+  amazon: {
+    provider: "amazon",
+    company: "Amazon",
+    host: "www.amazon.jobs",
+    path: "/en/jobs/:id/",
+  },
   uq: workday("University of Queensland", "uq.wd3.myworkdayjobs.com", "uqcareers"),
   usyd: workday(
     "University of Sydney",
@@ -156,7 +216,12 @@ export type Opening = {
   excerpt: string;
 };
 
-export type Feed = { version: 1; checkedAt: string; boards: string[]; jobs: Opening[] };
+export type Feed = {
+  version: 1;
+  checkedAt: string;
+  boards: string[];
+  jobs: Opening[];
+};
 
 export function matchesPosting(url: string, board: string, id: string): boolean {
   if (!Object.hasOwn(employers, board)) return false;
@@ -164,6 +229,7 @@ export function matchesPosting(url: string, board: string, id: string): boolean 
     return false;
   const { provider, host, path } = employers[board];
   const base = `https://${host}${path.replace(":id", id)}`;
+  if (provider === "jpmorgan") return /^[1-9]\d{8}$/.test(id) && url === base;
   if (provider === "tiktok") return /^[1-9]\d{18}$/.test(id) && url === base;
   if (provider === "workable") return /^[A-F0-9]{10}$/.test(id) && url === base;
   if (provider === "employmenthero") {
@@ -296,5 +362,10 @@ export function parseFeed(input: unknown): Feed {
       throw new Error("Invalid or duplicate role");
     seen.add(`${job.board}:${job.id}`);
   }
-  return { version: 1, checkedAt: feed.checkedAt, boards: feed.boards, jobs: feed.jobs };
+  return {
+    version: 1,
+    checkedAt: feed.checkedAt,
+    boards: feed.boards,
+    jobs: feed.jobs,
+  };
 }

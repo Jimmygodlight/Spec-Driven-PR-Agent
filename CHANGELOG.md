@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0 · 30 December 2026
+
+- Search three ranked employer lists by name or rank. See which companies have current results, which boards were checked and which employers need a separate search.
+- Explore upcoming programs by year and location. View employer announcements separately from dated listings that can be saved in My roles.
+- Expand from 72 to 125 sources, including 35 additional Workday career sites, JPMorgan Chase campus postings and 17 Greenhouse and Ashby boards.
+- Add five Australian search categories. Preserve the weekly feed and backup formats. Explain outbound directory searches in the privacy policy.
+
 ## 0.3.3 · 30 December 2026
 
 - Recover from an empty search with counted suggestions that change one or two filters.

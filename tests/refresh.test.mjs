@@ -39,7 +39,11 @@ function emptyBoard({ hostname, pathname }) {
     return new Response("No jobs found");
   if (hostname === "au.prosple.com") {
     const queries = [
-      { state: { data: { opportunitiesSearch: { resultCount: 0, opportunities: [] } } } },
+      {
+        state: {
+          data: { opportunitiesSearch: { resultCount: 0, opportunities: [] } },
+        },
+      },
     ];
     return new Response(
       `<script id="__NEXT_DATA__" type="application/json">${JSON.stringify({ props: { pageProps: { dehydratedState: { queries } } } })}</script>`,
@@ -53,8 +57,15 @@ function emptyBoard({ hostname, pathname }) {
     );
   }
   if (hostname === "apply.workable.com")
-    return Response.json({ name: employers[pathname.split("/").at(-1)]?.company, jobs: [] });
+    return Response.json({
+      name: employers[pathname.split("/").at(-1)]?.company,
+      jobs: [],
+    });
   if (hostname === "careers.wtwco.com") return new Response("<urlset></urlset>");
+  if (hostname === "jpmc.fa.oraclecloud.com")
+    return Response.json({
+      items: [{ TotalJobsCount: 0, requisitionList: [] }],
+    });
   if (hostname === "www.amazon.jobs") return Response.json({ hits: 0, jobs: [] });
   if (hostname.endsWith(".myworkdayjobs.com"))
     return Response.json({ total: 0, jobPostings: [], facets: [] });
@@ -113,7 +124,9 @@ test("preserves real skill mentions across long employer introductions", async (
     (_, i) => `Employer fact ${i} about company culture. `,
   ).join("");
   const requirement = "Analyze checkout traffic with Python and SQL.";
-  const feed = await refresh({ stripe: [stripe(1, { content: intro + requirement })] });
+  const feed = await refresh({
+    stripe: [stripe(1, { content: intro + requirement })],
+  });
   const [job] = feed.jobs;
   assert(job.excerpt.includes(requirement));
   assert(job.excerpt.length <= 650);
@@ -138,7 +151,10 @@ test("preserves different jobs with identical excerpts and drops identical copie
       stripe(1, { content: `${common}Run experiments.` }),
       stripe(2, { content: `${common}Run experiments.` }),
       stripe(3, { content: `${common}Study payroll.` }),
-      stripe(4, { content: `${common}Study payroll.`, application_deadline: null }),
+      stripe(4, {
+        content: `${common}Study payroll.`,
+        application_deadline: null,
+      }),
     ],
   });
   assert.deepEqual(
@@ -164,7 +180,10 @@ test("respects deadline instants including UTC offsets and never fabricates a po
       stripe(4, { application_deadline: "unknown" }),
       stripe(6, { application_deadline: "2026-12-22T10:00:00" }),
       stripe(5, { first_published: "2026-12-21T10:00:01-05:00" }),
-      stripe(3, { application_deadline: "2026-12-21T10:00:01-05:00", first_published: null }),
+      stripe(3, {
+        application_deadline: "2026-12-21T10:00:01-05:00",
+        first_published: null,
+      }),
     ],
   });
   assert.deepEqual(
@@ -180,7 +199,9 @@ test("keeps co-ops and rejects unrelated titles, private postings and unsafe lin
       stripe(1, { title: "Software Engineering Co-op" }),
       stripe(2, { title: "Intern Program Manager" }),
       stripe(3, { title: "Internal Communications Manager" }),
-      stripe(4, { absolute_url: "https://stripe.com.example.org/jobs/search?gh_jid=4" }),
+      stripe(4, {
+        absolute_url: "https://stripe.com.example.org/jobs/search?gh_jid=4",
+      }),
       stripe(5, { title: "" }),
       stripe(6, { id: [6] }),
       stripe(7, { title: "Internship Resume Submission" }),
@@ -287,7 +308,11 @@ function bosch(id, patch = {}) {
     postingUrl: `https://jobs.smartrecruiters.com/BoschGroup/${id}-engineering-intern`,
     location: { country: "au", city: "Kings Park" },
     jobAd: {
-      sections: { qualifications: { text: "<p>Engineering student with Python skills.</p>" } },
+      sections: {
+        qualifications: {
+          text: "<p>Engineering student with Python skills.</p>",
+        },
+      },
     },
     ...patch,
   };
@@ -302,7 +327,11 @@ test("keeps only active Australian SmartRecruiters internships with exact postin
       bosch("104", { location: { country: "us" } }),
       bosch("105", { postingUrl: bosch("101").postingUrl }),
       bosch("106", {
-        jobAd: { sections: { jobDescription: { text: "Applications Close 24th July 2026" } } },
+        jobAd: {
+          sections: {
+            jobDescription: { text: "Applications Close 24th July 2026" },
+          },
+        },
       }),
       bosch("107", {
         postingUrl: "https://jobs.smartrecruiters.com/BoschGroup/107-intern?goto=external",
@@ -355,7 +384,12 @@ test("drops inconsistent SmartRecruiters pagination from successful board covera
       { totalFound: 2, content: [bosch("1")] },
       { totalFound: 1, content: [bosch("2")] },
     ],
-    [{ totalFound: 101, content: Array.from({ length: 101 }, (_, i) => bosch(String(i + 1))) }],
+    [
+      {
+        totalFound: 101,
+        content: Array.from({ length: 101 }, (_, i) => bosch(String(i + 1))),
+      },
+    ],
   ]) {
     const feed = await collect(
       async (url) => {
