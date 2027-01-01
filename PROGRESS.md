@@ -185,6 +185,16 @@ The second problem was timing. One posting mentioned spring 2028 only because th
 
 We rejected a first collection because an unrecognised Australian category knocked out Prosple. We removed that new category, kept the validation rules and repeated the collection. All 125 boards responded. The new snapshot has 1,306 internships, with 39 in Australia, and 84 additional Australian early-career roles.
 
+## 2 January 2027 in Sydney · See what changed this week
+
+Discover now compares the latest published list with the previous one. **Show additions only** works with country, city, skill and career filters. It also catches undated roles that the posting-date filter misses. The next check follows Sydney's Monday 8 am schedule through the daylight-saving changes. When a check is late, the page says it is waiting for an update.
+
+All 170 configured boards responded in the final collection. We added 27 Workday sites, 18 other employer boards and four Australian directory categories. The reviewed file held 1,887 roles, including 1,798 internships. The previous check had 1,390 roles. Of the 585 added posting IDs, some came from sources we had just started checking. Another 88 IDs dropped out. A removal alone cannot establish that a vacancy closed.
+
+Australia moved from 123 to 128 roles. There were ten added posting IDs and five removals, including an employer repost under a new ID. One newly surfaced internship at Notre Dame was for enrolled students. The overall internship count stayed at 39. The rest were 44 graduate positions, 30 entry-level roles and 15 requiring a year of experience.
+
+We reviewed [36 program announcements](docs/programs.md), including 18 in Australia. The calendar distinguishes application windows, interest forms and planned intakes. The weekly listings below it are collected separately. They included 1,096 titles mentioning a 2027 intake and 30 mentioning 2028.
+
 ## What to check next
 
 - Check the first unattended refresh against the public snapshot and record missing sources.

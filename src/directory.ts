@@ -23,6 +23,7 @@ const aliases: Record<string, string[]> = {
   "Westpac Banking Corporation": ["Westpac", "Westpac Banking"],
   "ANZ Group Holdings": ["ANZ"],
   "BHP Group": ["BHP"],
+  "RIO Tinto": ["Rio Tinto Group"],
   "Macquarie Group": ["Macquarie"],
   "Qantas Airways": ["Qantas Group", "Qantas"],
   "Telstra Group": ["Telstra"],

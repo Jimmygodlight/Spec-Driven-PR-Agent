@@ -19,7 +19,8 @@ import {
   X,
 } from "lucide-react";
 import { type RefObject, useEffect, useMemo, useRef, useState } from "react";
-import { employers, type Feed, type Opening } from "./boards";
+import { employers, listingKey, type Feed, type Opening } from "./boards";
+import { nextCheck } from "./weekly";
 import {
   alternatives,
   countryOptions,
@@ -67,7 +68,10 @@ const pageSize = 12;
 const searchDefaults = searchSchema;
 type SearchRoute = "world" | "australia";
 export type SearchMemory = Partial<
-  Record<SearchRoute, { filters: typeof searchDefaults; page: number; onlyNew: boolean }>
+  Record<
+    SearchRoute,
+    { filters: typeof searchDefaults; page: number; onlyNew: boolean; additions: boolean }
+  >
 >;
 const headerDate = new Intl.DateTimeFormat("en-US", {
   dateStyle: "medium",
@@ -226,11 +230,13 @@ function Listing({
   saved,
   now,
   isNew,
+  added,
   profile,
 }: Actions & {
   job: Opening;
   now: number;
   isNew: boolean;
+  added?: boolean;
   query: string;
   saved?: Role;
   profile: string[];
@@ -248,7 +254,11 @@ function Listing({
       </span>
       <div className="position">
         <div className="company-line">
-          {isNew && <span className="new-flag">New match</span>}
+          {isNew ? (
+            <span className="new-flag">New match</span>
+          ) : (
+            added && <span className="added-flag">Added this update</span>
+          )}
           <b>{job.company}</b>
           <RoleTag job={job} />
           {job.board === "employmenthero" && <span className="via">via Employment Hero</span>}
@@ -432,10 +442,12 @@ export function Discover({
     return last;
   });
   const [requestedPage, setPage] = useState(() => memory.current[route]?.page ?? 1);
+  const [additions, setAdditions] = useState(() => memory.current[route]?.additions ?? false);
   const [onlyNew, setOnlyNew] = useState(() => memory.current[route]?.onlyNew ?? false);
   useEffect(() => {
-    if (!section) memory.current[route] = { filters: input, page: requestedPage, onlyNew };
-  }, [input, requestedPage, onlyNew, memory, route, section]);
+    if (!section)
+      memory.current[route] = { filters: input, page: requestedPage, onlyNew, additions };
+  }, [input, requestedPage, onlyNew, additions, memory, route, section]);
   const [watchOpen, setWatchOpen] = useState(false);
   const filters = effective(input, profile);
   const hasKeywords = !!filters.query.trim();
@@ -489,8 +501,16 @@ export function Discover({
       })),
     [all],
   );
+  const comparison = currentFeed?.changes;
+  const addedKeys = useMemo(() => new Set(comparison?.added), [comparison]);
+  const showAdded = additions && !!comparison && !showNew;
   const narrowed = feed && inScope(feed, filters, profile, now);
-  const matching = narrowed ? visibleOpenings(narrowed, { ...filters, careerType: "" }, now) : [];
+  const allMatches = narrowed ? visibleOpenings(narrowed, { ...filters, careerType: "" }, now) : [];
+  const addedMatches = allMatches.filter((job) => addedKeys.has(listingKey(job)));
+  const addedCount = addedMatches.filter(
+    (job) => !filters.careerType || (job.careerType ?? "internship") === filters.careerType,
+  ).length;
+  const matching = showAdded ? addedMatches : allMatches;
   const byType = (type: string) =>
     type ? matching.filter((job) => (job.careerType ?? "internship") === type) : matching;
   const filtered = byType(filters.careerType);
@@ -502,7 +522,7 @@ export function Discover({
     (key) => input[key] !== reset[key],
   );
   const suggestions =
-    !jobs.length && changed && currentFeed && all.length
+    !showAdded && !jobs.length && changed && currentFeed && all.length
       ? alternatives(currentFeed, filters, now, scopeRules(filters, profile, now))
       : [];
   const pages = Math.ceil(jobs.length / pageSize);
@@ -524,14 +544,19 @@ export function Discover({
   }
 
   function selectWatch(search: SavedSearch, fresh: boolean) {
+    setAdditions(false);
     update(search.filters);
     setOnlyNew(fresh);
     setWatchOpen(false);
     requestAnimationFrame(jumpToResults);
   }
   const saved = new Map(roles.map((r) => [r.id, r]));
+  function resetSearch() {
+    setAdditions(false);
+    update(reset);
+  }
   const clear = (
-    <button type="button" className="tlink" onClick={() => update(reset)}>
+    <button type="button" className="tlink" onClick={resetSearch}>
       Clear filters
     </button>
   );
@@ -795,7 +820,7 @@ export function Discover({
                   </button>
                 ),
             )}
-            {changed && clear}
+            {(changed || showAdded) && clear}
           </div>
           <div className="freshness">
             {feed && (
@@ -804,20 +829,43 @@ export function Discover({
                 boards
               </span>
             )}
-            {!localFile && (
-              <button
-                className="tlink"
-                type="button"
-                onClick={reload}
-                disabled={loading || offline}
-                aria-label="Reload listings"
-                title="Reload the latest weekly list"
-              >
-                <RefreshCw />
-                {loading ? "Loading" : "Reload"}
-              </button>
-            )}
+            <button
+              className="tlink"
+              type="button"
+              onClick={reload}
+              disabled={loading || offline}
+              aria-label="Reload listings"
+              title="Reload the latest weekly list"
+            >
+              <RefreshCw />
+              {loading ? "Loading" : "Reload"}
+            </button>
           </div>
+          {currentFeed && comparison && (
+            <div className="weekly-update">
+              <div>
+                <strong>
+                  <CalendarDays className="weekly-icon" aria-hidden="true" />
+                  {addedCount} {addedCount === 1 ? "role" : "roles"} added since{" "}
+                  {headerDate.format(Date.parse(comparison.since))} UTC
+                </strong>
+                <span className="weekly-timing">{nextCheck(currentFeed.checkedAt, now)}</span>
+              </div>
+              <button
+                type="button"
+                className="tlink"
+                aria-pressed={showAdded}
+                disabled={!showAdded && !addedCount}
+                onClick={() => {
+                  setOnlyNew(false);
+                  setAdditions(!showAdded);
+                  setPage(1);
+                }}
+              >
+                {showAdded ? "Show all matches" : "Show additions only"}
+              </button>
+            </div>
+          )}
         </div>
       )}
       {!localFile && watchOpen && (
@@ -825,7 +873,7 @@ export function Discover({
           feed={currentFeed}
           items={alerts}
           current={input}
-          results={sorted}
+          results={showAdded && currentFeed ? matchesFor(currentFeed, input, profile, now) : sorted}
           select={selectWatch}
           close={() => setWatchOpen(false)}
           change={updateWatches}
@@ -937,6 +985,7 @@ export function Discover({
                 type="button"
                 className="tlink"
                 onClick={() => {
+                  setAdditions(false);
                   setOnlyNew(!showNew);
                   setPage(1);
                 }}
@@ -986,6 +1035,8 @@ export function Discover({
           </div>
           <div className="coverage-line">
             <p className="coverage">
+              {showAdded &&
+                "Additions can include returning roles and older posts from new sources. "}
               {filters.soon &&
                 "Confirmed deadlines within 7 days, earliest first by default. Times are in UTC. "}
               {filters.rights &&
@@ -1020,6 +1071,7 @@ export function Discover({
                       job={job}
                       now={now}
                       isNew={!!active?.fresh.has(id)}
+                      added={age < staleAfter && addedKeys.has(listingKey(job))}
                       query={filters.query}
                       saved={saved.get(id)}
                       profile={profile}
@@ -1032,8 +1084,26 @@ export function Discover({
             </div>
           ) : (
             <section className="card empty">
-              <h2>{all.length ? "No matching roles" : "No current openings"}</h2>
-              {changed && all.length > 0 && (
+              <h2>
+                {showAdded
+                  ? "No additions match these filters"
+                  : all.length
+                    ? "No matching roles"
+                    : "No current openings"}
+              </h2>
+              {showAdded && (
+                <button
+                  type="button"
+                  className="tlink"
+                  onClick={() => {
+                    setAdditions(false);
+                    setPage(1);
+                  }}
+                >
+                  Include earlier listings
+                </button>
+              )}
+              {!showAdded && changed && all.length > 0 && (
                 <>
                   <p>
                     {suggestions.length
@@ -1061,7 +1131,7 @@ export function Discover({
                       type="button"
                       className="tlink"
                       onClick={() => {
-                        update(reset);
+                        resetSearch();
                         jumpToResults();
                       }}
                     >

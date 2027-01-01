@@ -320,3 +320,58 @@ test("recovers internships from other categories when an index changes without c
   );
   assert.equal(data.calls.filter((url) => url.includes("/graduate-employers/")).length, 1);
 });
+
+test("uses public titles on generic paths but still requires a technical vacancy and a free open card", async () => {
+  const title = "Graduates - Integration Engineer";
+  const rows = ["201", "202", "203", "204", "205"].map((id) => {
+    const role = vacancy(id, { title }, "graduates-young-professionals");
+    role.card = { id, url: role.card.url, title, feesApply: false, isPreRegister: false };
+    return role;
+  });
+  rows[1].job.title = "Graduate Retail Assistant";
+  rows[2].card.feesApply = true;
+  rows[3].card.isPreRegister = true;
+  rows[4].card.title = "Senior Integration Engineer";
+  const data = read(rows, (page) =>
+    page.pathname.endsWith("/entry-level-information-technology-it-jobs-programs-in-australia-327097")
+      ? JSON.stringify(rows.map((row) => row.card))
+      : "No jobs found",
+  );
+  assert.deepEqual(
+    (await data.promise).map((job) => [job.id, job.careerType]),
+    [["201", "graduate"]],
+  );
+  assert.equal(data.calls.filter((url) => url.includes("/graduate-employers/")).length, 2);
+});
+
+test("additional city categories retain local internships and junior tech roles without marketing jobs", async () => {
+  const intern = vacancy(
+    "211",
+    { title: "Digital Learning and Design Interns", opportunityTypes: [{ id: "2" }] },
+    "digital-learning-and-design-interns",
+  );
+  const junior = vacancy("212", { title: "Junior Test Engineer" }, "junior-test-engineer");
+  const marketing = vacancy(
+    "213",
+    { title: "Student Marketeer - University of Technology", opportunityTypes: [{ id: "2" }] },
+    "student-marketeer-university-of-technology",
+  );
+  const designer = vacancy("214", { title: "Product Designer" }, "product-designer");
+  const data = read([intern, junior, marketing, designer], (page) => {
+    if (page.pathname.endsWith("/information-technology-it-internships-in-melbourne-australia-178441"))
+      return JSON.stringify([intern.card, marketing.card]);
+    if (page.pathname.endsWith("/science-technology-graduate-jobs-programs-in-sydney-australia-175986"))
+      return JSON.stringify([junior.card]);
+    if (page.pathname.endsWith("/ux-design-graduate-jobs-programs-in-australia-317031"))
+      return JSON.stringify([designer.card]);
+    return "No jobs found";
+  });
+  assert.deepEqual(
+    (await data.promise).map((job) => [job.id, job.careerType]),
+    [
+      ["211", undefined],
+      ["212", "entry"],
+      ["214", "entry"],
+    ],
+  );
+});

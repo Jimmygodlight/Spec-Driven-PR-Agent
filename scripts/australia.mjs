@@ -26,14 +26,19 @@ const categories = [
   "data-analytics-graduate-jobs-programs-australia-229148",
   "data-analyst-internships-in-australia-322250",
   "mechatronic-engineering-internships-in-adelaide-australia-179447",
+  "information-technology-it-internships-in-melbourne-australia-178441",
+  "science-technology-graduate-jobs-programs-in-sydney-australia-175986",
+  "entry-level-information-technology-it-jobs-programs-in-australia-327097",
+  "ux-design-graduate-jobs-programs-in-australia-317031",
 ];
 // Prefer existing direct sources, including the employer-confirmed TikTok feed.
 const direct =
   /^(?:macquarie-technology-group|maincode|tiktok-australia|amazon-australia-new-zealand|wtw-australia|robert-bosch-australia|the-university-of-queensland|paypal-australia|cisco-australia|ge-vernova-australia|leidos-australia|accenture-australia-and-new-zealand|telstra|imc-trading|tower-research-capital)$/;
 const tech =
-  /(?:^|-)(?:it|ict|ai|data|hardware|analytics?|cyber(?:security)?|digital|network(?:ing)?|devops|devsecops|software|web|developer|programmer|test(?:er)?|robotics|automation|integration-engineer|cloud|it-support|information-systems|business-analyst|machine-learning|product-designer|ui|ux|service-desk|help-desk|support-engineer|technology|technical-support|m365|systems?-engineer(?:ing)?|linux|quantitative-research|computer|solutions?-engineer|telecom(?:munication)?s)(?:-|$)/;
+  /(?:^|-)(?:it|ict|ai|data|hardware|analytics?|cyber(?:security)?|digital|network(?:ing)?|devops|devsecops|software|web|developer|programmer|test(?:er)?|robotics|automation|integration-engineer|cloud|it-support|information-systems|business-analyst|machine-learning|product-designer|ui|ux|service-desk|help-desk|support-engineer|technology|technical-support|m365|systems?-engineer(?:ing)?|linux|quantitative-research|computer|solutions?-engineer|telecom(?:munication)?s|firmware|kernel-engineer(?:ing)?|ediscovery)(?:-|$)/;
 const exclude =
-  /(?:^|-)(?:senior|manager|lead|principal|director|talent-pool|register|expressions?-of-interest|virtual-experience|bootcamp|course|digital-marketing|data-entry|product-developer|civil|mechanical|electrical|defence-weapons)(?:-|$)/;
+  /(?:^|-)(?:senior|manager|lead|principal|director|talent-pool|register|expressions?-of-interest|virtual-experience|bootcamp|course|digital-marketing|data-entry|product-developer|civil|mechanical|electrical|defence-weapons|student-marketeer|analytics-sales)(?:-|$)/;
+const titleKey = (title) => title.toLowerCase().replace(/[^a-z0-9]+/g, "-");
 
 // Only take cards explicitly marked as open for applications and free of
 // placement fees. Recheck status, country and dates on each detail page.
@@ -52,11 +57,17 @@ function cards(html) {
     const meta = part.slice(0, 1800);
     if (!/"feesApply":(?:true|false),"isPreRegister":(?:true|false)/.test(meta)) continue;
     recognized = true;
+    // The public title can be more specific than a generic or older URL.
+    // Only the detail title can confirm that the vacancy is technical.
+    const title = titleKey(
+      /^,"title":"([^"]{1,160})"/.exec(meta.slice(row[0].length))?.[1] ?? "",
+    );
     if (
       !meta.includes('"feesApply":false,"isPreRegister":false') ||
       direct.test(company) ||
-      !tech.test(slug) ||
+      (!tech.test(slug) && !tech.test(title)) ||
       exclude.test(slug) ||
+      exclude.test(title) ||
       !isProspleUrl(base + path)
     )
       continue;
@@ -86,8 +97,9 @@ function posting(html, id, url, now) {
     job.expired !== false ||
     job.experienceRequired !== false ||
     (!onsite && !/^https:\/\//.test(job.applyByUrl)) ||
-    !job.title ||
-    exclude.test(job.title.toLowerCase().replace(/[^a-z0-9]+/g, "-")) ||
+    typeof job.title !== "string" ||
+    !tech.test(titleKey(job.title)) ||
+    exclude.test(titleKey(job.title)) ||
     !job.parentEmployer.title ||
     !job.overview?.fullText ||
     !/^[1-9]\d{9}$/.test(job.created) ||

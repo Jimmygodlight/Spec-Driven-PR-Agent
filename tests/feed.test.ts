@@ -461,6 +461,7 @@ it("offers the new international locations without confusing cities across count
     ["Milan, Italy", "Italy"],
     ["Metro Manila, National Capital Region, Philippines", "Philippines"],
     ["Riyadh, Saudi Arabia", "Saudi Arabia"],
+    ["Bangkok based", "Thailand"],
   ])
     expect(matchesCountry(location, country)).toBe(true);
   expect(matchesCountry("Athens, GA, United States", "Greece")).toBe(false);

@@ -84,6 +84,7 @@ const markets: Record<string, RegExp> = {
   "South Korea": /\b(south korea|seoul)\b/i,
   Spain: /\b(spain|madrid|barcelona)\b/i,
   Switzerland: /\b(switzerland|z[uü]rich|lausanne)\b/i,
+  Thailand: /\b(thailand|bangkok)\b/i,
   Taiwan: /\b(taiwan|taipei)\b/i,
   "United Arab Emirates": /\b(united arab emirates|dubai|abu dhabi|uae)\b/i,
   "United Kingdom": /\b(united kingdom|london|uk|england|scotland|wales|edinburgh|manchester)\b/i,

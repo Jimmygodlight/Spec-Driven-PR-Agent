@@ -115,11 +115,25 @@ For AC51, Discover calls `showSaved(id: string)` with the clicked saved role's e
 
 Use the existing src, scripts, tests and docs folders. Shared rankings contract in src/{fortune,australia500}.ts exports us500 and global500 (fortune) and au500 (Australia), each a plain object { label: string, asOf: string, source: string, names: string[] } with names in rank order, index zero is first. Production ingestion stays server-side. No API keys, new dependencies, accounts or personal data. Keep the v1 feed. Lead alone integrates, runs release checks and publishes.
 
+### 0.4.1 · Weekly discovery and more Australian opportunities
+
+- [x] AC56. Expand verified sources in Australia and the U.S. Keep scope, employer identity, evidence, expiry and cost safeguards. Separate program notices from available jobs.
+- [x] AC57. Make weekly changes useful on Discover, distinguish posting dates from additions and communicate timing and delays accurately. Preserve privacy, saved searches, small screens and offline use.
+- [x] AC58. Test the real collection and browser experience. Release the reviewed feed and site, confirm the existing Monday schedule follows this version and keep weekly publication limited to internships.json.
+
 ## Target Files
 
 The architect maintains the three current specs plus `specs/planner.md`. Original workflow files and skills stay unchanged.
 
 ### Production Files
+
+0.4.1 exclusive ownership. Existing folders and Node 24. Keep v1 records, provider metadata and adapter signatures compatible. The integration lead owns shared interfaces and deployment. Helpers never publish.
+
+- Australian sources worker owns scripts/australia.mjs and scripts/au-extra.mjs, with the existing public APIs and staging rules.
+- Employer worker owns src/workdayBoards.ts, scripts/workday.mjs and scripts/workday-extra.mjs. Use the existing board(company, host, site) registration and validated public job fields.
+- Calendar worker owns src/programs.ts and docs/programs.md. Keep the Program interface, intakeYears and announcements exports and automatic retirement.
+- Lead owns src/boards.ts, src/feed.ts, src/locations.ts, src/Discover.tsx, src/discover.css, src/DirectoryView.tsx, src/directory.ts, src/directory.css, src/explore.ts, src/Watchlist.tsx, src/weekly.ts, scripts/publish-feed.mjs (additional comparison check only), src/Privacy.tsx, src/App.tsx, src/offlineFeed.ts, src/styles.css, src/savedSearches.ts, scripts/refresh.mjs, scripts/sources.mjs, scripts/check-release.mjs, scripts/site.mjs, scripts/standalone.mjs, package.json, package-lock.json, public/sw.js, public/internships.json (ignored), docs/index.html, docs/controls.md, README.md, SECURITY.md, CHANGELOG.md, PROGRESS.md and three active specs. Pages only receives reviewed build output and the separately validated data file.
+
 
 0.4.0 exclusive ownership
 
@@ -200,6 +214,9 @@ Additional release targets: `package-lock.json`, `SECURITY.md`, `CHANGELOG.md`, 
 
 ### Test Files
 
+0.4.1 ownership. Australian sources worker has tests/australia.test.mjs and tests/au-extra.test.mjs. Employer worker has tests/workday.test.mjs and tests/workday-extra.test.mjs. Calendar worker has tests/programs.test.ts. Lead has tests/weekly.test.ts, tests/refresh.test.mjs, tests/expansion.test.mjs, tests/feed.test.ts, tests/savedSearches.test.ts, tests/architecture.test.ts, tests/discover.test.tsx, tests/student.test.tsx, tests/directory.test.ts, tests/explore-ui.test.tsx, tests/browser/*.mjs, tests/security.test.ts, tests/site.test.mjs, tests/service-worker.test.mjs, tests/publish-feed.test.mjs, tests/offline-feed.test.ts and tests/release.test.mjs.
+
+
 0.4.0 ownership. Fortune owns tests/fortune.test.mjs and tests/jpmorgan.test.mjs, Australia owns tests/australia500.test.mjs, direct sources owns tests/workday.test.mjs and tests/workday-extra.test.mjs. Lead owns tests/directory.test.ts, tests/programs.test.ts, tests/directory.test.tsx, tests/browser/*.mjs, tests/refresh.test.mjs, tests/expansion.test.mjs, tests/architecture.test.ts, tests/site.test.mjs, tests/security.test.ts, tests/publish-feed.test.mjs, tests/amazon.test.mjs, tests/feed.test.ts, tests/discover.test.tsx, tests/explore-ui.test.tsx, tests/au-extra.test.mjs, tests/australia.test.mjs, tests/sources.test.mjs, tests/tiktok.test.mjs, tests/service-worker.test.mjs, tests/offline-feed.test.ts and tests/release.test.mjs.
 
 
@@ -250,6 +267,9 @@ Security checks cover `tests/storage.test.ts`, `tests/workspace.test.ts`, `tests
 Accounts, paid API calls, credentials in the app, scraping private content, emailing employers, automatic applications, remote storage of personal data, generating fake jobs or modifying workflow code. The only default branch change in 0.3.2 is the privacy link and disclosure in the existing `README.md`. No claim of complete coverage or second-by-second status.
 
 ## Findings
+
+- AC56–58. Source e218365 and public release 3ab0257 have 125 checked boards and 39 Australian internships. The existing Monday 08:00 Australia/Sydney task uses a reviewed source commit and a single-file publisher. Keep its authority and cadence intact.
+
 
 - AC52–55. The 72-board snapshot held 487 internships. A coverage gap is different from zero visible vacancies. The Fortune lists share 139 names. The Australian benchmark uses listed issuers by market value, including overseas issuers. A graduation year in a Twitch posting does not identify the intake. Keep eligibility, application periods and intake years distinct.
 
@@ -394,3 +414,9 @@ Source `1087668` stores v1 roles and evidence. The public list already supplies 
 - AC53. Added 35 Workday sources, 17 Greenhouse and Ashby sources, and the JPMorgan campus board. Public job checks sampled all 25 Workday additions with vacancies, the other new providers, Employment Hero and Prosple. Dropped one new Prosple category after its response failed validation. Reran the collector with five additional validated categories. The second snapshot checked 125 of 125 boards with 1,390 distinct posting URLs. Preflight found 827 additions, nine removals and no missing boards. Australia went from 124 to 123 roles, with 39 internships, 43 graduate, 26 entry-level and 15 one-year roles. The U.S. count rose from 346 to 1,109.
 - AC54. The calendar has 22 employer announcements and editorial retirement dates. At review, 852 postings named the 2027 cohort and five named the 2028 cohort. Two graduation-year labels were excluded. Only verified listings enter the save flow. Covered the 2027/28 crossover, old cohorts, expired applications and registration-only notices.
 - AC55. Lint, typecheck, 267 Vitest unit tests, 138 Node tests, 60 component tests, portable build and release scan passed. No npm advisories. Chromium exercised the new routes, rank 500 on all three lists, outbound search privacy, saving a future role and restoring Australian search state. Corrected accessible link labels and made the policy test target the workspace navigation after adding a second navigation landmark. See [the browser checklist](../docs/controls.md) and the Verify Overlap workflow on the source commit for the full release results. The data-only publisher and weekly cadence stay unchanged.
+
+### 0.4.1 verification · 2 January 2027 in Sydney
+
+- AC56. 45 additional boards, ten dual-country SmartRecruiters checks, four new Australian categories, and 36 notices from 34 source pages. A draft collection omitted a trial board with unsupported paths and a transient Workday outage. We left the incompatible board out of the registry and repeated collection using the final adapters. The new file contains 1,887 distinct, accepted posting URLs from 170 of 170 sources. The publisher counted 585 added IDs and 88 removed. Australia moved from 123 to 128 (39 internships, 44 graduate, 30 entry, 15 one-year). Ten Australian IDs appeared, including a repost. The US count rose from 1,109 to 1,568. Checked all directory records and sampled direct postings, including all 27 added Workday employers. No duplicated URLs. No automatic assertion about work authorization from missing evidence.
+- AC57. The CLI attaches a validated comparison to the previous public check. Preflight checks the IDs again against the live branch. Tests cover changed baselines, unknown or repeated IDs, no change, daylight-saving boundaries, rolling deadlines and saved history. The actual candidate passed local Chromium checks at 320, 390 and 1440 pixels, including filtering the ten Australian additions, 585 worldwide additions, program search, all three rankings, saving, offline reload, deletion and private queries.
+- AC58. Lint and type checking passed, as did 273 Vitest unit, 152 Node and 62 integration tests, both builds, the release scan, 202 Chromium checks, 30 accessibility scans and the dependency audit. The release uses the existing GitHub Pages branch, first the shell and then the reviewed data file. The recurring task retains its single-file authority and Monday 08:00 Australia/Sydney schedule.

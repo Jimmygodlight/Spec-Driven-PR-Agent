@@ -243,3 +243,23 @@ test("the CLI never echoes parse errors, job text or Git diagnostics", (t) => {
   assert.equal(failed.stdout, "");
   assert.equal(failed.stderr.trim(), "Publisher failed. Check files and Git access privately.");
 });
+
+test("preflight independently verifies the weekly comparison against the deployed snapshot", () => {
+  const old = feed(9, 168);
+  const next = feed(10, 0);
+  next.jobs[0].title = "New title, same role";
+  next.changes = { since: old.checkedAt, added: ["stripe:10"] };
+  assert.equal(checkUpdate(old, next, now).added, 1);
+  for (const changes of [
+    { ...next.changes, since: feed(9, 169).checkedAt },
+    { ...next.changes, added: ["stripe:1"] },
+    { ...next.changes, added: [] },
+  ])
+    assert.throws(() => checkUpdate(old, { ...next, changes }, now), /comparison/);
+  const prior = { ...old, changes: { since: feed(8, 336).checkedAt, added: ["stripe:9"] } };
+  assert.throws(() => checkUpdate(prior, feed(10, 0), now), /comparison/);
+  assert.equal(
+    checkUpdate(prior, { ...feed(9, 0), changes: { since: old.checkedAt, added: [] } }, now).added,
+    0,
+  );
+});

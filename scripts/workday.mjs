@@ -22,6 +22,9 @@ const sites = {
   },
   gevernova: { cluster: "wd5", site: "Vernova_ExternalSite" },
 };
+// These boards expose an Australian country facet even when there is no
+// internship intake. Also check their local listings for graduates and juniors.
+const australianCareers = new Set(["cba", "jll", "resmed", "riotinto", "thales"]);
 const australian =
   /\b(?:Australia|AUS|Sydney|Adelaide|Canberra|Newcastle|Hobart|Perth|Melbourne|Brisbane|Darwin|Gold Coast)\b/i;
 const placement =
@@ -35,7 +38,7 @@ const possibleStarter =
 function careerStage(title) {
   if (
     typeof title !== "string" ||
-    /\b(?:referrals?|expressions? of interest|EOI|talent (?:pool|community)|bootcamp|director|principal|manager|lead|senior|sr|supervisor|recruiter|coordinator)\b/i.test(
+    /\b(?:referrals?|expressions? of interest|register your interest|pre[ -]?registration|EOI|talent (?:pool|community)|bootcamp|director|principal|manager|lead|senior|sr|supervisor|recruiter|coordinator)\b/i.test(
       title,
     )
   )
@@ -48,7 +51,7 @@ function careerStage(title) {
   return null;
 }
 
-function earlyTechRole(title, html) {
+function earlyTechRole(title, html, requireTechTitle) {
   const text = html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ");
   if (
     /\b(?:internal (?:applicants|referrals) only|referrals internally|expressions? of interest)\b/i.test(
@@ -80,6 +83,17 @@ function earlyTechRole(title, html) {
     return false;
   const tech =
     /\b(?:computer science|information technology|computer engineering|IP networking|technology consultant|software (?:engineer(?:ing)?|testing|development)|programming|cyber[ -]?security|data (?:analytics|science|engineering)|machine learning|cloud computing|network engineer(?:ing)?|IT support|IT team)\b/i;
+  // Broad employers mention technology in company introductions even on
+  // non-IT traineeships. Require the role itself to name the discipline.
+  if (requireTechTitle) {
+    return (
+      tech.test(title) ||
+      /\b(?:software|programmer|(?:web|application) developer|data (?:analyst|scientist|engineer)|service desk|ICT support|cloud engineer)\b/i.test(
+        title,
+      ) ||
+      /\bIT\b/.test(title)
+    );
+  }
   return tech.test(title) || tech.test(text);
 }
 
@@ -114,6 +128,48 @@ function validDate(date) {
   );
 }
 
+const months =
+  "january february march april may june july august september october november december".split(" ");
+
+// Workday sometimes leaves Apply enabled after a date printed in the ad.
+// Use a day only to reject expired roles. Never publish an inferred cutoff.
+function unavailable(board, info, now) {
+  const text = info.jobDescription
+    .replace(/<\/?span\b[^>]*>/gi, "")
+    .replace(/<[^>]*>|&nbsp;/gi, " ")
+    .replace(/\s+/g, " ");
+  if (
+    /\b(?:applications? (?:are |have )?closed|no longer accepting applications|this is not (?:a job opening|an open position))\b/i.test(
+      text,
+    )
+  )
+    return true;
+  // A date range without a year cannot establish a current intake.
+  if (
+    /\bapplications will be accepted between [a-z]+ \d\d?(?:st|nd|rd|th)? [-–] [a-z]+ \d\d?(?:st|nd|rd|th)?\b(?!,? \d{4})/i.test(
+      text,
+    )
+  )
+    return true;
+  const today = now.toISOString().slice(0, 10);
+  // Only the US BMO template is known to use month/day/year.
+  if (board === "bmo" && /^United States/.test(info.country?.descriptor)) {
+    const date = /\bapplication deadline:\s*(\d{2})\/(\d{2})\/(\d{4})\b/i.exec(text);
+    if (date) {
+      const day = `${date[3]}-${date[1]}-${date[2]}`;
+      if (!validDate(day) || day < today) return true;
+    }
+  }
+  const apply =
+    /\b(?:apply by|application deadline:?) ([a-z]+) (\d\d?)(?:st|nd|rd|th)?,? (\d{4})\b/i.exec(
+      text,
+    );
+  if (!apply) return false;
+  const month = months.indexOf(apply[1].toLowerCase()) + 1;
+  const day = `${apply[3]}-${String(month).padStart(2, "0")}-${apply[2].padStart(2, "0")}`;
+  return !validDate(day) || day < today;
+}
+
 // Use only an explicit time zone. A Workday end date alone has no cutoff time.
 function closingTime(html) {
   const match =
@@ -122,10 +178,7 @@ function closingTime(html) {
     );
   if (!match) return null;
   const [, day, month, year, hour, minute, meridiem, zone] = match;
-  const index =
-    "january february march april may june july august september october november december"
-      .split(" ")
-      .indexOf(month.toLowerCase());
+  const index = months.indexOf(month.toLowerCase());
   if (index < 0 || +hour < 1 || +hour > 12) return null;
   const date = `${year}-${String(index + 1).padStart(2, "0")}-${day.padStart(2, "0")}`;
   if (!validDate(date)) return null;
@@ -140,7 +193,7 @@ export async function workdayJobs(board, fetcher = fetch, now = new Date()) {
   const config = expanded ? workdayBoards[board] : sites[board];
   const site = config.site.split("/").at(-1);
   const host = expanded
-    ? `https://${board === "wf" ? "wf.wd1.myworkdayjobs.com" : config.host}`
+    ? `https://${config.host.replace(/^wd(\d+)\.myworkdaysite\.com$/, `${board}.wd$1.myworkdayjobs.com`)}`
     : `https://${board}.${config.cluster}.myworkdayjobs.com`;
   const careers = expanded ? `https://${config.host}/${config.site}` : config.careers;
   const base = `${host}/wday/cxs/${board}/${site}`;
@@ -186,40 +239,49 @@ export async function workdayJobs(board, fetcher = fetch, now = new Date()) {
       offset,
       searchText,
     });
-  const initial = await page({}, 0, expanded ? "intern" : "");
+  const local = !expanded || australianCareers.has(board);
+  const initial = await page({}, 0, local ? "" : "intern");
   if (initial?.total === 0 && initial.jobPostings?.length === 0) return [];
-  const query = expanded ? internshipFilters(board, initial) : australiaFilters(initial);
-  if (!query) return [];
-  const stageFor = expanded ? (title) => internshipTitle(title, now) && "internship" : careerStage;
-  let offset = 0;
-  let total;
-  const paths = new Set();
-  do {
-    const result = await page(query.filters, offset, query.search);
-    total ??= result.total;
-    const rows = result.jobPostings;
-    if (
-      !Number.isInteger(total) ||
-      total < 0 ||
-      total > 500 ||
-      !Array.isArray(rows) ||
-      rows.length !== Math.min(20, total - offset)
-    )
-      throw new Error("Incomplete Workday results");
-    for (const row of rows) {
-      if (typeof row?.title !== "string") throw new Error("Invalid Workday title");
-      if (!stageFor(row.title)) continue;
+  const paths = new Map();
+  let remainingRows = 500;
+  const internship = (title) => internshipTitle(title, now) && "internship";
+  async function search(query, stageFor) {
+    if (!query) return;
+    let offset = 0;
+    let total;
+    do {
+      const result = await page(query.filters, offset, query.search);
+      total ??= result.total;
+      const rows = result.jobPostings;
       if (
-        typeof row.externalPath !== "string" ||
-        !/^\/job\/[a-z0-9-]+\/[a-z0-9-]+_[a-z0-9-]{1,36}$/i.test(row.externalPath)
+        !Number.isInteger(total) ||
+        total < 0 ||
+        total > remainingRows ||
+        !Array.isArray(rows) ||
+        rows.length !== Math.min(20, total - offset)
       )
-        throw new Error("Invalid Workday posting path");
-      paths.add(row.externalPath);
-    }
-    offset += rows.length;
-  } while (offset < total);
-
-  if (paths.size > (expanded ? 125 : 30)) throw new Error("Unexpected Workday detail count");
+        throw new Error("Incomplete Workday results");
+      for (const row of rows) {
+        if (typeof row?.title !== "string") throw new Error("Invalid Workday title");
+        const stage = stageFor(row.title);
+        if (!stage) continue;
+        if (
+          typeof row.externalPath !== "string" ||
+          !/^\/job\/[a-z0-9-]+\/[a-z0-9-]+_[a-z0-9-]{1,36}$/i.test(row.externalPath)
+        )
+          throw new Error("Invalid Workday posting path");
+        paths.set(row.externalPath, stage);
+      }
+      offset += rows.length;
+    } while (offset < total);
+    remainingRows -= total;
+  }
+  if (local) {
+    await search(australiaFilters(initial), careerStage);
+    if (paths.size > 30) throw new Error("Unexpected Workday detail count");
+  }
+  if (expanded) await search(internshipFilters(board, initial), internship);
+  if (paths.size > 125) throw new Error("Unexpected Workday detail count");
   async function load(path) {
     const { jobPostingInfo: info } = await request(path);
     if (
@@ -228,9 +290,12 @@ export async function workdayJobs(board, fetcher = fetch, now = new Date()) {
       info.externalUrl !== (careers ?? `${host}/${site}`) + path
     )
       throw new Error("Mismatched Workday posting");
-    const stage = stageFor(info.title);
-    if (info.posted !== true || info.canApply !== true || !stage) return null;
-    const primary = expanded
+    const stage = paths.get(path);
+    const placement = expanded && stage === "internship";
+    const confirmStage = placement ? internship : careerStage;
+    if (info.posted !== true || info.canApply !== true || confirmStage(info.title) !== stage)
+      return null;
+    const primary = placement
       ? internshipLocation(board, info)
       : info.country?.descriptor === "Australia"
         ? info.location
@@ -243,7 +308,9 @@ export async function workdayJobs(board, fetcher = fetch, now = new Date()) {
       !info.jobDescription.trim()
     )
       throw new Error("Incomplete Workday detail");
-    if (stage !== "internship" && !earlyTechRole(info.title, info.jobDescription)) return null;
+    if (stage !== "internship" && !earlyTechRole(info.title, info.jobDescription, expanded))
+      return null;
+    if (unavailable(board, info, now)) return null;
     const deadline = closingTime(info.jobDescription);
     if (deadline && Date.parse(deadline) <= now.getTime()) return null;
     if (
@@ -274,7 +341,7 @@ export async function workdayJobs(board, fetcher = fetch, now = new Date()) {
   }
   const jobs = [];
   const batch = expanded ? 2 : 1;
-  const items = [...paths];
+  const items = [...paths.keys()];
   for (let i = 0; i < items.length; i += batch) {
     const details = await Promise.all(items.slice(i, i + batch).map(load));
     jobs.push(...details.filter(Boolean));

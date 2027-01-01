@@ -1,5 +1,11 @@
 # Overlap website checks
 
+## 0.4.1 · 2 January 2027 (Sydney)
+
+- [Weekly timing](../tests/weekly.test.ts) checks the Sydney Monday schedule through the year boundary and both daylight-saving transitions. [Browser checks](../tests/browser/directory.mjs) cover returning to additions, expired postings and restoring all results.
+- [Source validation](../tests/refresh.test.mjs) covers public-only comparisons, US posting details and unique IDs. [Preflight](../tests/publish-feed.test.mjs) checks the prior snapshot timestamp and every addition before writing. Comparisons survive weekly checks with zero changes.
+- [Australian directories](../tests/australia.test.mjs), [Employment Hero](../tests/au-extra.test.mjs) and [employer checks](../tests/workday-extra.test.mjs) cover misleading titles, seniority, shared applications, explicit deadlines and incomplete results.
+
 ## 0.4.0 · 30 December 2026
 
 - [Directory checks](../tests/browser/directory.mjs) reach the last position in each 500-company list, verify a matching role, restore Australian search state and ensure typed text stays out of external links. [Matching tests](../tests/directory.test.ts) cover aliases and the two Fortune ties.

@@ -8,9 +8,9 @@ const host = "https://employmenthero.com";
 const early =
   /\b(?:junior|grad(?:uate)?s?|intern(?:ships?)?|trainee(?:ship)?|cadet|entry level|level 1|l1|associate)\b/i;
 const tech =
-  /\b(?:software|developer|programmer|it support|ict support|service desk|help ?desk|tech(?:nical)? support|desktop support|support engineer|systems administrator|ict officer|cyber ?security|data analyst|data engineer|data science|business analyst|solutions engineer|reporting engineer|technology consultant|graduate ai|ai graduate|network engineer|product designer|test analyst|it technician)\b/i;
-const support =
-  /\b(?:ict support|it support|help ?desk|service desk|tech support|desktop support|support engineer|ict officer|it technician)\b/i;
+  /\b(?:software|developer|programmer|it support|ict support|service desk|help ?desk|tech(?:nical)? support|desktop support|support engineer|systems administrator|ict officer|cyber ?security|data analyst|data analytics|data engineer|data science|business analyst|solutions engineer|reporting engineer|technology consultant|graduate ai|ai graduate|ai automation|m365 consultant|network engineer|product designer|test analyst|it technician)\b/i;
+const sample =
+  /\b(?:ict support|it support|help ?desk|service desk|tech support|desktop support|support engineer|ict officer|it technician|ai automation)\b/i;
 const exclude =
   /\b(?:senior|sr|lead|manager|head of|principal|architect|test job|expressions? of interest|talent pool|talent community|register your interest|recruitment pool|level [23]|l[23]|product developer|technical sales|property developer|business development)\b/i;
 const words = (name) => name.replace(/[^a-z0-9]+/gi, " ").trim();
@@ -26,12 +26,19 @@ function stage(title, text, level) {
   )
     return null;
   // A publisher's entry-level tag can conflict with a higher experience floor.
+  // Look ahead so a company age cannot consume a separate candidate minimum.
   const years =
-    /\b(\d+|one|two|three|four|five)(?:\s*[-–—]\s*\d+)?\+?\s*(?:years?|yrs?)\b.{0,52}\bexperience\b/gi;
+    /\b(\d+|one|two|three|four|five)(?:\s*[-–—]\s*\d+)?\+?\s*(?:years?|yrs?)\b(?=.{0,52}\bexperience\b)/gi;
   let one = false;
   for (const hit of summary.matchAll(years)) {
     const n = hit[1].toLowerCase();
-    if (n === "0" || /up to\s*$/i.test(summary.slice(Math.max(0, hit.index - 10), hit.index)))
+    // "A company with over 20 years' experience" describes the employer.
+    const before = summary.slice(Math.max(0, hit.index - 48), hit.index);
+    if (
+      n === "0" ||
+      /up to\s*$/i.test(before) ||
+      /\b(?:company|group of companies|organisation) with (?:over |more than )?$/i.test(before)
+    )
       continue;
     if (n !== "1" && n !== "one") return null;
     one = true;
@@ -149,14 +156,14 @@ export async function heroJobs(fetcher = fetch, now = new Date(), wait = delay) 
       const label = words(url.split("/").at(-2));
       if (!tech.test(label) || exclude.test(label)) continue;
       if (early.test(label)) priority.add(url);
-      else if (support.test(label)) others.add(url);
+      else if (sample.test(label)) others.add(url);
     }
   }
   // Prefer explicit junior titles, then check a bounded sample for employer
   // entry-level tags. Never crawl the entire listings catalogue.
   if (priority.size > 60) throw new Error("Unexpected Employment Hero volume");
   const jobs = [];
-  for (const url of [...priority, ...[...others].slice(0, 24)]) {
+  for (const url of [...priority, ...[...others].slice(0, 28)]) {
     const html = await read(url, true);
     const job = html && posting(url, html, now);
     if (job) jobs.push(job);

@@ -439,3 +439,56 @@ it("keeps role types separate and switches between worldwide and Australian disc
   expect(window.location.hash).toBe("#discover");
   expect(screen.getByDisplayValue("Worldwide")).toBeTruthy();
 });
+
+it("shows only additions for this search, independent of employer dates and saved searches", async () => {
+  const user = userEvent.setup();
+  const now = Date.now();
+  const jobs = [
+    {
+      ...located("101", "Belrose, NSW, Australia"),
+      publishedAt: new Date(now - 10000).toISOString(),
+    },
+    { ...located("102", "Sydney, Australia"), title: "Python intern" },
+    { ...located("103", "Sydney, Australia"), deadline: new Date(now - 1000).toISOString() },
+    located("104", "Boston, MA, United States"),
+  ];
+  const content: Feed = {
+    version: 1,
+    checkedAt: new Date(now).toISOString(),
+    boards: ["stripe"],
+    jobs,
+    changes: {
+      since: new Date(now - 86400000).toISOString(),
+      added: ["stripe:102", "stripe:103", "stripe:104"],
+    },
+  };
+  const mock = requests().mockResolvedValueOnce(Response.json(content));
+  render(<App />);
+  await screen.findByText(/2 roles added since/);
+  await user.click(button("Australia 2"));
+  expect(screen.getByText(/1 role added since/)).toBeTruthy();
+  await user.type(screen.getByLabelText("City or location"), "Sydney");
+  expect(screen.getByRole("heading", { name: "2 roles" })).toBeTruthy();
+  await user.click(button("Show additions only"));
+  expect(screen.getByRole("heading", { name: "1 role" })).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Python intern" })).toBeTruthy();
+  expect(screen.queryByText("Finance Intern")).toBeNull();
+  await user.click(button("Past 7 days"));
+  expect(screen.getByText("No additions match these filters")).toBeTruthy();
+  await user.click(button("Include earlier listings"));
+  expect(screen.getByRole("link", { name: "Finance Intern" })).toBeTruthy();
+  await user.click(button("Clear filters"));
+  expect(screen.getByRole("heading", { name: "3 roles" })).toBeTruthy();
+  expect(localStorage.getItem(key)).toBeNull();
+  expect(mock).toHaveBeenCalledTimes(1);
+});
+
+it("keeps the list visible on a weekly check with no additions", async () => {
+  const base = await snapshot().json();
+  const changes = { since: new Date(Date.now() - 3600000).toISOString(), added: [] };
+  requests().mockResolvedValueOnce(Response.json({ ...base, changes }));
+  render(<App />);
+  await screen.findByText(/0 roles added since/);
+  expect(button("Show additions only").hasAttribute("disabled")).toBe(true);
+  expect(screen.getByRole("heading", { name: "1 role" })).toBeTruthy();
+});

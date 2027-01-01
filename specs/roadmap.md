@@ -10,6 +10,8 @@
 
 **Target branch** — `chore/workflow-setup` at `364f191` is the observed default. Base later work on the latest accepted state of the target branch. The owner requested weekly discovery on the live feature branch ahead of the application tracker. The original planner is documented in [planner.md](planner.md). The [architecture map](repo-map.md) describes the boundaries for the next milestones.
 
+**0.4.1** expands early career sources and the program calendar, and helps returning students find additions after each weekly refresh.
+
 ## Status Legend
 
 `planned` = candidate scope, `active` = in active-pr.md, `in-review` = audited and awaiting a decision, `merged` = accepted, `blocked` = needs a decision.

@@ -108,6 +108,9 @@ test("rechecks country and current availability and drops past intakes and unrel
     { title: "2026 Summer Intern" },
     { title: "Internship Program Manager" },
     { title: "Intern Talent Pool" },
+    { title: "EOI – Intern" },
+    { title: "Internship pre-registration" },
+    { title: "Summer Intern Networking Event" },
     { title: "Internal Auditor" },
   ])
     assert.deepEqual(await run("adobe", [search(), listings, metadata("adobe", changes)]), []);
@@ -190,5 +193,120 @@ test("rejects an excessive intake before opening any details", async () => {
   const calls = [];
   await assert.rejects(run("adobe", [search(), ...pages], calls), /detail count/);
   assert.equal(calls.length, pages.length + 1);
+  assert.ok(calls.every(({ url }) => url.endsWith("/jobs")));
+});
+
+test("mixed boards query Australia even without intern matches and keep the local stage", async () => {
+  const calls = [];
+  const title = "Graduate Software Engineer";
+  const local = { total: 1, jobPostings: [{ ...summary, title }] };
+  const details = metadata("riotinto", { title, country: au, location: "Perth" });
+  const empty = { total: 0, jobPostings: [] };
+  const [job] = await run("riotinto", [search(), local, empty, details], calls);
+  assert.equal(calls[0].payload.searchText, "");
+  assert.deepEqual(calls[1].payload.appliedFacets, { locationCountry: [au.id] });
+  assert.deepEqual(calls[2].payload.appliedFacets.locationCountry, [au.id, usa.id]);
+  assert.equal(
+    calls[3].url,
+    `https://riotinto.wd3.myworkdayjobs.com/wday/cxs/riotinto/RioTinto_Careers${path}`,
+  );
+  assert.equal(job.location.name, "Perth, Australia");
+  assert.equal(job.careerType, "graduate");
+  assert.equal(job.absolute_url, details.jobPostingInfo.externalUrl);
+  assert.equal(matchesPosting(job.absolute_url, "riotinto", job.id), true);
+  for (const changes of [{ country: usa }, { title: "IT Support Trainee" }, { canApply: false }]) {
+    const changed = metadata("riotinto", { ...details.jobPostingInfo, ...changes });
+    assert.deepEqual(await run("riotinto", [search(), local, empty, changed]), []);
+  }
+});
+
+test("mixed boards deduplicate placement details and reject unrelated traineeships", async () => {
+  const calls = [];
+  const [job] = await run(
+    "cba",
+    [search(), listings, listings, metadata("cba", { country: au, location: "Sydney" })],
+    calls,
+  );
+  assert.equal(job.location.name, "Sydney, Australia");
+  assert.equal(calls.length, 4);
+  const title = "NDT Technician Trainee";
+  assert.deepEqual(
+    await run("thales", [
+      search(),
+      { total: 1, jobPostings: [{ title, externalPath: path }] },
+      { total: 0, jobPostings: [] },
+      metadata("thales", {
+        title,
+        country: au,
+        location: "Benalla",
+        jobDescription: "Our group works in cybersecurity. This technician works in radiography.",
+      }),
+    ]),
+    [],
+  );
+});
+
+test("without country facets the employer's individual posting must still be in Australia or the US", async () => {
+  const facets = search();
+  facets.facets.shift();
+  for (const country of [au, usa, abroad, null]) {
+    const calls = [];
+    const roles = await run(
+      "capitalone",
+      [facets, listings, metadata("capitalone", { country })],
+      calls,
+    );
+    assert.deepEqual(calls[1].payload.appliedFacets, { workerSubType: [trainee.id] });
+    assert.equal(roles.length, Number(country === au || country === usa));
+  }
+});
+
+test("active application flags cannot override a past printed deadline or a closed intake", async () => {
+  for (const [board, jobDescription] of [
+    ["amat", "Please apply by October 31, 202</span><span>6</span>."],
+    ["bmo", "<p>Application Deadline:</p><p>12/27/2026</p>"],
+    ["bmo", "Application Deadline: 02/30/2027"],
+    ["takeda", "Applications will be accepted between November 7th - November 30th"],
+    ["united", "Applications have closed."],
+    ["3m", "We are no longer accepting applications."],
+  ])
+    assert.deepEqual(await run(board, [search(), listings, metadata(board, { jobDescription })]), []);
+  const [open] = await run("bmo", [
+    search(),
+    listings,
+    metadata("bmo", { jobDescription: "Application Deadline: 01/14/2027" }),
+  ]);
+  assert.equal(open.application_deadline, null);
+});
+
+test("Australian and US searches share one board budget before requesting details", async () => {
+  const calls = [];
+  await assert.rejects(
+    run("cba", [search(), listings, { total: 500, jobPostings: Array(20).fill(summary) }], calls),
+    /Incomplete Workday/,
+  );
+  assert.equal(calls.length, 3);
+  assert.ok(calls.every(({ url }) => url.endsWith("/jobs")));
+});
+
+test("dual searches keep the Australian detail cap before the US query", async () => {
+  const calls = [];
+  const graduates = Array.from({ length: 31 }, (_, index) => ({
+    title: "Graduate Software Engineer",
+    externalPath: `/job/Sydney/Graduate_R-${index}`,
+  }));
+  await assert.rejects(
+    run(
+      "resmed",
+      [
+        search(),
+        { total: 31, jobPostings: graduates.slice(0, 20) },
+        { total: 0, jobPostings: graduates.slice(20) },
+      ],
+      calls,
+    ),
+    /detail count/,
+  );
+  assert.equal(calls.length, 3);
   assert.ok(calls.every(({ url }) => url.endsWith("/jobs")));
 });

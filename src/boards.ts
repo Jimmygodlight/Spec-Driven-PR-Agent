@@ -14,11 +14,12 @@ function ashby(company: string, slug: string) {
   };
 }
 
-function smartRecruiters(company: string, slug: string) {
+function smartRecruiters(company: string, slug: string, includeUS = false) {
   return {
     provider: "smartrecruiters" as const,
     company,
     slug,
+    includeUS,
     host: "jobs.smartrecruiters.com",
     path: `/${slug}/:id`,
   };
@@ -125,7 +126,7 @@ export const employers: Record<string, Employer> = {
   "the-missing-link": workable("The Missing Link", "the-missing-link"),
   maincode: ashby("Maincode", "maincode"),
   macquarietechnologygroup: lever("Macquarie Technology Group", "macquarietechnologygroup"),
-  sgs: smartRecruiters("SGS", "SGS"),
+  sgs: smartRecruiters("SGS", "SGS", true),
   wtw: {
     provider: "wtw",
     company: "WTW",
@@ -197,7 +198,29 @@ export const employers: Record<string, Employer> = {
   ramp: ashby("Ramp", "ramp"),
   replit: ashby("Replit", "replit"),
   perplexity: ashby("Perplexity", "Perplexity"),
-  boschgroup: smartRecruiters("Bosch Group", "BoschGroup"),
+  vast: greenhouse("Vast", "boards.greenhouse.io", "/vast/jobs/:id"),
+  vardaspace: greenhouse(
+    "Varda Space Industries",
+    "job-boards.greenhouse.io",
+    "/vardaspace/jobs/:id",
+  ),
+  gofundme: greenhouse("GoFundMe", "job-boards.greenhouse.io", "/gofundme/jobs/:id"),
+  esri: greenhouse("Esri", "www.esri.com", "/careers/:id"),
+  braze: greenhouse("Braze", "job-boards.greenhouse.io", "/braze/jobs/:id"),
+  agoda: greenhouse("Agoda", "job-boards.greenhouse.io", "/agoda/jobs/:id"),
+  ixllearning: greenhouse("IXL Learning", "www.ixl.com", "/company/jobs"),
+  eightsleep: ashby("Eight Sleep", "eightsleep"),
+  exa: ashby("Exa", "exa"),
+  veeva: lever("Veeva Systems", "veeva"),
+  aristanetworks: smartRecruiters("Arista Networks", "AristaNetworks", true),
+  westerndigital: smartRecruiters("Western Digital", "WesternDigital", true),
+  abbvie: smartRecruiters("AbbVie", "AbbVie", true),
+  averydennison: smartRecruiters("Avery Dennison", "AveryDennison", true),
+  intuitive: smartRecruiters("Intuitive Surgical", "Intuitive", true),
+  continental: smartRecruiters("Continental", "Continental", true),
+  redbull: smartRecruiters("Red Bull", "RedBull", true),
+  eurofins: smartRecruiters("Eurofins", "Eurofins", true),
+  boschgroup: smartRecruiters("Bosch Group", "BoschGroup", true),
   colliers: smartRecruiters("Colliers", "Colliers"),
   canva: smartRecruiters("Canva", "Canva"),
 };
@@ -221,7 +244,21 @@ export type Feed = {
   checkedAt: string;
   boards: string[];
   jobs: Opening[];
+  // First shown in this check, independent of any date supplied by the employer.
+  changes?: { since: string; added: string[] };
 };
+
+export function listingKey(job: Opening) {
+  return `${job.board}:${job.id}`;
+}
+
+export function changesSince(previous: Feed, next: Feed) {
+  const seen = new Set(previous.jobs.map(listingKey));
+  return {
+    since: previous.checkedAt,
+    added: next.jobs.map(listingKey).filter((key) => !seen.has(key)),
+  };
+}
 
 export function matchesPosting(url: string, board: string, id: string): boolean {
   if (!Object.hasOwn(employers, board)) return false;
@@ -327,7 +364,7 @@ export function parseFeed(input: unknown): Feed {
   const feed = input as Partial<Feed> | null;
   if (
     feed?.version !== 1 ||
-    Object.keys(feed).length !== 4 ||
+    Object.keys(feed).length !== (Object.hasOwn(feed, "changes") ? 5 : 4) ||
     !date(feed.checkedAt) ||
     !Array.isArray(feed.boards) ||
     feed.boards.length > Object.keys(employers).length ||
@@ -357,15 +394,30 @@ export function parseFeed(input: unknown): Feed {
       !text(job.excerpt, 650) ||
       !(job.publishedAt === null || (date(job.publishedAt) && job.publishedAt <= feed.checkedAt)) ||
       !(job.deadline === null || date(job.deadline)) ||
-      seen.has(`${job.board}:${job.id}`)
+      seen.has(listingKey(job))
     )
       throw new Error("Invalid or duplicate role");
-    seen.add(`${job.board}:${job.id}`);
+    seen.add(listingKey(job));
+  }
+  const { changes } = feed;
+  if (Object.hasOwn(feed, "changes")) {
+    if (
+      !changes ||
+      Object.keys(changes).length !== 2 ||
+      !date(changes.since) ||
+      changes.since >= feed.checkedAt ||
+      !Array.isArray(changes.added) ||
+      changes.added.length > seen.size ||
+      !changes.added.every((key) => seen.has(key)) ||
+      new Set(changes.added).size !== changes.added.length
+    )
+      throw new Error("Invalid weekly comparison");
   }
   return {
     version: 1,
     checkedAt: feed.checkedAt,
     boards: feed.boards,
     jobs: feed.jobs,
+    ...(changes && { changes }),
   };
 }

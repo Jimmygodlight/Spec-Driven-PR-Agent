@@ -313,7 +313,7 @@ export function Upcoming({
       matchesCountry(location, region) ||
       (location === "Americas" && region === "United States"));
   const events = calendar.filter(
-    (p) => match(p.years, p.region) && includes(`${p.company} ${p.title} ${p.region}`),
+    (p) => match(p.years, p.region) && includes(`${p.company} ${p.title} ${p.region} ${p.timing}`),
   );
   const postings = dated
     .filter(
@@ -386,8 +386,8 @@ export function Upcoming({
         )}
       </div>
       <p className="directory-note">
-        Employer announcements checked 30 Dec 2026. The year is the intake, not the application
-        deadline. Confirm dates and eligibility at the source.
+        Announcements reviewed 2 Jan 2027. Filter by program start year. Applications may open
+        earlier. Confirm dates and eligibility at the source.
       </p>
       {events.length > 0 ? (
         <>

@@ -1,6 +1,6 @@
 # Overlap
 
-[**Search jobs in your browser**](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#discover) · [Browse Australian roles](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#discover/australia) · [My roles](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#internships) · [Plan a project](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#plan) · [Privacy policy](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#privacy) · [Progress diary](PROGRESS.md) · [Download the offline planner](https://github.com/Jimmygodlight/Spec-Driven-PR-Agent/blob/feat/overlap-first-project/docs/index.html)
+[**Search jobs in your browser**](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#discover) · [Browse Australian roles](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#discover/australia) · [Upcoming programs](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#upcoming) · [Top 500 employers](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#companies) · [My roles](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#internships) · [Plan a project](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#plan) · [Privacy policy](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#privacy) · [Progress diary](PROGRESS.md) · [Download the offline planner](https://github.com/Jimmygodlight/Spec-Driven-PR-Agent/blob/feat/overlap-first-project/docs/index.html)
 
 For uni students and graduates chasing their first IT role in Australia or the U.S. Find openings that mention your skills, track applications and choose a project that demonstrates what you can do. No account or installation required.
 
@@ -12,6 +12,7 @@ For uni students and graduates chasing their first IT role in Australia or the U
 
 Open [Australia](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#discover/australia) and type **software internship in Sydney**. The Internships tab uses the role type supplied by the feed. Choose **Graduate** to keep the other keywords and change the stage. Press Enter or tap **View roles** on a phone to jump to the results.
 
+- Choose **Show additions only** for roles that appeared in the latest update and match your current search. **Show all matches** restores earlier listings. **Past 7 days** uses the employer’s posting date, so an older or undated addition can appear in only the first view.
 - Try **SWE internship in Sydney**. Overlap checks related titles such as software engineer, developer and programmer. It also checks context to avoid unrelated roles such as business development.
 - Use **Work rights** to find postings that discuss international students, sponsorship or residency. Expand the label to read the original wording. Many excerpts leave this out. Always confirm eligibility with the employer.
 - Choose **Closing soon** to see confirmed deadlines in the next seven days, earliest first. Times are in UTC. Turn the filter off to include openings without a published deadline.
@@ -53,11 +54,15 @@ Discover shows 12 roles per page. Choose a numbered button beside the listings, 
 
 [Upcoming programs](https://jimmygodlight.github.io/Spec-Driven-PR-Agent/#upcoming) separates a calendar of employer notices from the weekly listings. Filter by intake year and location. **Interest only** means an employer offers registration for updates. It does not submit an application. A program spanning two years appears in both year filters. Open the employer page for exact timing and eligibility.
 
-The calendar was checked on 30 December 2026. Notices have a review cutoff so an old announcement drops out. The listings below them update with each weekly feed and can be saved to My roles. They rely on explicit intake years in titles and omit common graduation-year references.
+On 2 January 2027 in Sydney, the [calendar review](docs/programs.md) covered 36 announcements, including 18 in Australia. Search the employer, title, location or timing notes. Notices have a review cutoff so an old announcement drops out. The listings below them update with each weekly feed and can be saved to My roles. They rely on explicit intake years in titles and omit common graduation-year references.
 
 ## How the weekly update works
 
-A scheduled Codex agent checks public employer boards, reviews the results and publishes a snapshot on GitHub Pages. Sources include Greenhouse, Ashby, Lever, SmartRecruiters, Workday, Workable, JPMorgan Chase campus recruiting, Amazon Jobs, TikTok, WTW, Employment Hero and Prosple Australia. Cards marked **via Prosple** link to its public job pages. Other cards link to employer postings. The browser filters the published file locally. Reload fetches the latest snapshot. The planner uses fixed, inspectable rules and never predicts hiring outcomes.
+The weekly check is scheduled for **Monday at 8 am Sydney time**. A Codex agent checks public employer boards, reviews the results and publishes a snapshot on GitHub Pages after validation. The time shown on Discover is the scheduled start. The previous list stays visible during collection and review.
+
+The comparison uses the board and posting ID from the previous published list. A returning employer or a new source may bring back an older listing. Saved searches track your own unread matches separately in this browser.
+
+Sources include Greenhouse, Ashby, Lever, SmartRecruiters, Workday, Workable, JPMorgan Chase campus recruiting, Amazon Jobs, TikTok, WTW, Employment Hero and Prosple Australia. Cards marked **via Prosple** link to its public job pages. Cards marked **via Employment Hero** open its public posting pages. Other cards link to employer postings. The browser filters the published file locally. Reload fetches the latest snapshot. The planner uses fixed, inspectable rules and never predicts hiring outcomes.
 
 - Coverage is limited to [the configured sources](src/boards.ts). A job may count in several countries. Unrecognized locations stay in Worldwide. Remote roles can have geographic restrictions.
 - Each update replaces the previous discovery list. Posted deadlines with exact timestamps are enforced in the browser. My roles copies the local calendar date when available. Check the exact closing time on the original posting. Employers can still close jobs early. Always confirm availability, eligibility and dates on the employer’s site.

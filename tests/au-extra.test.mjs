@@ -124,6 +124,41 @@ test("distinguishes graduate, internship, one-year and entry without treating al
   }
 });
 
+test("checks AI automation, M365 and data analytics listings against the employer's stage", async () => {
+  for (const [label, title, level, stage] of [
+    ["ai-automation-coordinator", "AI Automation Coordinator", "Entry Level", "entry"],
+    ["graduate-m365-consultant", "Graduate M365 Consultant", "Associate", "graduate"],
+    ["graduate-data-analytics", "Graduate Data & Analytics", "Graduate", "graduate"],
+    ["ai-automation-engineer", "AI Automation Engineer", "Associate", null],
+  ]) {
+    const path = map.replace("junior-software-engineer", label);
+    const page = detail({ title }, level).replaceAll("junior-software-engineer", label);
+    const jobs = await heroJobs(
+      async (address) => {
+        if (address === url.replace("junior-software-engineer", label)) return new Response(page);
+        return new Response(address.endsWith("/wp-sitemap.xml") ? index : path);
+      },
+      now,
+      noDelay,
+    );
+    assert.deepEqual(jobs.map((job) => job.careerType), stage ? [stage] : []);
+  }
+});
+
+test("distinguishes an employer's trading history from candidate experience requirements", async () => {
+  const history = "We are a group of companies with over 20 years’ experience.";
+  for (const [requirement, stage] of [
+    ["", "entry"],
+    ["Requires 1 year of service desk experience.", "oneYear"],
+    ["Requires two years of desktop experience.", null],
+    ["Seeking a technician with over 3 years’ experience.", null],
+  ]) {
+    const description = `${history} ${requirement}`;
+    const jobs = await read(detail({ title: "IT Service Desk Analyst", description })).promise;
+    assert.deepEqual(jobs.map((job) => job.careerType), stage ? [stage] : []);
+  }
+});
+
 test("omits closed, speculative, malformed, foreign and too-experienced roles", async () => {
   for (const fields of [
     { title: "Senior Developer" },

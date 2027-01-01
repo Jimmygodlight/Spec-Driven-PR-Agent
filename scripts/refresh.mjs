@@ -1,6 +1,6 @@
 import { mkdir, rename, writeFile } from "node:fs/promises";
 import { setTimeout as delay } from "node:timers/promises";
-import { employers, matchesPosting, parseFeed } from "../src/boards.ts";
+import { changesSince, employers, matchesPosting, parseFeed } from "../src/boards.ts";
 
 import { eligibility } from "../src/eligibility.ts";
 import { findSkills } from "../src/searchSkills.ts";
@@ -171,6 +171,10 @@ function posting(board, job, now) {
   const ashby = provider === "ashby";
   if (!job || (ashby && job.isListed !== true)) return null;
   const title = label(job.title);
+  // Drop explicitly finished annual programs. Leave cross-year placements
+  // and graduation windows alone rather than guessing a close date.
+  const cohort = /^(20\d\d) (?:[a-z& -]+ )?(?:graduate program|summer internship)$/i.exec(title);
+  if (cohort && Number(cohort[1]) < now.getUTCFullYear()) return null;
   const company =
     provider === "prosple" || provider === "employmenthero" ? label(job.company) : employer;
   if (!company || company.length > 100) return null;
@@ -218,6 +222,7 @@ function posting(board, job, now) {
     !matchesPosting(url, board, id) ||
     publishedAt === undefined ||
     (publishedAt && Date.parse(publishedAt) > now) ||
+    (provider === "smartrecruiters" && publishedAt && now - Date.parse(publishedAt) > 365 * 86400000) ||
     deadline === undefined ||
     (deadline && Date.parse(deadline) <= now)
   )
@@ -273,17 +278,19 @@ function pastClosingDate(content, now) {
   return instant + 86_400_000 <= now;
 }
 
-async function australianJobs(fetcher, slug, now) {
+async function smartJobs(fetcher, slug, now, country, wait) {
   const endpoint = `https://api.smartrecruiters.com/v1/companies/${slug}/postings`;
   const jobs = [];
   const boardSignal = AbortSignal.timeout(120_000);
+  const us = country === "us";
+  let details = 0;
   const ids = new Set();
   let total;
   let offset = 0;
   while (true) {
     const { content, totalFound } = await requestJson(
       fetcher,
-      `${endpoint}?country=au&limit=100&offset=${offset}`,
+      `${endpoint}?country=${country}&limit=100&offset=${offset}${us ? "&q=intern" : ""}`,
       boardSignal,
     );
     total ??= totalFound;
@@ -291,17 +298,18 @@ async function australianJobs(fetcher, slug, now) {
       !Array.isArray(content) ||
       !Number.isInteger(totalFound) ||
       totalFound < 0 ||
-      totalFound > 500 ||
+      totalFound > (us ? 800 : 500) ||
       totalFound !== total ||
       content.length > Math.min(100, total - offset) ||
       (!content.length && totalFound > offset)
     )
-      throw new Error("Incomplete AU board");
+      throw new Error("Incomplete SmartRecruiters board");
     for (const summary of content) {
       if (!summary?.id || ids.has(summary.id))
         throw new Error("Missing or repeated SmartRecruiters ID");
       ids.add(summary.id);
       const graduate =
+        !us &&
         /\bgraduate\b/i.test(label(summary?.name)) &&
         /\b(?:mechatronics|robotics|software|cybersecurity|data|IT|technology|digital)\b/i.test(
           label(summary?.name),
@@ -309,20 +317,24 @@ async function australianJobs(fetcher, slug, now) {
         !/\b(senior|manager|test posting|lead)\b/i.test(label(summary?.name));
       if (
         summary?.visibility !== "PUBLIC" ||
-        summary.location?.country !== "au" ||
+        summary.location?.country !== country ||
         !supportedTitle(label(summary.name), graduate)
       )
         continue;
       const { id } = summary;
       if (typeof id !== "string" || !/^[1-9]\d{0,15}$/.test(id)) continue;
+      if (++details > 80) throw new Error("Too many SmartRecruiters detail requests");
+      await wait(180);
       // Build detail requests ourselves. Never follow a URL supplied by a record.
       const detail = await requestJson(fetcher, `${endpoint}/${id}`, boardSignal);
       if (detail.id !== id || detail.company?.identifier !== slug)
-        throw new Error("Unexpected AU posting");
+        throw new Error("Unexpected SmartRecruiters posting");
       if (
         detail.active !== true ||
         detail.visibility !== "PUBLIC" ||
-        detail.location?.country !== "au"
+        detail.location?.country !== country ||
+        summary.name !== detail.name ||
+        (us && !detail.location.city && !detail.location.fullLocation)
       )
         continue;
       const sections = detail.jobAd?.sections;
@@ -334,14 +346,12 @@ async function australianJobs(fetcher, slug, now) {
       if (pastClosingDate(text, now)) continue;
       if (
         graduate &&
-        (summary.name !== detail.name ||
-          !/\b(?:programming|automation|data analytics|software|IT|computer science)\b/i.test(text))
+        !/\b(?:programming|automation|data analytics|software|IT|computer science)\b/i.test(text)
       )
         continue;
       const address = label(detail.location.fullLocation || detail.location.city);
-      const name = /\bAustralia\b/i.test(address)
-        ? address
-        : [address, "Australia"].filter(Boolean).join(", ");
+      const region = us ? "United States" : "Australia";
+      const name = address.includes(region) ? address : [address, region].filter(Boolean).join(", ");
       jobs.push({
         id,
         title: detail.name,
@@ -419,7 +429,10 @@ async function readBoard(fetcher, board, now, wait, applications) {
   } else if (employer.provider === "lever") {
     jobs = await leverJobs(board, read);
   } else if (employer.provider === "smartrecruiters") {
-    jobs = await australianJobs(fetcher, employer.slug, now);
+    jobs = await smartJobs(fetcher, employer.slug, now, "au", wait);
+    // The US search also matches descriptions. Confirm internship status by title
+    // and check country and availability on each employer's own posting.
+    if (employer.includeUS) jobs.push(...await smartJobs(fetcher, employer.slug, now, "us", wait));
   } else {
     const url =
       employer.provider === "ashby"
@@ -482,8 +495,27 @@ export async function collect(fetcher = fetch, now = new Date(), wait = delay) {
   });
 }
 
+// Only the collector reads this public baseline. No second browser request,
+// private history or guesses from posting dates are needed. Preflight checks
+// the result again against the actual Pages branch before publication.
+export async function previousSnapshot(fetcher = fetch) {
+  const url = "https://jimmygodlight.github.io/Spec-Driven-PR-Agent/internships.json";
+  const read = async (address, init) => readWithinLimit(await fetcher(address, {
+    ...init,
+    cache: "no-store",
+    credentials: "omit",
+  }));
+  try {
+    return parseFeed(await requestJson(read, url));
+  } catch {
+    throw new Error("Could not validate the previous Pages snapshot.");
+  }
+}
+
 if (import.meta.main) {
-  const feed = await collect();
+  const previous = await previousSnapshot();
+  const current = await collect();
+  const feed = parseFeed({ ...current, changes: changesSince(previous, current) });
   const destination = "public/internships.json";
   const temporary = `${destination}.${process.pid}.tmp`;
   await mkdir("public", { recursive: true });

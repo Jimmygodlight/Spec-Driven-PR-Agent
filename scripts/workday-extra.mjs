@@ -9,6 +9,9 @@ const countryKeys = [
   "locationHierarchy1",
 ];
 const globalSites = new Set(["mastercard", "salesforce", "msd"]);
+// These boards have no country facet. Keep the same two-country restriction
+// on the actual posting even when we have to search a broader index.
+const unfilteredSites = new Set(["blackrock", "capitalone", "freddiemac", "united"]);
 const placement = /\b(?:interns?|internships?|co[ -]?op)\b/i;
 
 function ids(values) {
@@ -29,7 +32,7 @@ export function internshipFilters(board, initial) {
   );
   const read = (key) => parts.find((f) => f.facetParameter === key)?.values;
   const filters = {};
-  if (!globalSites.has(board)) {
+  if (!globalSites.has(board) && !unfilteredSites.has(board)) {
     const key = countryKeys.find((name) => read(name)?.some((v) => countries.has(v.descriptor)));
     if (key) {
       filters[key] = ids(read(key).filter((v) => countries.has(v.descriptor)));
@@ -63,7 +66,7 @@ export function internshipTitle(title, now) {
   if (
     typeof title !== "string" ||
     !placement.test(title) ||
-    /\b(?:expressions? of interest|talent (?:pool|community)|referrals?|recruiter|supervisor|coordinator|director|high school|internal only)\b|\bintern(?:ship)? (?:program )?manager\b/i.test(
+    /\b(?:expressions? of interest|register your interest|EOI|pre[ -]?registration|talent (?:pool|community)|networking event|referrals?|recruiter|supervisor|coordinator|director|high school|internal only)\b|\bintern(?:ship)? (?:program )?manager\b/i.test(
       title,
     )
   )

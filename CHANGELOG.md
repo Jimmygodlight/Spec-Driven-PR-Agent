@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.1 · 2 January 2027 (Sydney)
+
+- Compare the latest check with the previous public snapshot. Filter by additions, see the next scheduled check in Sydney time and keep saved-search alerts independent.
+- Expand from 125 to 170 sources, including 27 Workday boards and 18 additional SmartRecruiters, Greenhouse, Ashby and Lever boards. Check US placements on two existing boards and Australian early-career roles on five more.
+- Add four Australian directory categories and more Sydney suburbs. Check technical titles on the detail page and exclude stale deadlines in employer text.
+- Expand the [program calendar](docs/programs.md) from 22 to 36 notices. Search the timing notes and filter by intake year.
+- Validate every added ID and the comparison timestamp against the deployed file before publication. Existing saved data and older snapshots remain readable.
+
 ## 0.4.0 · 30 December 2026
 
 - Search three ranked employer lists by name or rank. See which companies have current results, which boards were checked and which employers need a separate search.

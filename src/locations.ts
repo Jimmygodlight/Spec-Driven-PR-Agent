@@ -5,7 +5,7 @@ const metros = [
     city: "Sydney",
     state: /\b(NSW|New South Wales)\b/i,
     suburbs:
-      /\b(Casula|Arndell Park|Marsden Park|King['’]?s Park|North Ryde|Macquarie Park|Parramatta|Chatswood|Surry Hills|Pyrmont|Barangaroo|Ultimo|Haymarket|Redfern|Eveleigh|Mascot|Alexandria|Bella Vista|Norwest|Baulkham Hills|Blacktown|Huntingwood|Rhodes|St Leonards|Lane Cove|Wetherill Park|Moorebank|Botany|Eastern Creek|Homebush|Zetland|Wynyard|Penrith|Strathfield|Camperdown|Kensington|Glebe|Darlinghurst|Paddington|Crows Nest|Hornsby|Bankstown|Silverwater|Rydalmere|Rosebery|Rooty Hill|Lidcombe|Ryde|Brookvale|Erskine Park|Chippendale|Liverpool|Frenchs Forest|Artarmon|Castle Hill)\b/i,
+      /\b(Casula|Arndell Park|Marsden Park|King['’]?s Park|North Ryde|Macquarie Park|Parramatta|Chatswood|Surry Hills|Pyrmont|Barangaroo|Ultimo|Haymarket|Redfern|Eveleigh|Mascot|Alexandria|Bella Vista|Norwest|Baulkham Hills|Blacktown|Huntingwood|Rhodes|St Leonards|Lane Cove|Wetherill Park|Moorebank|Botany|Eastern Creek|Homebush|Zetland|Wynyard|Penrith|Strathfield|Camperdown|Kensington|Glebe|Darlinghurst|Paddington|Crows Nest|Hornsby|Bankstown|Silverwater|Rydalmere|Rosebery|Rooty Hill|Lidcombe|Ryde|Brookvale|Erskine Park|Chippendale|Liverpool|Frenchs Forest|Belrose|Warriewood|North Sydney|Gladesville|Lindfield|Dee Why|Manly|North Shore|Artarmon|Castle Hill)\b/i,
   },
   {
     city: "Melbourne",

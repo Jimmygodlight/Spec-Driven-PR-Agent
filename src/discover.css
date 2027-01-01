@@ -725,3 +725,69 @@
   min-height: 68vh;
   font-size: 14px;
 }
+
+.weekly-update,
+.weekly-update > div,
+.weekly-update strong {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.weekly-update {
+  width: 100%;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  padding: 9px 15px;
+  border-radius: 12px;
+  color: var(--forest);
+  background: #e7f3ed;
+  font-size: 14px;
+}
+.weekly-update > div {
+  flex-wrap: wrap;
+  gap: 3px 16px;
+}
+.weekly-icon {
+  width: 17px;
+  height: 17px;
+  flex: none;
+}
+.weekly-timing {
+  color: #405f56;
+  font-size: 13px;
+}
+.weekly-update .tlink {
+  min-height: 32px;
+  color: #086452;
+  font-size: 14px;
+}
+.weekly-update .tlink[aria-pressed="true"] {
+  padding: 6px 12px;
+  color: white;
+  background: var(--forest);
+  border-radius: 18px;
+}
+.weekly-update .tlink:disabled {
+  color: #405f56;
+  opacity: 1;
+}
+.added-flag {
+  color: #115643;
+  background: #d9f3df;
+  font-size: 12px;
+  font-weight: 700;
+  border-radius: 6px;
+  padding: 2px 7px;
+}
+@media (max-width: 660px) {
+  .weekly-update {
+    gap: 2px;
+    padding: 12px 13px 8px;
+  }
+  .weekly-timing {
+    font-size: 12px;
+  }
+  .weekly-update .tlink {
+    min-height: 36px;
+  }
+}

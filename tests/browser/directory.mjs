@@ -23,6 +23,10 @@ export default async function directory({ page, url, check, requests }) {
       deadline: new Date(Date.now() - 100).toISOString(),
     },
   ];
+  feed.changes = {
+    since: new Date(Date.now() - 7 * 86400000).toISOString(),
+    added: [`nvidia:${nvidia.id}`, `${feed.jobs[2].board}:${feed.jobs[2].id}`],
+  };
   await page.route(new URL("internships.json", url).href, (r) => r.fulfill({ json: feed }));
   const by = (label) => page.getByLabel(label, { exact: true });
   const button = (name) => page.getByRole("button", { name, exact: true });
@@ -33,6 +37,22 @@ export default async function directory({ page, url, check, requests }) {
   await page.setViewportSize({ width: 390, height: 860 });
   await page.goto(`${url}#discover/australia`);
   await page.locator(".opening").first().waitFor();
+  await check(
+    "Discover",
+    "Weekly additions",
+    "Count only visible additions and remember this view across sections",
+    async () => {
+      await page.getByText(/1 role added since/).waitFor();
+      await button("Show additions only").click();
+      assert.equal(await page.locator(".opening").count(), 1);
+      assert.equal(await page.locator(".opening h2 a").getAttribute("href"), nvidia.url);
+      await open("upcoming");
+      await open("discover/australia");
+      await button("Show all matches").click();
+      assert.equal(await page.locator(".opening").count(), 2);
+      return "One expired addition excluded and two current roles restored";
+    },
+  );
   await by("Search roles").fill("software");
   await check(
     "Companies",

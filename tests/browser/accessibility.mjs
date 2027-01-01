@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { makeFeed } from "./fixtures.mjs";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 
@@ -27,10 +28,19 @@ export default async function accessibility({ page, url }) {
     if (overflow > 0) failures.push({ name, overflow });
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${name}.png` });
   };
+  const feed = makeFeed();
+  feed.changes = {
+    since: new Date(Date.now() - 7 * 86400000).toISOString(),
+    added: feed.jobs.slice(0, 15).map((job) => `${job.board}:${job.id}`),
+  };
+  await page.route(new URL("internships.json", url).href, (r) => r.fulfill({ json: feed }));
   await page.addInitScript({ content: axe });
   await page.goto(`${url}#discover`);
   await page.locator(".opening").first().waitFor();
   await shot("Discover");
+  await button("Show additions only").click();
+  await shot("Weekly additions");
+  await button("Show all matches").click();
   for (const name of [
     "Save search",
     "Match my skills",

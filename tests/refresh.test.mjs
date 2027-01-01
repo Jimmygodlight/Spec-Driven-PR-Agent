@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { collect } from "../scripts/refresh.mjs";
-import { employers, isJobUrl, parseFeed } from "../src/boards.ts";
+import { collect, previousSnapshot } from "../scripts/refresh.mjs";
+import { changesSince, employers, isJobUrl, parseFeed } from "../src/boards.ts";
 
 const now = new Date("2026-12-21T15:00:00.000Z");
 
@@ -447,4 +447,91 @@ test("keeps the complete structured student visa list rather than an isolated ci
   const content = `<p>${rights}</p><p>Python</p><p>SQL</p><p>React</p><p>Excel</p>`;
   const feed = await refresh({ stripe: [stripe(1, { content })] });
   assert(feed.jobs[0].excerpt.includes(rights));
+});
+
+test("only compare fixed public data and bind additions to current, unique board IDs", async () => {
+  const current = await refresh({ stripe: [stripe(1), stripe(2, { title: "Data intern" })] });
+  const old = { ...current, checkedAt: "2026-12-19T12:00:00.000Z", jobs: current.jobs.slice(0, 1) };
+  const baseline = await previousSnapshot(async (url, options) => {
+    assert.equal(url, "https://jimmygodlight.github.io/Spec-Driven-PR-Agent/internships.json");
+    assert.equal(options.credentials, "omit");
+    assert.equal(options.redirect, "error");
+    assert.equal(options.cache, "no-store");
+    return Response.json(old);
+  });
+  assert.deepEqual(baseline, old);
+  const changes = changesSince(baseline, current);
+  assert.deepEqual(changes, { since: old.checkedAt, added: ["stripe:2"] });
+  assert.deepEqual(parseFeed({ ...current, changes }).changes, changes);
+  for (const invalid of [
+    null,
+    { ...changes, since: "invalid" },
+    { ...changes, since: current.checkedAt },
+    { ...changes, added: ["stripe:2", "stripe:2"] },
+    { ...changes, added: ["figma:2"] },
+    { ...changes, extra: true },
+    { ...changes, added: null },
+  ])
+    assert.throws(() => parseFeed({ ...current, changes: invalid }), /comparison/);
+  await assert.rejects(
+    previousSnapshot(async () => Response.json({})),
+    /previous Pages/,
+  );
+});
+
+test("US SmartRecruiters needs a matching public detail and a current internship title", async () => {
+  const role = (id, patch = {}) =>
+    bosch(id, {
+      name: "Software Engineer Intern",
+      location: { country: "us", city: "Sunnyvale" },
+      ...patch,
+    });
+  const data = [
+    role("421"),
+    role("422", { active: false }),
+    role("423", { visibility: "PRIVATE" }),
+    role("424", { name: "Senior Software Engineer" }),
+    role("425", { releasedDate: "2021-03-04T10:10:00.000Z" }),
+    role("426"),
+    role("427"),
+  ];
+  const current = await collect(
+    async (url) => {
+      const endpoint = new URL(url);
+      if (!endpoint.pathname.includes("/BoschGroup/")) return emptyBoard(endpoint);
+      if (endpoint.pathname.endsWith("/postings")) {
+        if (endpoint.searchParams.get("country") === "au") return emptyBoard(endpoint);
+        assert.equal(endpoint.searchParams.get("country"), "us");
+        assert.equal(endpoint.searchParams.get("q"), "intern");
+        return Response.json({ content: data, totalFound: data.length });
+      }
+      const id = endpoint.pathname.split("/").at(-1);
+      if (id === "426")
+        return Response.json(role(id, { location: { country: "ca", city: "Toronto" } }));
+      if (id === "427") return Response.json(role(id, { name: "Finance Intern" }));
+      return Response.json(data.find((j) => j.id === id));
+    },
+    now,
+    async () => {},
+  );
+  assert.deepEqual(
+    current.jobs.map((j) => [j.id, j.location]),
+    [["421", "Sunnyvale, United States"]],
+  );
+  assert.ok(isJobUrl(current.jobs[0].url));
+  assert.ok(!isJobUrl(current.jobs[0].url.replace("BoschGroup", "boschgroup")));
+});
+
+test("retire past annual internship programs without removing cross-year placements", async () => {
+  const current = await refresh({
+    stripe: [
+      stripe(41, { title: "2025 Summer Internship" }),
+      stripe(42, { title: "2025/26 Summer Internship" }),
+      stripe(43, { title: "2027 Summer Internship" }),
+    ],
+  });
+  assert.deepEqual(
+    current.jobs.map((j) => j.id),
+    ["42", "43"],
+  );
 });
